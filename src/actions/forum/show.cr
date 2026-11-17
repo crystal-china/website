@@ -1,5 +1,6 @@
 class Forum::Show < ForumAction
   include Auth::AllowGuests
+  include ViewCounting
 
   param following : Bool = false
   param only_show_unread : Bool = false
@@ -15,8 +16,11 @@ class Forum::Show < ForumAction
       )
     end
 
+    view_count = record_view(topic)
+
     render_topic(
       topic,
+      view_count: view_count,
       followed_topics: following,
       only_show_unread: only_show_unread
     )

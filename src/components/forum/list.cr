@@ -92,6 +92,8 @@ class Forum::List < BaseComponent
 
       div class: "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 sm:shrink-0 sm:flex-col sm:items-end" do
         span r(".reply_count").t(count: topic.replies_count), class: "font-medium text-gray-700"
+        span r("common.view_count").t(count: topic.view_count)
+
         if (last_reply_user = topic.last_reply_user)
           span do
             text r(".last_reply").t

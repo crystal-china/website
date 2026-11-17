@@ -74,6 +74,7 @@ describe "Local editor drafts" do
 
     response.body.should contain("<!DOCTYPE")
     document.xpath_node("//main//h1").not_nil!.content.should eq("草稿提交")
+    topic.view_count.should eq(0)
     document.xpath_node("//head/title").not_nil!.content.should contain("草稿提交")
     document.xpath_node("//link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum/#{topic.id}")
     document.xpath_node("//meta[@property='og:url']").not_nil!["content"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum/#{topic.id}")
@@ -91,6 +92,7 @@ describe "Local editor drafts" do
     document = XML.parse_html(response.body)
 
     document.xpath_node("//main//h1").not_nil!.content.should eq("修改标题")
+    topic.reload.view_count.should eq(0)
     document.xpath_node("//head/title").not_nil!.content.should contain("修改标题")
     document.xpath_node("//main//article/header/div/p/a[@href='/forum?node=#{moved_node.slug}']").not_nil!.content.should eq(moved_node.name)
     response.body.should contain("修改正文")

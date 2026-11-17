@@ -180,14 +180,14 @@ en:
     unset: Not set
     reset_password: Reset password
     last_active: Last active
+    view_count:
+      one: "%{count} view"
+      other: "%{count} views"
 
   doc_layout:
     full_description: "%{title}: %{description}."
     created_at: "Created: %Y-%m-%d"
     updated_at: "Last edited: %Y-%m-%d"
-    view_count:
-      one: "%{count} view"
-      other: "%{count} views"
     description: "%{title} - Crystal documentation in Chinese."
     pagination: Documentation pagination
     edit_on_github: Edit this page on GitHub

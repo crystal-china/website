@@ -1,4 +1,6 @@
 class Docs::Markdowns < DocAction
+  include ViewCounting
+
   get "/docs/*:requested_path" do
     return redirect(to: Docs::Markdowns.with(requested_path: "index")) if requested_path.nil?
 
@@ -31,24 +33,5 @@ class Docs::Markdowns < DocAction
       markdown_path: markdown_path,
       markdown_source: markdown_source
     )
-  end
-
-  private def record_view(doc : Doc) : Int32
-    remote_ip = context.request.remote_ip || "0.0.0.0"
-    view_count = doc.view_count
-
-    VIEW_COUNT_MUTEX.synchronize do
-      VIEW_COUNT_CACHE.fetch("#{remote_ip}-#{current_path}") do
-        view_count = AppDatabase.query_one(
-          "UPDATE docs SET view_count = view_count + 1 WHERE id = $1 RETURNING view_count",
-          doc.id,
-          as: Int32
-        )
-
-        true
-      end
-    end
-
-    view_count
   end
 end

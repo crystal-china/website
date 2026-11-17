@@ -179,13 +179,13 @@ zh-CN:
     unset: 未设置
     reset_password: 重置密码
     last_active: 最后活跃于
+    view_count:
+      other: "%{count}次阅读"
 
   doc_layout:
     full_description: "%{title}：%{description}。"
     created_at: "创建于：%Y年%m月%d日"
     updated_at: "最后编辑于：%Y年%m月%d日"
-    view_count:
-      other: "%{count}次阅读"
     description: "%{title} - Crystal 中文文档。"
     pagination: 文档分页
     edit_on_github: 在 GitHub 编辑此页

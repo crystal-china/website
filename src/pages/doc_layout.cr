@@ -180,7 +180,7 @@ abstract class DocLayout < MainLayout
 
       if view_count > 0
         text " | "
-        text r("doc_layout.view_count").t(count: view_count)
+        text r("common.view_count").t(count: view_count)
       end
     end
   end

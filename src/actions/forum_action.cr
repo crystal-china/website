@@ -20,6 +20,7 @@ abstract class ForumAction < BrowserAction
   private def render_topic(
     topic : Topic,
     *,
+    view_count : Int32 = topic.view_count,
     followed_topics : Bool = false,
     only_show_unread : Bool = false,
     current_user : User? = self.current_user,
@@ -63,6 +64,7 @@ abstract class ForumAction < BrowserAction
     html(
       Forum::ShowPage,
       topic: topic,
+      view_count: view_count,
       comment_thread: comment_thread,
       can_delete_topic: can_delete_topic,
       topic_followed: topic_followed,

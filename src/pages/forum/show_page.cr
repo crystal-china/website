@@ -2,6 +2,7 @@ class Forum::ShowPage < ForumLayout
   include MarkdownFormatter
 
   needs topic : Topic
+  needs view_count : Int32
   needs comment_thread : CommentThread
   needs can_delete_topic : Bool
   needs topic_followed : Bool
@@ -41,6 +42,8 @@ class Forum::ShowPage < ForumLayout
               topic.created_at,
               r(".posted_at").t(time: relative_time(topic.created_at))
             )
+            text " · "
+            text r("common.view_count").t(count: view_count)
 
             if (edited_at = topic.edited_at)
               text " · "
