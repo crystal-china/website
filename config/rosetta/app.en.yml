@@ -42,6 +42,17 @@ en:
         actions: Actions
       new_page:
         create: Create node
+    topics:
+      index_page:
+        page_title: Topics
+        keyword: Keyword
+        keyword_placeholder: Title or content
+        author: Author
+        all_nodes: All nodes
+        published_at: Published
+        replies_count: Replies
+        actions: Actions
+        no_topics: No matching topics.
     trash:
       restore_comment:
         comment_restored: Comment restored

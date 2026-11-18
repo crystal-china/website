@@ -42,6 +42,17 @@ zh-CN:
         actions: 操作
       new_page:
         create: 创建节点
+    topics:
+      index_page:
+        page_title: 主题
+        keyword: 关键词
+        keyword_placeholder: 标题或正文
+        author: 作者
+        all_nodes: 全部节点
+        published_at: 发布时间
+        replies_count: 回复数
+        actions: 操作
+        no_topics: 没有符合条件的主题。
     trash:
       restore_comment:
         comment_restored: 评论已恢复
