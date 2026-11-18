@@ -73,6 +73,12 @@ en:
         no_comments: No comments on this topic.
         reply_to: 'Reply to comment #%{id}'
     users:
+      index_page:
+        keyword: Keyword
+        keyword_placeholder: Login name, nickname or email
+        registered_at: Registered
+        actions: Actions
+        no_users: No matching users.
       remove_password:
         password_removed: Local password removed and old sessions invalidated. The user can sign in through OAuth or reset their password.
     index_page:

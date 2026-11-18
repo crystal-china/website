@@ -16,6 +16,14 @@ class Admin::Sidebar < BaseComponent
 
           li do
             link(
+              r("common.users").t,
+              to: Admin::Users::Index,
+              class: admin_nav_link_classes(active: current_path.starts_with?("/admin/users"))
+            )
+          end
+
+          li do
+            link(
               r("common.nodes").t,
               to: Admin::Nodes::Index,
               class: admin_nav_link_classes(active: current_path.starts_with?("/admin/nodes"))

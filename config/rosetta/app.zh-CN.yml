@@ -73,6 +73,12 @@ zh-CN:
         no_comments: 此主题没有评论。
         reply_to: '回复评论 #%{id}'
     users:
+      index_page:
+        keyword: 关键词
+        keyword_placeholder: 登录名、昵称或邮箱
+        registered_at: 注册时间
+        actions: 操作
+        no_users: 没有符合条件的用户。
       remove_password:
         password_removed: 本站密码已移除，旧登录会话已失效。用户可通过第三方登录或重置密码重新登录。
     index_page:
