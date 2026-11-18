@@ -5,18 +5,18 @@ zh-CN:
       update:
         settings_updated: 站点设置已保存
       edit_page:
+        add_link: 添加链接
         branding: 站点信息
-        mail: 邮件发送
-        mail_help: 填写 SMTP 服务器、端口和发件邮箱后启用；服务器需支持 STARTTLS。
-        password_help: 已设定 SMTP 密码，留空会保留密码不变。
         clear_password: 清除已保存的 SMTP 密码
         defaults_help: 未设置时填入默认值，保存后生效；清空后保存则隐藏对应内容。
         links_help: 每行一个链接，按行的顺序显示；全部留空或移除可隐藏所有图标。
-        add_link: 添加链接
+        mail: 邮件发送
+        mail_help: 填写 SMTP 服务器、端口和发件邮箱后启用；服务器需支持 STARTTLS。
+        password_help: 已设定 SMTP 密码，留空会保留密码不变。
       footer_link_fields:
+        icon: 图标地址
         title: 名称
         url: 跳转地址
-        icon: 图标地址
     nodes:
       create:
         node_created: 节点已创建
@@ -25,90 +25,90 @@ zh-CN:
       delete:
         node_deleted: 节点已删除
       delete_page:
-        page_title: 删除节点
-        description: 将「%{name}」下的全部主题（包括回收站中的主题）迁移到其他节点，再删除此节点。
-        no_destination_nodes: 请先创建另一个节点，用于接收这些主题。
-        destination_node: 迁移到
         choose_node: 请选择节点
+        description: 将「%{name}」下的全部主题（包括回收站中的主题）迁移到其他节点，再删除此节点。
+        destination_node: 迁移到
         move_and_delete: 迁移并删除节点
+        no_destination_nodes: 请先创建另一个节点，用于接收这些主题。
+        page_title: 删除节点
       fields:
         slug_placeholder: 例如：help
       edit_page:
         page_title: 编辑节点
       index_page:
-        topics_count: 主题数
+        actions: 操作
         confirm_delete: 确定删除此节点？删除后无法恢复。
         order: 排序
-        actions: 操作
+        topics_count: 主题数
       new_page:
         create: 创建节点
     topics:
       index_page:
-        page_title: 主题
+        actions: 操作
+        all_nodes: 全部节点
+        author: 作者
         keyword: 关键词
         keyword_placeholder: 标题或正文
-        author: 作者
-        all_nodes: 全部节点
+        no_topics: 没有符合条件的主题。
+        page_title: 主题
         published_at: 发布时间
         replies_count: 回复数
-        actions: 操作
-        no_topics: 没有符合条件的主题。
     trash:
       restore_comment:
         comment_restored: 评论已恢复
       restore_topic:
         topic_restored: 主题已恢复
       index_page:
+        all_deleted_comments: 查看全部已删除评论
         categories: 回收站分类
-        no_comments: 没有符合条件的已删除评论。
+        collapse_deletion_batch: 收起同批删除
+        comment_id: '评论 #%{id} · '
+        deleted_at: 删除于 %{time}
+        deletion_batch: 同批删除的评论（%{count} 条）
+        doc_id: '文档 #%{id}'
         keyword: 关键词
         keyword_placeholder: 输入关键词
-        topic_id: '主题 #%{id}'
-        doc_id: '文档 #%{id}'
-        comment_id: '评论 #%{id} · '
-        parent_comment: '父评论 #%{id}'
-        view_deletion_batch: 查看同批删除
-        collapse_deletion_batch: 收起同批删除
-        other_batch_comments: 同批其他评论（%{count} 条）
-        deletion_batch: 同批删除的评论（%{count} 条）
-        restore_order: 请先恢复父评论，再恢复子评论。
-        all_deleted_comments: 查看全部已删除评论
+        no_comments: 没有符合条件的已删除评论。
         no_topics: 没有符合条件的已删除主题。
-        deleted_at: 删除于 %{time}
+        other_batch_comments: 同批其他评论（%{count} 条）
+        parent_comment: '父评论 #%{id}'
         preview: 预览
+        restore_order: 请先恢复父评论，再恢复子评论。
+        topic_id: '主题 #%{id}'
+        view_deletion_batch: 查看同批删除
       preview_topic_page:
-        page_title: 预览：%{title}
-        description: 只读预览，不会恢复主题或评论。评论按发表顺序显示，包含已删除的记录。
         back_to_trash: 返回回收站
         comments: 评论（含已删除）
+        description: 只读预览，不会恢复主题或评论。评论按发表顺序显示，包含已删除的记录。
         no_comments: 此主题没有评论。
+        page_title: 预览：%{title}
         reply_to: '回复评论 #%{id}'
     users:
       index_page:
+        actions: 操作
         keyword: 关键词
         keyword_placeholder: 登录名、昵称或邮箱
-        registered_at: 注册时间
-        actions: 操作
         no_users: 没有符合条件的用户。
+        registered_at: 注册时间
       remove_password:
         password_removed: 本站密码已移除，旧登录会话已失效。用户可通过第三方登录或重置密码重新登录。
     index_page:
+      manage_nodes: 管理节点
       page_title: 后台概览
-      statistics: 站点统计
-      recent_topics: 最近主题
-      view_all: 查看全部
       quick_actions: 快捷操作
       quick_actions_navigation: 后台快捷操作
-      manage_nodes: 管理节点
+      recent_topics: 最近主题
+      statistics: 站点统计
+      view_all: 查看全部
     docs:
       create:
         already_exists: 文档文件已存在，没有修改任何文件。
-        created: 已创建 %{files}，已有文件保持不变。
         create_failed: 无法创建文档文件，请检查 public/markdowns 的写入权限。
+        created: 已创建 %{files}，已有文件保持不变。
 
   admin_layout:
-    page_title: 后台管理
     description: 管理 Crystal 中文社区。
+    page_title: 后台管理
 
   api:
     auth:
@@ -139,126 +139,126 @@ zh-CN:
     card_content:
       edited_at: 已编辑于 %{time}
       floor: "%{floor} 楼"
-      updated: 更新成功
       reply_to: 回复 %{floor} 楼 @%{login_name}
       reply_to_deleted: 回复已删除的评论
+      updated: 更新成功
     load_more_button:
       load_more: 加载更多评论
       no_more: 没有更多评论了
     toolbar:
+      newest: 最新
+      oldest: 最早
       reply_count:
         other: "共 %{count} 条回复"
-      oldest: 最早
-      newest: 最新
 
   common:
-    site_settings: 站点设置
-    comment_withdrawn: 此评论内容已撤回
-    unknown: "未知"
-    discard_changes: "内容尚未保存，确定放弃修改吗？"
-    comment: 评论
-    site_name: Crystal 中文社区
-    topic: 主题
-    loading_comments: 正在读取评论...
-    reply: 回复
-    edit: 编辑
-    delete: 删除
-    update: 修改
-    cancel: 取消
-    node: 节点
-    docs: 文档
-    community: 社区
-    sign_up: 注册
-    sign_in: 登录
-    search: 搜索
-    notifications: 通知
-    profile: 个人主页
-    sign_out: 退出登录
-    close: 关闭
-    previous_page: 上一页
-    page_number: 第 %{page} / %{total} 页
-    next_page: 下一页
-    search_hint: 输入关键词开始搜索。
-    edit_profile: 编辑个人资料
-    back_to_profile: 回到个人主页
+    account_history: 账户记录
     back: 返回
-    save_changes: 保存修改
+    back_to_profile: 回到个人主页
+    cancel: 取消
+    close: 关闭
+    comment: 评论
+    comment_withdrawn: 此评论内容已撤回
+    community: 社区
     dashboard: 概览
-    users: 用户
-    no_topics: 还没有主题。
+    delete: 删除
+    discard_changes: "内容尚未保存，确定放弃修改吗？"
+    docs: 文档
+    edit: 编辑
+    edit_profile: 编辑个人资料
+    last_active: 最后活跃于
+    loading_comments: 正在读取评论...
     new_node: 新增节点
     new_topic: 发布主题
+    next_page: 下一页
+    no_topics: 还没有主题。
+    node: 节点
     nodes: 节点管理
-    trash: 回收站
+    notifications: 通知
+    page_number: 第 %{page} / %{total} 页
+    previous_page: 上一页
+    profile: 个人主页
+    reply: 回复
+    reset_password: 重置密码
     restore: 恢复
     save: 保存
-    account_history: 账户记录
+    save_changes: 保存修改
+    search: 搜索
+    search_hint: 输入关键词开始搜索。
+    sign_in: 登录
+    sign_out: 退出登录
+    sign_up: 注册
+    site_name: Crystal 中文社区
+    site_settings: 站点设置
+    topic: 主题
+    trash: 回收站
+    unknown: "未知"
     unset: 未设置
-    reset_password: 重置密码
-    last_active: 最后活跃于
+    update: 修改
+    users: 用户
     view_count:
       other: "%{count}次阅读"
 
   doc_layout:
-    full_description: "%{title}：%{description}。"
-    created_at: "创建于：%Y年%m月%d日"
-    updated_at: "最后编辑于：%Y年%m月%d日"
-    description: "%{title} - Crystal 中文文档。"
-    pagination: 文档分页
-    edit_on_github: 在 GitHub 编辑此页
     comments_invitation: 欢迎在评论区留下你的见解、问题或建议
+    created_at: "创建于：%Y年%m月%d日"
+    description: "%{title} - Crystal 中文文档。"
+    edit_on_github: 在 GitHub 编辑此页
+    full_description: "%{title}：%{description}。"
+    pagination: 文档分页
+    updated_at: "最后编辑于：%Y年%m月%d日"
 
   docs:
     sidebar:
       title: 目录
     page_navigation:
-      no_previous: 没有上一页了
       no_next: 没有下一页了
+      no_previous: 没有上一页了
     setup_page:
-      page_title: 文档初始化
-      heading: 创建文档入口
-      introduction: 文档文件独立于程序二进制。你可以手动创建下面的文件，也可以由管理员一键生成初始文件。
-      working_directory: 路径相对于服务器的工作目录，而非二进制文件所在目录。例如从项目根目录运行 ./bin/crystal_china，文档目录就是该根目录下的 public/markdowns/。
-      missing_files: 缺少的文件
-      generate: 生成初始文件
-      never_overwrite: 只创建缺少的文件，不覆盖任何已有文件，包括空的 navigation.yml。
       admin_help: 只有管理员可以自动生成文件。请在服务器环境变量 ADMIN_EMAILS 中配置管理员邮箱，并使用该账号登录；你也可以手动创建文件。
-      navigation_heading: 1. 创建 navigation.yml
-      navigation_help: 这个 YAML 文件保存页面列表，每项需要 path 和 title。path 是不含 .md 扩展名的 /docs/ 地址。列表顺序决定上一页和下一页，children 用来组织侧栏中的子页面。
+      apply_heading: 4. 应用改动
       empty_navigation: 空文件或 [] 也合法：文档仍可访问，但不显示侧栏和上一页、下一页。此时标题可来自 Markdown 的 YAML front matter。
+      generate: 生成初始文件
+      heading: 创建文档入口
       index_heading: 2. 创建 index.md
       index_help: 这是 /docs/index 的文档首页。文件开头两行 --- 之间的可选 YAML front matter 定义标题和副标题，其余部分为 Markdown。页面列在 navigation.yml 中时，该配置中的标题优先。
+      introduction: 文档文件独立于程序二进制。你可以手动创建下面的文件，也可以由管理员一键生成初始文件。
+      missing_files: 缺少的文件
       more_heading: 3. 添加更多文档
       more_help: 例如创建 public/markdowns/guide.md 即可访问 /docs/guide；也支持子目录：public/markdowns/install/linux.md 对应 /docs/install/linux。
-      sidebar_help: 要将页面加入侧栏和分页导航，在 navigation.yml 中追加一项：
-      unlisted_help: 未列在 navigation.yml 中的 Markdown 文件仍可直接访问和搜索。仅增加导航配置不会自动创建 Markdown 文件。
-      apply_heading: 4. 应用改动
+      navigation_heading: 1. 创建 navigation.yml
+      navigation_help: 这个 YAML 文件保存页面列表，每项需要 path 和 title。path 是不含 .md 扩展名的 /docs/ 地址。列表顺序决定上一页和下一页，children 用来组织侧栏中的子页面。
+      never_overwrite: 只创建缺少的文件，不覆盖任何已有文件，包括空的 navigation.yml。
+      page_title: 文档初始化
       refresh_help: 创建或修改文件后刷新文档页面即可，无须重新编译或重启程序。远程部署时，先将 public/markdowns/ 同步到服务器。
       search_help: 访问文档时，内容会同步到数据库供搜索使用。要一次同步全部文档，请在项目根目录下，使用该站点的数据库配置运行 bin/tasks db.sync_doc_content。
+      sidebar_help: 要将页面加入侧栏和分页导航，在 navigation.yml 中追加一项：
+      unlisted_help: 未列在 navigation.yml 中的 Markdown 文件仍可直接访问和搜索。仅增加导航配置不会自动创建 Markdown 文件。
+      working_directory: 路径相对于服务器的工作目录，而非二进制文件所在目录。例如从项目根目录运行 ./bin/crystal_china，文档目录就是该根目录下的 public/markdowns/。
 
   errors:
     content_unavailable_page:
-      page_title: "%{name}已删除或暂不可见"
       description: 这条%{name}可能已被删除，或所属主题、评论已被隐藏。
       other_pages: 其他页面
+      page_title: "%{name}已删除或暂不可见"
       view_community: 查看社区
       view_docs: 查看文档
     show:
-      invalid_params: "提交参数不正确"
       default_error: 出现了一些问题。
+      invalid_params: "提交参数不正确"
       not_found: 抱歉，找不到这个页面。
       not_found_json: 未找到
     show_page:
-      page_title: 页面出现问题
       back_home: 返回首页
+      page_title: 页面出现问题
 
   footer:
     contact: 联系：
     counting: 正在统计在线人数...
-    links: 页脚链接
     github: 本站在 GitHub 上面的开源内容
-    x_account: 本站的 X 账号
+    links: 页脚链接
     official_site: Crystal 官方网站
+    x_account: 本站的 X 账号
 
   forum:
     delete:
@@ -272,86 +272,86 @@ zh-CN:
       joined: 加入于 %{date}
     follow_button:
       follow: 关注
-      unfollow: 取消关注
       follow_help: 关注后接收这个主题的新回复通知
+      unfollow: 取消关注
       unfollow_help: 不再接收关注通知，直接回复和提及通知不受影响
     topic_fields:
       choose_node: 请选择节点
     edit_page:
       page_title: 编辑主题
     index_page:
-      node_title: "%{name} - 社区"
-      description: 讨论 Crystal 语言及其生态。
       all: 全部
-      following: 仅关注
       all_read_states: 全部状态
-      only_unread: 近七天未读
-      unread: 未读
-      no_unread_topics: 没有符合条件的未读主题。这里只显示最近七天有活动的主题，打开主题即标记已读。
-      no_followed_topics: 没有符合条件的关注主题。可在主题详情页点击“关注”。
-      node_label: 节点：%{name}
-      posted_at: " 发布于 %{time}"
+      description: 讨论 Crystal 语言及其生态。
       edited_at: " · 编辑于 %{time}"
+      following: 仅关注
+      last_active_at: 最后活跃于 %{time}
+      last_reply: 最后回复：
+      no_followed_topics: 没有符合条件的关注主题。可在主题详情页点击“关注”。
+      no_unread_topics: 没有符合条件的未读主题。这里只显示最近七天有活动的主题，打开主题即标记已读。
+      node_label: 节点：%{name}
+      node_title: "%{name} - 社区"
+      only_unread: 近七天未读
+      posted_at: " 发布于 %{time}"
       reply_count:
         other: "%{count} 条回复"
-      last_reply: 最后回复：
-      last_active_at: 最后活跃于 %{time}
+      unread: 未读
     new_page:
       publish: 发布
     show_page:
       confirm_delete: 删除后，主题及其评论将不可见。确定继续？
-      posted_at: 发布于 %{time}
       edited_at: 编辑于 %{time}
+      posted_at: 发布于 %{time}
 
   forum_layout:
-    sidebar: 社区辅助信息
-    nodes: 社区节点
     all_topics: 全部主题
+    nodes: 社区节点
+    sidebar: 社区辅助信息
 
   home:
     index_page:
-      heading: Crystal 编程语言中文站
-      loading_release: 获取最新版本...
-      links: 常用站点链接
-      latest_release: 最新版本：
-      official: 官方网站
-      crystal_website: Crystal 官网
-      crystal_forum: Crystal 官方社区
-      playground: 在线运行 Crystal
-      docs: 文档
-      packages: 包和依赖
-      organizations: 组织和项目
       chat: 交流
+      crystal_forum: Crystal 官方社区
+      crystal_website: Crystal 官网
+      docs: 文档
+      heading: Crystal 编程语言中文站
+      latest_release: 最新版本：
+      links: 常用站点链接
+      loading_release: 获取最新版本...
+      official: 官方网站
+      organizations: 组织和项目
+      packages: 包和依赖
+      playground: 在线运行 Crystal
 
   javascript:
-    tip: "小提示"
-    invalid_request: "提交内容有误，请检查后重试。"
-    sign_in_required: "登录状态已失效，请重新登录。"
-    forbidden: "你没有执行此操作的权限。"
-    not_found: "请求的内容不存在或已被删除。"
     conflict: "内容已发生变化，请刷新后重试。"
-    server_error: "服务器暂时无法处理请求，请稍后重试。"
-    offline: "网络连接已断开，请检查网络后重试。"
-    timeout: "请求超时，请稍后重试。"
     connection_failed: "无法连接服务器，请稍后重试。"
-    interaction_failed: "页面交互失败，请刷新后重试。"
-    file_too_large: "文件大小超过限制！最大支持上传 %{size}MB 的图片。"
-    upload_failed: "上传失败：%{message}"
-    upload_error: "上传失败"
-    copy: "复制代码"
     copied: "已复制"
+    copy: "复制代码"
+    file_too_large: "文件大小超过限制！最大支持上传 %{size}MB 的图片。"
+    forbidden: "你没有执行此操作的权限。"
+    interaction_failed: "页面交互失败，请刷新后重试。"
+    invalid_request: "提交内容有误，请检查后重试。"
+    not_found: "请求的内容不存在或已被删除。"
+    offline: "网络连接已断开，请检查网络后重试。"
+    server_error: "服务器暂时无法处理请求，请稍后重试。"
+    sign_in_required: "登录状态已失效，请重新登录。"
+    timeout: "请求超时，请稍后重试。"
+    tip: "小提示"
+    upload_error: "上传失败"
+    upload_failed: "上传失败：%{message}"
 
   main_layout:
-    page_title: 首页
     description: Crystal China 是 Crystal 中文社区，提供 Crystal 编程语言文档、经验与讨论。
+    page_title: 首页
 
   me:
     show_page:
-      page_title: 个人主页
-      next_steps: 接下来你可以：
-      modify_page: 修改此页面：src/pages/me/show_page.cr
       after_sign_in: 修改登录后的跳转：src/actions/home/index.cr
       auth_guides: 查看身份验证指南
+      modify_page: 修改此页面：src/pages/me/show_page.cr
+      next_steps: 接下来你可以：
+      page_title: 个人主页
 
   navbar:
     logo: 站点标志
@@ -360,10 +360,10 @@ zh-CN:
       unread_count:
         other: "%{count} 条未读通知"
     user_menu:
-      user_menu: 用户菜单
-      named_user_menu: "%{nickname} 的用户菜单"
       account_actions: 账户操作
       admin: 管理后台
+      named_user_menu: "%{nickname} 的用户菜单"
+      user_menu: 用户菜单
 
   notification_delivery:
     new_node: 新节点：%{name}
@@ -373,31 +373,31 @@ zh-CN:
       loading: 正在读取通知...
     controls:
       all: 全部
-      unread_only: 仅未读
       read_all: 全部标为已读
+      unread_only: 仅未读
     list:
-      empty_unread: 没有未读通知。
+      comment_deleted: 删除了你的评论
+      comment_edited: 编辑了你的评论
+      comment_reply: 回复了你的评论
       date: "%Y年%m月%d日"
       empty: 还没有通知。有人回复或提及你时，会显示在这里。
-      topic_reply: 回复了你的主题
-      comment_reply: 回复了你的评论
+      empty_unread: 没有未读通知。
       followed_topic_reply: 回复了你关注的主题
-      followed_user_topic: 发布了新主题
       followed_user_reply: 发表了评论
+      followed_user_topic: 发布了新主题
       mention: 提及了你
+      read: 已读
+      topic_deleted: 删除了你的主题
       topic_edited: 编辑了你的主题
       topic_moved: 移动了你的主题
-      topic_deleted: 删除了你的主题
-      comment_edited: 编辑了你的评论
-      comment_deleted: 删除了你的评论
+      topic_reply: 回复了你的主题
       unread: 未读
-      read: 已读
 
   online_users:
     dialog:
-      title: 在线用户
       description: 最近 3 分钟在线的用户，不包含隐身用户。
       loading: 正在读取在线用户...
+      title: 在线用户
     list:
       empty: 暂无公开在线的用户。
 
@@ -407,74 +407,74 @@ zh-CN:
 
   password_reset_requests:
     create:
-      mail_not_configured: 邮件服务尚未配置，请联系管理员。
       check_email: 请仔细检查你的邮箱获取重置密码的链接
+      mail_not_configured: 邮件服务尚未配置，请联系管理员。
     new_page:
-      description: 输入注册邮箱，我们会向你发送一封包含重置链接的邮件。
       back_to_sign_in: 返回登录
+      description: 输入注册邮箱，我们会向你发送一封包含重置链接的邮件。
       send_email: 发送重置邮件
 
   password_resets:
     create:
       password_reset: 密码重置成功
     new_page:
-      page_title: 设置新密码
-      description: 请输入新的登录密码，并再次确认。
-      password_placeholder: 输入新的登录密码
       confirmation_placeholder: 再次输入新密码
+      description: 请输入新的登录密码，并再次确认。
+      page_title: 设置新密码
+      password_placeholder: 输入新的登录密码
       update_password: 更新密码
 
   search:
     dialog:
       docs_title: 搜索文档
-      topics_title: 搜索社区
       placeholder: 输入关键词开始搜索
+      topics_title: 搜索社区
     results:
-      too_short: 关键词太短，请继续输入。
       no_matches: 没有找到匹配的内容。
+      too_short: 关键词太短，请继续输入。
 
   shared:
     comment_preview:
       expand_content: 展开全文
     markdown_editor:
-      write: 输入
-      preview: 预览
-      sign_in_to_comment: 登录后添加评论
       markdown_supported: 支持 markdown 格式
       placeholder: 支持 Markdown；输入 @用户名 自动补全，最多提及 %{count} 人，超出部分不发送通知。
+      preview: 预览
       preview_loading: 正在预览...
+      sign_in_to_comment: 登录后添加评论
+      write: 输入
     o_auth:
-      title: 快捷登录
       description: 如果你之前绑定过第三方账号，可以直接使用。
       providers: 快捷登录方式
+      title: 快捷登录
     layout_head:
       image_description: Crystal 中文社区
     online_users:
-      users:
-        other: 在线用户 %{count} 人
       guests:
         other: " · 游客 %{count} 人"
+      users:
+        other: 在线用户 %{count} 人
     user_profile_form:
-      description: 更新公开资料、头像和登录密码。头像目前仅支持 http/https 图片链接。
-      login_name_placeholder: 用于 @提及
-      login_name_help: 长度为 2–20 个字符，以英文字母、数字或 _ 开头，以字母或数字结尾；中间允许 _、-、.，但符号不能相邻，不区分大小写唯一，注册后 7 天内可修改。
-      nickname_placeholder: 留空使用用户名
-      tagline_placeholder: 用一句话介绍自己
-      remove_password: 移除密码
-      password_placeholder: 留空则不修改
+      confirm_remove_password: 确定移除本站密码？旧登录会话将失效，之后需通过第三方登录或重置密码登录。
       confirmation_placeholder: 再次输入新密码
+      current_avatar: 当前头像
+      description: 更新公开资料、头像和登录密码。头像目前仅支持 http/https 图片链接。
+      hide_online_status_help: 不出现在在线人数和名单中，并隐藏活跃时间和累计在线时长。仅影响展示，后台仍会累计在线时长。
       last_password_change: 上次修改密码：
-      no_password_record: 暂无密码修改记录
+      login_name_help: 长度为 2–20 个字符，以英文字母、数字或 _ 开头，以字母或数字结尾；中间允许 _、-、.，但符号不能相邻，不区分大小写唯一，注册后 7 天内可修改。
+      login_name_placeholder: 用于 @提及
       mention_notifications: 接收 @提及通知
       mention_notifications_help: 关闭后，不接收任何人的 @提及通知；正常回复和管理通知不受影响，已有通知仍保留。
-      hide_online_status_help: 不出现在在线人数和名单中，并隐藏活跃时间和累计在线时长。仅影响展示，后台仍会累计在线时长。
-      confirm_remove_password: 确定移除本站密码？旧登录会话将失效，之后需通过第三方登录或重置密码登录。
-      current_avatar: 当前头像
+      nickname_placeholder: 留空使用用户名
+      no_password_record: 暂无密码修改记录
+      password_placeholder: 留空则不修改
+      remove_password: 移除密码
+      tagline_placeholder: 用一句话介绍自己
 
   sign_ins:
     create:
-      signed_in: 登录成功
       sign_in_failed: 登录失败
+      signed_in: 登录成功
     delete:
       signed_out: 取消登录成功
     new_page:
@@ -491,15 +491,15 @@ zh-CN:
         password_warning: 此账号已设置本站密码。如果不是你本人设置，请前往个人设置修改密码。
         signed_in: 登录成功
     new_page:
-      description: 创建新账号并设置登录密码。
-      login_name_placeholder: 用于 @提及
-      optional_nickname: 昵称（可选）
-      nickname_placeholder: 留空使用用户名
-      login_name_help: 登录用户名为 2–20 个字符，以英文字母、数字或 _ 开头，以字母或数字结尾；中间允许 _、-、.，但符号不能相邻，不区分大小写唯一。昵称可以重复，支持中文、空格和 emoji。登录支持邮箱或登录用户名。
-      password_placeholder: 设置登录密码
-      confirmation_placeholder: 再次输入密码
       captcha_placeholder: 输入图片中的字符
+      confirmation_placeholder: 再次输入密码
+      description: 创建新账号并设置登录密码。
       load_captcha: 点击获取人机验证码
+      login_name_help: 登录用户名为 2–20 个字符，以英文字母、数字或 _ 开头，以字母或数字结尾；中间允许 _、-、.，但符号不能相邻，不区分大小写唯一。昵称可以重复，支持中文、空格和 emoji。登录支持邮箱或登录用户名。
+      login_name_placeholder: 用于 @提及
+      nickname_placeholder: 留空使用用户名
+      optional_nickname: 昵称（可选）
+      password_placeholder: 设置登录密码
       sign_in_instead: 已有账号？去登录
 
   table_scheduler:
@@ -512,48 +512,48 @@ zh-CN:
 
   upload:
     failed: "图片上传失败，请检查图片后重试。"
-    too_large: 文件过大
-    unsupported_type: 只允许上传 JPEG、PNG、GIF、WebP 或 AVIF 图片
     invalid_response: 图片上传服务返回了无效响应
+    too_large: 文件过大
     unavailable: 图片上传服务暂时不可用，请稍后重试
+    unsupported_type: 只允许上传 JPEG、PNG、GIF、WebP 或 AVIF 图片
 
   user_audits:
     index_page:
-      personal_description: 记录个人资料修改、密码修改和登录活动。
-      site_description: 查看全站账户的资料变更、密码操作和登录记录。
-      login_name_placeholder: 输入至少两个字符查找用户
-      event_kind: 事件类型
       all_kinds: 所有事件
+      event_kind: 事件类型
+      login_name_placeholder: 输入至少两个字符查找用户
+      personal_description: 记录个人资料修改、密码修改和登录活动。
       profile_changes: 资料变更
+      site_description: 查看全站账户的资料变更、密码操作和登录记录。
     list:
-      empty: 暂无账户记录。
       account: 账户：
+      actor: 操作人：
+      empty: 暂无账户记录。
+      oauth_provider: 通过 %{provider} 登录。
+      oauth_signed_in: 第三方登录
+      password_changed: 修改密码
+      password_removed: 移除本站密码
+      password_signed_in: 密码登录
+      profile_changed: 修改%{field}
       unknown_account: 未知或账号已删除
       unknown_account_id: '未知或已删除账户 #%{id}'
-      actor: 操作人：
-      profile_changed: 修改%{field}
-      password_changed: 修改密码
-      password_signed_in: 密码登录
-      oauth_signed_in: 第三方登录
-      oauth_provider: 通过 %{provider} 登录。
-      password_removed: 移除本站密码
 
   users:
     follow_button:
       follow: 关注
-      unfollow: 取消关注
       follow_help: 接收此用户的新主题和评论通知
+      unfollow: 取消关注
       unfollow_help: 不再接收此用户的关注通知，直接回复和提及仍会通知
     profile_tab:
       created: 创建的主题
-      replied: 最近回复
+      created_at: "发布于 %{time}"
       followed_users: 关注
       followers: 关注者
-      no_topics: 还没有创建主题。
-      no_replies: 还没有回复。
       no_followed_users: 还没有关注用户。
       no_followers: 还没有关注者。
-      created_at: "发布于 %{time}"
+      no_replies: 还没有回复。
+      no_topics: 还没有创建主题。
+      replied: 最近回复
       replied_at: "回复于 %{time}"
     update:
       profile_updated: 个人资料已更新
@@ -562,5 +562,5 @@ zh-CN:
     show_page:
       description: "%{nickname} 在 Crystal 中文社区的个人主页。"
       joined: 加入社区
-      online_time: 累计在线时长
       online_duration: "%{hours} 小时 %{minutes} 分钟"
+      online_time: 累计在线时长

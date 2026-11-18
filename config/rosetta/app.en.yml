@@ -5,18 +5,18 @@ en:
       update:
         settings_updated: Site settings saved
       edit_page:
+        add_link: Add link
         branding: Site information
-        mail: Outgoing email
-        mail_help: Enter the SMTP host, port and sender address to enable email. The server must support STARTTLS.
-        password_help: SMTP password is set. Leave blank to keep it unchanged.
         clear_password: Clear saved SMTP password
         defaults_help: Defaults are filled in until you save. Clear a field to hide it.
         links_help: One link per row, in display order. Leave all rows blank or remove them to hide all icons.
-        add_link: Add link
+        mail: Outgoing email
+        mail_help: Enter the SMTP host, port and sender address to enable email. The server must support STARTTLS.
+        password_help: SMTP password is set. Leave blank to keep it unchanged.
       footer_link_fields:
+        icon: Icon URL
         title: Name
         url: Link URL
-        icon: Icon URL
     nodes:
       create:
         node_created: Node created
@@ -25,90 +25,90 @@ en:
       delete:
         node_deleted: Node deleted
       delete_page:
-        page_title: Delete node
-        description: 'Move all topics in "%{name}", including trashed topics, to another node before deleting it.'
-        no_destination_nodes: Create another node before moving these topics.
-        destination_node: Move topics to
         choose_node: Choose a node
+        description: 'Move all topics in "%{name}", including trashed topics, to another node before deleting it.'
+        destination_node: Move topics to
         move_and_delete: Move topics and delete node
+        no_destination_nodes: Create another node before moving these topics.
+        page_title: Delete node
       fields:
         slug_placeholder: 'For example: help'
       edit_page:
         page_title: Edit node
       index_page:
-        topics_count: Topics
+        actions: Actions
         confirm_delete: Delete this node? This cannot be undone.
         order: Order
-        actions: Actions
+        topics_count: Topics
       new_page:
         create: Create node
     topics:
       index_page:
-        page_title: Topics
+        actions: Actions
+        all_nodes: All nodes
+        author: Author
         keyword: Keyword
         keyword_placeholder: Title or content
-        author: Author
-        all_nodes: All nodes
+        no_topics: No matching topics.
+        page_title: Topics
         published_at: Published
         replies_count: Replies
-        actions: Actions
-        no_topics: No matching topics.
     trash:
       restore_comment:
         comment_restored: Comment restored
       restore_topic:
         topic_restored: Topic restored
       index_page:
+        all_deleted_comments: All deleted comments
         categories: Trash categories
-        no_comments: No matching deleted comments.
+        collapse_deletion_batch: Collapse deletion batch
+        comment_id: 'Comment #%{id} · '
+        deleted_at: Deleted %{time}
+        deletion_batch: 'Deletion batch (%{count} comments)'
+        doc_id: 'Document #%{id}'
         keyword: Keyword
         keyword_placeholder: Enter a keyword
-        topic_id: 'Topic #%{id}'
-        doc_id: 'Document #%{id}'
-        comment_id: 'Comment #%{id} · '
-        parent_comment: 'Parent #%{id}'
-        view_deletion_batch: View deletion batch
-        collapse_deletion_batch: Collapse deletion batch
-        other_batch_comments: 'Other comments in this batch (%{count})'
-        deletion_batch: 'Deletion batch (%{count} comments)'
-        restore_order: Restore parents before replies.
-        all_deleted_comments: All deleted comments
+        no_comments: No matching deleted comments.
         no_topics: No matching deleted topics.
-        deleted_at: Deleted %{time}
+        other_batch_comments: 'Other comments in this batch (%{count})'
+        parent_comment: 'Parent #%{id}'
         preview: Preview
+        restore_order: Restore parents before replies.
+        topic_id: 'Topic #%{id}'
+        view_deletion_batch: View deletion batch
       preview_topic_page:
-        page_title: 'Preview: %{title}'
-        description: Read-only preview. Nothing is restored. Comments appear oldest first, including deleted comments.
         back_to_trash: Back to trash
         comments: Comments (including deleted)
+        description: Read-only preview. Nothing is restored. Comments appear oldest first, including deleted comments.
         no_comments: No comments on this topic.
+        page_title: 'Preview: %{title}'
         reply_to: 'Reply to comment #%{id}'
     users:
       index_page:
+        actions: Actions
         keyword: Keyword
         keyword_placeholder: Login name, nickname or email
-        registered_at: Registered
-        actions: Actions
         no_users: No matching users.
+        registered_at: Registered
       remove_password:
         password_removed: Local password removed and old sessions invalidated. The user can sign in through OAuth or reset their password.
     index_page:
+      manage_nodes: Manage nodes
       page_title: Admin overview
-      statistics: Site statistics
-      recent_topics: Recent topics
-      view_all: View all
       quick_actions: Quick actions
       quick_actions_navigation: Admin quick actions
-      manage_nodes: Manage nodes
+      recent_topics: Recent topics
+      statistics: Site statistics
+      view_all: View all
     docs:
       create:
         already_exists: Documentation files already exist. No files were changed.
-        created: Created %{files}. Existing files were not changed.
         create_failed: Could not create documentation files. Check write permissions for public/markdowns.
+        created: Created %{files}. Existing files were not changed.
 
   admin_layout:
-    page_title: Administration
     description: Manage the Crystal China Community.
+    page_title: Administration
 
   api:
     auth:
@@ -139,128 +139,128 @@ en:
     card_content:
       edited_at: Edited %{time}
       floor: "#%{floor}"
-      updated: Updated successfully
       reply_to: 'Reply to #%{floor} @%{login_name}'
       reply_to_deleted: Reply to a deleted comment
+      updated: Updated successfully
     load_more_button:
       load_more: Load more comments
       no_more: No more comments
     toolbar:
+      newest: Newest
+      oldest: Oldest
       reply_count:
         one: "%{count} reply"
         other: "%{count} replies"
-      oldest: Oldest
-      newest: Newest
 
   common:
-    site_settings: Site settings
-    comment_withdrawn: This comment has been withdrawn
-    unknown: "unknown"
-    discard_changes: "You have unsaved changes. Discard them?"
-    comment: Comment
-    site_name: Crystal China Community
-    topic: Topic
-    loading_comments: Loading comments...
-    reply: Reply
-    edit: Edit
-    delete: Delete
-    update: Update
-    cancel: Cancel
-    node: Node
-    docs: Documentation
-    community: Community
-    sign_up: Sign up
-    sign_in: Sign in
-    search: Search
-    notifications: Notifications
-    profile: Profile
-    sign_out: Sign out
-    close: Close
-    previous_page: Previous
-    page_number: Page %{page} of %{total}
-    next_page: Next
-    search_hint: Enter keywords to start searching.
-    edit_profile: Edit profile
-    back_to_profile: Back to profile
+    account_history: Account history
     back: Back
-    save_changes: Save changes
+    back_to_profile: Back to profile
+    cancel: Cancel
+    close: Close
+    comment: Comment
+    comment_withdrawn: This comment has been withdrawn
+    community: Community
     dashboard: Overview
-    users: Users
-    no_topics: No topics yet.
+    delete: Delete
+    discard_changes: "You have unsaved changes. Discard them?"
+    docs: Documentation
+    edit: Edit
+    edit_profile: Edit profile
+    last_active: Last active
+    loading_comments: Loading comments...
     new_node: New node
     new_topic: New topic
+    next_page: Next
+    no_topics: No topics yet.
+    node: Node
     nodes: Nodes
-    trash: Trash
+    notifications: Notifications
+    page_number: Page %{page} of %{total}
+    previous_page: Previous
+    profile: Profile
+    reply: Reply
+    reset_password: Reset password
     restore: Restore
     save: Save
-    account_history: Account history
+    save_changes: Save changes
+    search: Search
+    search_hint: Enter keywords to start searching.
+    sign_in: Sign in
+    sign_out: Sign out
+    sign_up: Sign up
+    site_name: Crystal China Community
+    site_settings: Site settings
+    topic: Topic
+    trash: Trash
+    unknown: "unknown"
     unset: Not set
-    reset_password: Reset password
-    last_active: Last active
+    update: Update
+    users: Users
     view_count:
       one: "%{count} view"
       other: "%{count} views"
 
   doc_layout:
-    full_description: "%{title}: %{description}."
-    created_at: "Created: %Y-%m-%d"
-    updated_at: "Last edited: %Y-%m-%d"
-    description: "%{title} - Crystal documentation in Chinese."
-    pagination: Documentation pagination
-    edit_on_github: Edit this page on GitHub
     comments_invitation: Share your thoughts, questions and suggestions in the comments
+    created_at: "Created: %Y-%m-%d"
+    description: "%{title} - Crystal documentation in Chinese."
+    edit_on_github: Edit this page on GitHub
+    full_description: "%{title}: %{description}."
+    pagination: Documentation pagination
+    updated_at: "Last edited: %Y-%m-%d"
 
   docs:
     sidebar:
       title: Contents
     page_navigation:
-      no_previous: No previous page
       no_next: No next page
+      no_previous: No previous page
     setup_page:
-      page_title: Documentation setup
-      heading: Set up your documentation
-      introduction: Documentation files live outside the application binary. Create the files below manually, or let an administrator generate the starter files.
-      working_directory: Paths are relative to the server's working directory, not the binary's location. For example, if you start ./bin/crystal_china from the project root, use public/markdowns/ inside that root.
-      missing_files: Missing files
-      generate: Generate starter files
-      never_overwrite: Only missing files are created. Existing files, including an empty navigation.yml, are never overwritten.
       admin_help: Automatic generation is available to administrators only. Configure ADMIN_EMAILS in the server environment and sign in with a listed account. You can also create the files manually.
-      navigation_heading: 1. Create navigation.yml
-      navigation_help: This YAML file is a list of pages. Each entry needs a path and a title. The path is a /docs/ URL without the .md extension. List order controls the previous/next page links; children can be used to group pages in the sidebar.
+      apply_heading: 4. Apply changes
       empty_navigation: 'An empty file or [] is also valid: documents remain accessible, but have no sidebar or previous/next page links. Titles can then come from the Markdown front matter.'
+      generate: Generate starter files
+      heading: Set up your documentation
       index_heading: 2. Create index.md
       index_help: This is the documentation home page at /docs/index. The optional YAML front matter between --- lines defines its title and subtitle. Everything after it is Markdown. When a page is in navigation.yml, that file's title takes precedence.
+      introduction: Documentation files live outside the application binary. Create the files below manually, or let an administrator generate the starter files.
+      missing_files: Missing files
       more_heading: 3. Add more documents
       more_help: 'For example, create public/markdowns/guide.md to publish /docs/guide. Subdirectories work too: public/markdowns/install/linux.md is available at /docs/install/linux.'
-      sidebar_help: 'To add a page to the sidebar and pager, append an entry to navigation.yml:'
-      unlisted_help: A Markdown file not listed in navigation.yml is still directly accessible and searchable. A navigation entry alone does not create its Markdown file.
-      apply_heading: 4. Apply changes
+      navigation_heading: 1. Create navigation.yml
+      navigation_help: This YAML file is a list of pages. Each entry needs a path and a title. The path is a /docs/ URL without the .md extension. List order controls the previous/next page links; children can be used to group pages in the sidebar.
+      never_overwrite: Only missing files are created. Existing files, including an empty navigation.yml, are never overwritten.
+      page_title: Documentation setup
       refresh_help: After creating or editing these files, refresh the document page. No application rebuild or restart is required. For a remote deployment, synchronize public/markdowns/ to the server first.
       search_help: Viewing a document syncs its content into the database for search. To sync all documents at once, run bin/tasks db.sync_doc_content from the project root with the site's database configuration.
+      sidebar_help: 'To add a page to the sidebar and pager, append an entry to navigation.yml:'
+      unlisted_help: A Markdown file not listed in navigation.yml is still directly accessible and searchable. A navigation entry alone does not create its Markdown file.
+      working_directory: Paths are relative to the server's working directory, not the binary's location. For example, if you start ./bin/crystal_china from the project root, use public/markdowns/ inside that root.
 
   errors:
     content_unavailable_page:
-      page_title: "%{name} has been deleted or is unavailable"
       description: This %{name} may have been deleted, or its topic or parent comment may be hidden.
       other_pages: Other pages
+      page_title: "%{name} has been deleted or is unavailable"
       view_community: Browse community
       view_docs: Browse documentation
     show:
-      invalid_params: "Invalid params"
       default_error: Something went wrong.
+      invalid_params: "Invalid params"
       not_found: Sorry, we couldn't find that page.
       not_found_json: Not found
     show_page:
-      page_title: Something went wrong
       back_home: Try heading back to home
+      page_title: Something went wrong
 
   footer:
     contact: 'Contact:'
     counting: Counting online users...
-    links: Footer links
     github: Our open-source projects on GitHub
-    x_account: Our account on X
+    links: Footer links
     official_site: Official Crystal website
+    x_account: Our account on X
 
   forum:
     delete:
@@ -274,87 +274,87 @@ en:
       joined: Joined %{date}
     follow_button:
       follow: Follow
-      unfollow: Unfollow
       follow_help: Get notified of new replies to this topic
+      unfollow: Unfollow
       unfollow_help: Stop following notifications; direct replies and mentions still notify you
     topic_fields:
       choose_node: Choose a node
     edit_page:
       page_title: Edit topic
     index_page:
-      node_title: "%{name} - Community"
-      description: Discuss Crystal and its ecosystem.
       all: All
-      following: Following
       all_read_states: Any state
-      only_unread: Unread (7 days)
-      unread: Unread
-      no_unread_topics: No unread topics here. Topics must be active in the last seven days. Opening a topic marks it as read.
-      no_followed_topics: No followed topics here. Click Follow on a topic to add it.
-      node_label: 'Node: %{name}'
-      posted_at: " Posted %{time}"
+      description: Discuss Crystal and its ecosystem.
       edited_at: " · Edited %{time}"
+      following: Following
+      last_active_at: Last active %{time}
+      last_reply: 'Last reply:'
+      no_followed_topics: No followed topics here. Click Follow on a topic to add it.
+      no_unread_topics: No unread topics here. Topics must be active in the last seven days. Opening a topic marks it as read.
+      node_label: 'Node: %{name}'
+      node_title: "%{name} - Community"
+      only_unread: Unread (7 days)
+      posted_at: " Posted %{time}"
       reply_count:
         one: "%{count} reply"
         other: "%{count} replies"
-      last_reply: 'Last reply:'
-      last_active_at: Last active %{time}
+      unread: Unread
     new_page:
       publish: Publish
     show_page:
       confirm_delete: Deleting this topic also hides its comments. Continue?
-      posted_at: Posted %{time}
       edited_at: Edited %{time}
+      posted_at: Posted %{time}
 
   forum_layout:
-    sidebar: Community information
-    nodes: Community nodes
     all_topics: All topics
+    nodes: Community nodes
+    sidebar: Community information
 
   home:
     index_page:
-      heading: The Crystal programming language - Chinese community
-      loading_release: Fetching the latest release...
-      links: Useful links
-      latest_release: 'Latest release:'
-      official: Official
-      crystal_website: Crystal website
-      crystal_forum: Crystal forum
-      playground: Play Crystal online
-      docs: Docs
-      packages: Packages
-      organizations: Organizations
       chat: Chat
+      crystal_forum: Crystal forum
+      crystal_website: Crystal website
+      docs: Docs
+      heading: The Crystal programming language - Chinese community
+      latest_release: 'Latest release:'
+      links: Useful links
+      loading_release: Fetching the latest release...
+      official: Official
+      organizations: Organizations
+      packages: Packages
+      playground: Play Crystal online
 
   javascript:
-    tip: "Tip"
-    invalid_request: "The submitted content is invalid. Please check it and try again."
-    sign_in_required: "Your session has expired. Please sign in again."
-    forbidden: "You do not have permission to perform this action."
-    not_found: "The requested content does not exist or has been deleted."
     conflict: "The content has changed. Please refresh and try again."
-    server_error: "The server cannot handle this request right now. Please try again later."
-    offline: "You are offline. Check your network connection and try again."
-    timeout: "The request timed out. Please try again later."
     connection_failed: "Could not connect to the server. Please try again later."
-    interaction_failed: "The page could not complete this action. Please refresh and try again."
-    file_too_large: "The image is too large. The maximum upload size is %{size}MB."
-    upload_failed: "Upload failed: %{message}"
-    upload_error: "Upload failed"
-    copy: "Copy code"
     copied: "Copied"
+    copy: "Copy code"
+    file_too_large: "The image is too large. The maximum upload size is %{size}MB."
+    forbidden: "You do not have permission to perform this action."
+    interaction_failed: "The page could not complete this action. Please refresh and try again."
+    invalid_request: "The submitted content is invalid. Please check it and try again."
+    not_found: "The requested content does not exist or has been deleted."
+    offline: "You are offline. Check your network connection and try again."
+    server_error: "The server cannot handle this request right now. Please try again later."
+    sign_in_required: "Your session has expired. Please sign in again."
+    timeout: "The request timed out. Please try again later."
+    tip: "Tip"
+    upload_error: "Upload failed"
+    upload_failed: "Upload failed: %{message}"
 
   main_layout:
-    page_title: Home
     description: Crystal China is a Chinese community for Crystal documentation, experiences and discussions.
+    page_title: Home
 
   me:
     show_page:
-      page_title: This is your profile
-      next_steps: 'Next, you may want to:'
-      modify_page: 'Modify this page: src/pages/me/show_page.cr'
       after_sign_in: 'Change where you go after sign in: src/actions/home/index.cr'
       auth_guides: Check out the authentication guides
+      modify_page: 'Modify this page: src/pages/me/show_page.cr'
+      next_steps: 'Next, you may want to:'
+      page_title: This is your profile
 
   navbar:
     logo: Site logo
@@ -364,10 +364,10 @@ en:
         one: "%{count} unread notification"
         other: "%{count} unread notifications"
     user_menu:
-      user_menu: User menu
-      named_user_menu: User menu for %{nickname}
       account_actions: Account actions
       admin: Administration
+      named_user_menu: User menu for %{nickname}
+      user_menu: User menu
 
   notification_delivery:
     new_node: 'New node: %{name}'
@@ -377,31 +377,31 @@ en:
       loading: Loading notifications...
     controls:
       all: All
-      unread_only: Unread
       read_all: Mark all as read
+      unread_only: Unread
     list:
-      empty_unread: No unread notifications.
+      comment_deleted: deleted your comment
+      comment_edited: edited your comment
+      comment_reply: replied to your comment
       date: "%Y-%m-%d"
       empty: No notifications yet. Replies and mentions will appear here.
-      topic_reply: replied to your topic
-      comment_reply: replied to your comment
+      empty_unread: No unread notifications.
       followed_topic_reply: replied to a topic you follow
-      followed_user_topic: published a new topic
       followed_user_reply: posted a comment
+      followed_user_topic: published a new topic
       mention: mentioned you
+      read: Read
+      topic_deleted: deleted your topic
       topic_edited: edited your topic
       topic_moved: moved your topic
-      topic_deleted: deleted your topic
-      comment_edited: edited your comment
-      comment_deleted: deleted your comment
+      topic_reply: replied to your topic
       unread: Unread
-      read: Read
 
   online_users:
     dialog:
-      title: Online users
       description: Active in the last 3 minutes. Hidden users are excluded.
       loading: Loading online users...
+      title: Online users
     list:
       empty: No users are publicly online.
 
@@ -411,76 +411,76 @@ en:
 
   password_reset_requests:
     create:
-      mail_not_configured: Email delivery is not configured. Please contact the administrator.
       check_email: Please check your email for the password reset link
+      mail_not_configured: Email delivery is not configured. Please contact the administrator.
     new_page:
-      description: Enter your registered email address to receive a password reset link.
       back_to_sign_in: Back to sign in
+      description: Enter your registered email address to receive a password reset link.
       send_email: Send reset email
 
   password_resets:
     create:
       password_reset: Password reset successfully
     new_page:
-      page_title: Set a new password
-      description: Enter your new password and confirm it.
-      password_placeholder: Enter a new password
       confirmation_placeholder: Enter the new password again
+      description: Enter your new password and confirm it.
+      page_title: Set a new password
+      password_placeholder: Enter a new password
       update_password: Update password
 
   search:
     dialog:
       docs_title: Search documentation
-      topics_title: Search community
       placeholder: Enter keywords to search
+      topics_title: Search community
     results:
-      too_short: The query is too short. Keep typing.
       no_matches: No matching content found.
+      too_short: The query is too short. Keep typing.
 
   shared:
     comment_preview:
       expand_content: Read more
     markdown_editor:
-      write: Write
-      preview: Preview
-      sign_in_to_comment: Sign in to comment
       markdown_supported: Markdown supported
       placeholder: Markdown supported; type @name for suggestions. Mention up to %{count} users; extra mentions won't notify.
+      preview: Preview
       preview_loading: Loading preview...
+      sign_in_to_comment: Sign in to comment
+      write: Write
     o_auth:
-      title: Sign in with a provider
       description: Use a previously connected provider to sign in.
       providers: Sign-in providers
+      title: Sign in with a provider
     layout_head:
       image_description: Crystal China Community
     online_users:
-      users:
-        one: "%{count} user online"
-        other: "%{count} users online"
       guests:
         one: " · %{count} guest"
         other: " · %{count} guests"
+      users:
+        one: "%{count} user online"
+        other: "%{count} users online"
     user_profile_form:
-      description: Update your public profile, avatar and password. Avatars currently require an HTTP or HTTPS image URL.
-      login_name_placeholder: Used for @mentions
-      login_name_help: '2–20 letters, numbers, _, - or . No leading . or -, trailing symbols or adjacent symbols. Unique (case-insensitive), editable within 7 days of signup.'
-      nickname_placeholder: Leave blank to use your login name
-      tagline_placeholder: A short sentence about yourself
-      remove_password: Remove password
-      password_placeholder: Leave blank to keep your password
+      confirm_remove_password: Remove the local password? Old sessions will be invalidated. The user will need OAuth or a password reset to sign in.
       confirmation_placeholder: Enter the new password again
+      current_avatar: Current avatar
+      description: Update your public profile, avatar and password. Avatars currently require an HTTP or HTTPS image URL.
+      hide_online_status_help: Hide your online presence, last activity and time online. Time online is still recorded.
       last_password_change: 'Last password change:'
-      no_password_record: No password change recorded
+      login_name_help: '2–20 letters, numbers, _, - or . No leading . or -, trailing symbols or adjacent symbols. Unique (case-insensitive), editable within 7 days of signup.'
+      login_name_placeholder: Used for @mentions
       mention_notifications: Receive @mention notifications
       mention_notifications_help: When disabled, you will not receive @mention notifications. Reply and moderation notifications are unaffected; existing notifications are retained.
-      hide_online_status_help: Hide your online presence, last activity and time online. Time online is still recorded.
-      confirm_remove_password: Remove the local password? Old sessions will be invalidated. The user will need OAuth or a password reset to sign in.
-      current_avatar: Current avatar
+      nickname_placeholder: Leave blank to use your login name
+      no_password_record: No password change recorded
+      password_placeholder: Leave blank to keep your password
+      remove_password: Remove password
+      tagline_placeholder: A short sentence about yourself
 
   sign_ins:
     create:
-      signed_in: Signed in successfully
       sign_in_failed: Sign-in failed
+      signed_in: Signed in successfully
     delete:
       signed_out: Signed out successfully
     new_page:
@@ -497,15 +497,15 @@ en:
         password_warning: This account already has a local password. If you did not set it, change it in your account settings.
         signed_in: Signed in successfully
     new_page:
-      description: Create an account and set a password.
-      login_name_placeholder: Used for @mentions
-      optional_nickname: Nickname (optional)
-      nickname_placeholder: Leave blank to use your login name
-      login_name_help: Login names use 2–20 characters, start with a letter, number or underscore, and end with a letter or number. Separators (_, - and .) cannot be adjacent. Login names are unique regardless of case. Nicknames need not be unique and can contain Chinese, spaces and emoji. Sign in with your email or login name.
-      password_placeholder: Set a password
-      confirmation_placeholder: Enter your password again
       captcha_placeholder: Enter the characters in the image
+      confirmation_placeholder: Enter your password again
+      description: Create an account and set a password.
       load_captcha: Click to load a captcha
+      login_name_help: Login names use 2–20 characters, start with a letter, number or underscore, and end with a letter or number. Separators (_, - and .) cannot be adjacent. Login names are unique regardless of case. Nicknames need not be unique and can contain Chinese, spaces and emoji. Sign in with your email or login name.
+      login_name_placeholder: Used for @mentions
+      nickname_placeholder: Leave blank to use your login name
+      optional_nickname: Nickname (optional)
+      password_placeholder: Set a password
       sign_in_instead: Already have an account? Sign in
 
   table_scheduler:
@@ -518,48 +518,48 @@ en:
 
   upload:
     failed: "Image upload failed. Please check the image and try again."
-    too_large: File too large
-    unsupported_type: Only JPEG, PNG, GIF, WebP and AVIF images are allowed
     invalid_response: The image upload service returned an invalid response
+    too_large: File too large
     unavailable: The image upload service is temporarily unavailable. Please try again later
+    unsupported_type: Only JPEG, PNG, GIF, WebP and AVIF images are allowed
 
   user_audits:
     index_page:
-      personal_description: History of profile changes, password changes and sign-ins.
-      site_description: Profile changes, password actions and sign-ins across all accounts.
-      login_name_placeholder: Type 2+ characters
-      event_kind: Event type
       all_kinds: All events
+      event_kind: Event type
+      login_name_placeholder: Type 2+ characters
+      personal_description: History of profile changes, password changes and sign-ins.
       profile_changes: Profile changes
+      site_description: Profile changes, password actions and sign-ins across all accounts.
     list:
-      empty: No account history yet.
       account: 'Account: '
+      actor: 'Performed by:'
+      empty: No account history yet.
+      oauth_provider: Signed in through %{provider}.
+      oauth_signed_in: OAuth sign-in
+      password_changed: Password changed
+      password_removed: Local password removed
+      password_signed_in: Password sign-in
+      profile_changed: Changed %{field}
       unknown_account: Unknown or account deleted
       unknown_account_id: 'Unknown or deleted account #%{id}'
-      actor: 'Performed by:'
-      profile_changed: Changed %{field}
-      password_changed: Password changed
-      password_signed_in: Password sign-in
-      oauth_signed_in: OAuth sign-in
-      oauth_provider: Signed in through %{provider}.
-      password_removed: Local password removed
 
   users:
     follow_button:
       follow: Follow
-      unfollow: Unfollow
       follow_help: Get notified of new topics and comments from this user
+      unfollow: Unfollow
       unfollow_help: Stop following this user; direct replies and mentions still notify you
     profile_tab:
       created: Created topics
-      replied: Recent replies
+      created_at: "Posted %{time}"
       followed_users: Following
       followers: Followers
-      no_topics: No topics created yet.
-      no_replies: No replies yet.
       no_followed_users: Not following anyone yet.
       no_followers: No followers yet.
-      created_at: "Posted %{time}"
+      no_replies: No replies yet.
+      no_topics: No topics created yet.
+      replied: Recent replies
       replied_at: "Replied %{time}"
     update:
       profile_updated: Profile updated
@@ -568,5 +568,5 @@ en:
     show_page:
       description: "%{nickname}'s profile on Crystal China Community."
       joined: Joined
-      online_time: Time online
       online_duration: "%{hours}h %{minutes}m"
+      online_time: Time online

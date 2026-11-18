@@ -2,18 +2,6 @@
 ---
 en:
   fields: &fields
-    smtp_host: SMTP server
-    smtp_port: SMTP port
-    smtp_tls_mode: Encryption
-    smtp_username: SMTP username
-    smtp_password: SMTP password / app password
-    clear_smtp_password: Clear SMTP password
-    encrypted_smtp_password: Saved SMTP password
-    email_from: Sender email
-    logo_url: Site logo URL
-    contact_email: Contact email
-    source_url: Source code URL
-    footer_links: Footer links
     account: Email or login name
     actor_id: Actor
     available: Available
@@ -23,11 +11,13 @@ en:
     captcha_code: Captcha
     changed_column_name: Changed field
     children_count: Direct child comment count
+    clear_smtp_password: Clear SMTP password
     color: Color
     comment: Comment
     comment_id: Comment
     comment_thread_id: Comment thread
     comment_thread_id_or_parent_id: Comment thread and parent comment
+    contact_email: Contact email
     content: Content
     content_digest: Content checksum
     content_html: Rendered content
@@ -38,10 +28,13 @@ en:
     doc_id: Document
     edited_at: Edited at
     email: Email
+    email_from: Sender email
     encrypted_password: Password hash
+    encrypted_smtp_password: Saved SMTP password
     excerpt: Content excerpt
     floor: Floor
     floor_counter: Assigned floor counter
+    footer_links: Footer links
     from: Previous value
     hide_online_status: Always appear offline
     hour: Hour
@@ -52,24 +45,31 @@ en:
     login: Login details
     login_name: Login name
     login_name_lower: Normalized login name
+    logo_url: Site logo URL
     mention_notifications_enabled: Mention notifications
     name: Name
     nickname: Nickname
     node_id: Node
+    oauth_provider: OAuth provider
     parent_id: Parent comment
     password: Password
     password_confirmation: Password confirmation
     path_index: Document path
     position: Position
-    oauth_provider: OAuth provider
     profile: Profile
     read_at: Read at
     replies_count: Reply count
     root_id: Root comment
     session_version: Session version
     slug: Slug
+    smtp_host: SMTP server
+    smtp_password: SMTP password / app password
+    smtp_port: SMTP port
+    smtp_tls_mode: Encryption
+    smtp_username: SMTP username
     soft_deleted_at: Deleted at
     source_title: Source title
+    source_url: Source code URL
     summary: Summary
     tagline: Tagline
     title: Title
@@ -82,6 +82,8 @@ en:
     vote_counts: Vote counts
     vote_type: Vote type
   avram:
+    attribute_variants: *fields
+    error: "%{field} %{message}"
     validate_acceptance_of: must be accepted
     validate_at_most_one_filled: must be blank
     validate_confirmation_of: must match
@@ -96,25 +98,23 @@ en:
     validate_numeric_nil: must not be nil
     validate_required: is required
     validate_uniqueness_of: is already taken
-    attribute_variants: *fields
-    error: "%{field} %{message}"
     validate_url_format: must be a valid URL beginning with %{scheme}
 
   validations:
-    smtp_port: must be between 1 and 65535
-    smtp_password_required: enter an SMTP password or clear the username to disable authentication
-    site_http_url: must be an http or https URL with a hostname
-    site_image_url: must be an http or https URL or an existing bundled asset path
-    site_footer_link: 'Link %{row} needs a name, an http or https URL, and an image URL or bundled asset path.'
-    node_has_topics: This node contains topics. Select another node to move them to before deleting it.
-    node_destination_invalid: Choose another existing node.
-    cannot_follow_self: cannot follow yourself
     admin_required: requires administrator privileges
+    avatar_url: must be a valid http/https URL
+    cannot_follow_self: cannot follow yourself
+    comment_cannot_be_restored: Cannot restore this comment.
+    comment_has_replies: cannot delete a comment with replies without deleting its descendants
+    comment_target_conflict: must not specify both a comment thread and a parent comment
+    credentials_incorrect: are incorrect; check your email, username or password
+    email_not_registered: must be a valid registered email address
     login_name_change_expired: can only be changed within 7 days of registration
     login_name_format: must start with an English letter, number or underscore, end with a letter or number, and use only letters, numbers or non-adjacent separators (_, - and .)
-    avatar_url: must be a valid http/https URL
-    email_not_registered: must be a valid registered email address
-    credentials_incorrect: are incorrect; check your email, username or password
-    comment_target_conflict: must not specify both a comment thread and a parent comment
-    comment_has_replies: cannot delete a comment with replies without deleting its descendants
-    comment_cannot_be_restored: Cannot restore this comment.
+    node_destination_invalid: Choose another existing node.
+    node_has_topics: This node contains topics. Select another node to move them to before deleting it.
+    site_footer_link: 'Link %{row} needs a name, an http or https URL, and an image URL or bundled asset path.'
+    site_http_url: must be an http or https URL with a hostname
+    site_image_url: must be an http or https URL or an existing bundled asset path
+    smtp_password_required: enter an SMTP password or clear the username to disable authentication
+    smtp_port: must be between 1 and 65535
