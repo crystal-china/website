@@ -11,6 +11,9 @@ script=build_scripts/bin/crystal_build_arm64_binary
 # 平时升级子模块运行这个，然后提交 commit
 # git submodule update --remote build_scripts
 
+# build tasks
+# build_scripts/bin/crystal_build_arm64_binary ./tasks.cr -o bin/tasks
+
 "$script" --release
 "$build_folder/crystal_package_image" bin/crystal_china localhost/crystal-china:latest
 
@@ -19,12 +22,7 @@ rm -f -- bin/crystal-china.tar
 podman save -o bin/crystal-china.tar localhost/crystal-china:latest
 ssh pi 'mkdir -p ~/apps/crystal_china_production/bin'
 
-if command -v bsdiff; then
-    # this is a function used myself for patch binary and apply back in the pi
-    binary_patch_crystal_china bin/crystal-china.tar
-else
-    rsync -vz --progress --stats bin/crystal-china.tar pi:apps/crystal_china_production/bin/crystal-china.tar
-fi
+rsync -vz --progress --stats bin/crystal-china.tar pi:apps/crystal_china_production/bin/crystal-china.tar
 
 ssh pi 'podman load -i ~/apps/crystal_china_production/bin/crystal-china.tar'
 
