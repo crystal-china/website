@@ -32,6 +32,14 @@ class Admin::Sidebar < BaseComponent
 
           li do
             link(
+              r("admin.comments.index_page.page_title").t,
+              to: Admin::Comments::Index,
+              class: admin_nav_link_classes(active: current_path.starts_with?("/admin/comments"))
+            )
+          end
+
+          li do
+            link(
               r("common.nodes").t,
               to: Admin::Nodes::Index,
               class: admin_nav_link_classes(active: current_path.starts_with?("/admin/nodes"))

@@ -42,6 +42,20 @@ en:
         topics_count: Topics
       new_page:
         create: Create node
+    comments:
+      index_page:
+        actions: Actions
+        author: Author
+        keyword: Keyword
+        keyword_placeholder: Comment content
+        locate: Locate
+        no_comments: No matching comments.
+        page_title: Comments
+        published: Published
+        published_at: Published
+        source: Topic / document
+        status: Status
+        withdrawn: Withdrawn
     topics:
       index_page:
         actions: Actions

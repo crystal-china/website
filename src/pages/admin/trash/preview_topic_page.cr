@@ -70,7 +70,7 @@ class Admin::Trash::PreviewTopicPage < AdminLayout
 
       # 只复用正文展示，不挂载包含投票、回复和编辑按钮的 CardBody。
       mount(
-        Comments::CardContent,
+        ::Comments::CardContent,
         formatter: formatter,
         comment: comment
       )

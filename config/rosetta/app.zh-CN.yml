@@ -42,6 +42,20 @@ zh-CN:
         topics_count: 主题数
       new_page:
         create: 创建节点
+    comments:
+      index_page:
+        actions: 操作
+        author: 作者
+        keyword: 关键词
+        keyword_placeholder: 评论正文
+        locate: 定位
+        no_comments: 没有符合条件的评论。
+        page_title: 评论
+        published: 正常
+        published_at: 发布时间
+        source: 所属主题／文档
+        status: 状态
+        withdrawn: 已撤回
     topics:
       index_page:
         actions: 操作

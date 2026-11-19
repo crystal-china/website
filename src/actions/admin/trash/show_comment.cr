@@ -3,7 +3,7 @@ class Admin::Trash::ShowComment < AdminAction
   get "/admin/trash/comments/:id" do
     comment = CommentQuery.new.with_soft_deleted.id(id).first
 
-    return redirect Comments::Show.with(id: comment.id) unless comment.soft_deleted?
+    return redirect ::Comments::Show.with(id: comment.id) unless comment.soft_deleted?
 
     anchor = CommentQuery.new
       .only_soft_deleted
