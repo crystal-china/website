@@ -5,14 +5,21 @@ class CreateRootComment < Avram::Operation
 
   enum RejectionReason
     TargetUnavailable
+    TopicClosed
   end
 
   getter rejection_reason : RejectionReason?
 
-  # 检查所属主题或文档可访问后，创建根评论。
+  # 检查所属主题或文档可访问、主题未关闭后，创建根评论。
   def run : Comment?
     unless thread.target_visible?
       @rejection_reason = RejectionReason::TargetUnavailable
+
+      return nil
+    end
+
+    if CommentThreadQuery.new.id(thread.id).belongs_to_closed_topic?
+      @rejection_reason = RejectionReason::TopicClosed
 
       return nil
     end

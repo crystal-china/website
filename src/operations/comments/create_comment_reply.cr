@@ -8,14 +8,21 @@ class CreateCommentReply < Avram::Operation
 
   enum RejectionReason
     TargetUnavailable
+    TopicClosed
   end
 
   getter rejection_reason : RejectionReason?
 
-  # 检查父评论可访问后，锁住根评论和父评论，在同一个事务中保存回复。
+  # 检查父评论可访问、主题未关闭后，锁住根评论和父评论，在同一个事务中保存回复。
   def run : Comment?
     unless comment_available?(parent)
       @rejection_reason = RejectionReason::TargetUnavailable
+
+      return nil
+    end
+
+    if CommentThreadQuery.new.id(parent.comment_thread_id).belongs_to_closed_topic?
+      @rejection_reason = RejectionReason::TopicClosed
 
       return nil
     end

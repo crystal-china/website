@@ -4,6 +4,12 @@ abstract class CommentAction < BrowserAction
   include MarkdownFormatter
   include CommentVisibility
 
+  private def topic_closed_response : Lucky::Response
+    context.response.headers["X-Error-Code"] = "topic_closed"
+
+    head 409
+  end
+
   def comments_pagination(
     comment_thread_id : Int64? = nil,
     root_id : Int64? = nil,

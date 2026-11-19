@@ -65,7 +65,10 @@ export default function setupHtmxErrorAlert(htmx) {
     });
 
     document.addEventListener("htmx:response:error", (event) => {
-        showError(messageForStatus(event.detail.ctx.response.status));
+        const { response } = event.detail.ctx;
+        const errorCode = response.raw.headers.get("X-Error-Code");
+
+        showError(errorCode === "topic_closed" ? t("topic_closed") : messageForStatus(response.status));
     });
 
     document.addEventListener("htmx:error", (event) => {

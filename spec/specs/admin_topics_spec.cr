@@ -41,8 +41,8 @@ describe "Admin topics" do
     AppDatabase.exec("UPDATE topics SET view_count = 12 WHERE id = $1", topic.id)
 
     {
-      "zh-CN" => {"标题", "作者", "节点", "发布时间", "回复数", "浏览量", "操作", "标题或正文", "全部节点", "编辑", "删除"},
-      "en"    => {"Title", "Author", "Node", "Published", "Replies", "View count", "Actions", "Title or content", "All nodes", "Edit", "Delete"},
+      "zh-CN" => {"标题", "作者", "节点", "发布时间", "回复数", "浏览量", "状态", "操作", "标题或正文", "全部节点", "编辑", "删除", "开放"},
+      "en"    => {"Title", "Author", "Node", "Published", "Replies", "View count", "Status", "Actions", "Title or content", "All nodes", "Edit", "Delete", "Open"},
     }.each do |locale, labels|
       response = ApiClient.new.get("/admin/topics?node_id=&backdoor_user_id=#{admin.id}&locale=#{locale}")
       document = XML.parse_html(response.body)
@@ -54,11 +54,11 @@ describe "Admin topics" do
 
       response.status_code.should eq(200)
       response.body.should contain("<!DOCTYPE")
-      document.xpath_nodes("//thead/tr/th").map(&.content).should eq(labels[0..6].to_a)
+      document.xpath_nodes("//thead/tr/th").map(&.content).should eq(labels[0..7].to_a)
       form["action"].should eq("/admin/topics")
       form["method"].should eq("get")
-      form.xpath_node(".//input[@name='q']").not_nil!["placeholder"].should eq(labels[7])
-      form.xpath_node(".//select[@name='node_id']/option[@value='']").not_nil!.content.should eq(labels[8])
+      form.xpath_node(".//input[@name='q']").not_nil!["placeholder"].should eq(labels[8])
+      form.xpath_node(".//select[@name='node_id']/option[@value='']").not_nil!.content.should eq(labels[9])
       author_input["data-users-autocomplete-url"].should eq(Htmx::Users::Autocomplete.path)
       author_input.parent.not_nil!.xpath_node("./div[contains(@class, 'user-autocomplete-options')]").should_not be_nil
       sidebar_link["class"].should contain("bg-gray-900")
@@ -68,9 +68,10 @@ describe "Admin topics" do
       row.xpath_node("./td[4]/time").not_nil!["datetime"].should eq(topic.created_at.to_rfc3339)
       row.xpath_node("./td[5]").not_nil!.content.should eq("1")
       row.xpath_node("./td[6]").not_nil!.content.should eq("12")
-      row.xpath_node(".//a[@href='/forum/#{topic.id}/edit']").not_nil!.content.should eq(labels[9])
+      row.xpath_node("./td[7]").not_nil!.content.should eq(labels[12])
+      row.xpath_node(".//a[@href='/forum/#{topic.id}/edit']").not_nil!.content.should eq(labels[10])
       URI.parse(delete["hx-delete"]).path.should eq("/admin/topics/#{topic.id}")
-      delete.content.should eq(labels[10])
+      delete.content.should eq(labels[11])
       delete["hx-confirm"].should_not be_empty
       delete["hx-disable"].should eq("this")
       TopicQuery.find(topic.id).view_count.should eq(12)

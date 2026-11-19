@@ -78,11 +78,11 @@ describe "Page positioning" do
 
       response.status_code.should eq(200)
       section.xpath_nodes("./div[@id='comments']").size.should eq(1)
-      section.xpath_nodes("./form[@id='tab-form']").size.should eq(1)
-      section.xpath_node("./form//div[@id='comments']").should be_nil
+      section.xpath_nodes(".//form[@id='tab-form']").size.should eq(1)
+      section.xpath_node(".//form//div[@id='comments']").should be_nil
 
       if path.starts_with?("/forum/")
-        section.xpath_node("./div[@id='comments']/following-sibling::form[@id='tab-form']").should_not be_nil
+        section.xpath_node("./div[@id='comments']/following-sibling::div[@id='topic-#{topic.id}-reply-form']/form[@id='tab-form']").should_not be_nil
       else
         section.xpath_node("./form[@id='tab-form']/following-sibling::div[@id='comments']").should_not be_nil
       end

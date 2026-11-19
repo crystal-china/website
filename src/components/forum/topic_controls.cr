@@ -4,6 +4,8 @@ class Forum::TopicControls < BaseComponent
 
   def render : Nil
     div id: "topic-#{topic.id}-controls", class: "flex items-center gap-1" do
+      mount Forum::StatusButton, topic: topic
+
       if (me = current_user)
         if me.id == topic.user_id || me.admin?
           link(

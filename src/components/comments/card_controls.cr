@@ -60,6 +60,7 @@ class Comments::CardControls < BaseComponent
       button(
         opts,
         title: r("common.reply").t,
+        data_comment_reply: "",
         class: "icon-action-button icon-action-primary",
         hx_get: Htmx::Comments::New.with(id: comment.id, order_by: order_by).path
       ) do

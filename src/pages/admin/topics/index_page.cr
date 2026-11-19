@@ -93,6 +93,7 @@ class Admin::Topics::IndexPage < AdminLayout
               th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
               th r(".replies_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
               th r("fields.view_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
+              th r(".status").t, class: "px-5 py-3 whitespace-nowrap"
               th r(".actions").t, class: "px-5 py-3 text-right"
             end
           end
@@ -133,8 +134,16 @@ class Admin::Topics::IndexPage < AdminLayout
       td topic.replies_count.to_s, class: "px-5 py-4 text-right text-gray-600 tabular-nums"
       td topic.view_count.to_s, class: "px-5 py-4 text-right text-gray-600 tabular-nums"
 
+      td class: "px-5 py-4 whitespace-nowrap text-gray-600" do
+        span id: "topic-#{topic.id}-status" do
+          text topic.closed? ? r(".closed").t : r("common.open").t
+        end
+      end
+
       td class: "px-5 py-4 text-right" do
         div class: "flex justify-end gap-2 whitespace-nowrap" do
+          mount Forum::StatusButton, topic: topic
+
           link(
             r("common.edit").t,
             to: Forum::Edit.with(id: topic.id),

@@ -49,6 +49,7 @@ describe("frontend translations", () => {
             }
         }
 
-        expect(keys.size).toBe(16);
+        expect(keys.has("topic_closed")).toBe(true);
+        expect(keys.size).toBe(17);
     });
 });

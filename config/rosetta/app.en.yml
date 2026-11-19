@@ -61,12 +61,14 @@ en:
         actions: Actions
         all_nodes: All nodes
         author: Author
+        closed: Closed
         keyword: Keyword
         keyword_placeholder: Title or content
         no_topics: No matching topics.
         page_title: Topics
         published_at: Published
         replies_count: Replies
+        status: Status
     trash:
       restore_comment:
         comment_restored: Comment restored
@@ -172,6 +174,8 @@ en:
     back_to_profile: Back to profile
     cancel: Cancel
     close: Close
+    close_topic: Close topic
+    closed: Closed
     comment: Comment
     comment_withdrawn: This comment has been withdrawn
     community: Community
@@ -190,9 +194,11 @@ en:
     node: Node
     nodes: Nodes
     notifications: Notifications
+    open: Open
     page_number: Page %{page} of %{total}
     previous_page: Previous
     profile: Profile
+    reopen_topic: Reopen topic
     reply: Reply
     reset_password: Reset password
     restore: Restore
@@ -206,6 +212,8 @@ en:
     site_name: Crystal China Community
     site_settings: Site settings
     topic: Topic
+    topic_closed: Topic closed
+    topic_reopened: Topic reopened
     trash: Trash
     unknown: "unknown"
     unset: Not set
@@ -316,6 +324,8 @@ en:
     new_page:
       publish: Publish
     show_page:
+      closed_at: Closed %{time}
+      closed_notice: This topic is closed and no longer accepts new replies.
       confirm_delete: Deleting this topic also hides its comments. Continue?
       edited_at: Edited %{time}
       posted_at: Posted %{time}
@@ -355,6 +365,7 @@ en:
     sign_in_required: "Your session has expired. Please sign in again."
     timeout: "The request timed out. Please try again later."
     tip: "Tip"
+    topic_closed: "This topic is closed. You cannot add a reply."
     upload_error: "Upload failed"
     upload_failed: "Upload failed: %{message}"
 

@@ -12,6 +12,8 @@ zh-CN:
     changed_column_name: 变更字段
     children_count: 直接子评论数量
     clear_smtp_password: 清除 SMTP 密码
+    closed_at: 关闭时间
+    closed_by_id: 关闭操作者
     color: 颜色
     comment: 备注
     comment_id: 评论

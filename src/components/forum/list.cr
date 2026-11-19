@@ -57,6 +57,10 @@ class Forum::List < BaseComponent
             hx_sync: "#forum-content:replace",
             class: "text-[#145591] no-underline hover:underline"
           )
+
+          if topic.closed?
+            span r("common.closed").t, class: "ml-2 inline-flex rounded-md bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600"
+          end
         end
 
         para class: "mt-2 mb-0 flex flex-wrap items-center gap-x-1 text-xs text-gray-500" do

@@ -22,6 +22,7 @@ class Htmx::Comments::Create < CommentAction
     ) do |operation, created_comment|
       if (reason = operation.rejection_reason)
         return head 404 if reason.target_unavailable?
+        return topic_closed_response if reason.topic_closed?
       end
 
       return head 500 if created_comment.nil?

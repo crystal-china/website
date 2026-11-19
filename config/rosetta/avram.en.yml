@@ -12,6 +12,8 @@ en:
     changed_column_name: Changed field
     children_count: Direct child comment count
     clear_smtp_password: Clear SMTP password
+    closed_at: Closed at
+    closed_by_id: Closed by
     color: Color
     comment: Comment
     comment_id: Comment

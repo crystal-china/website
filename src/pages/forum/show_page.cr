@@ -78,11 +78,16 @@ class Forum::ShowPage < ForumLayout
         raw(topic.content_html || user_markdown(topic.content))
       end
 
-      section id: "form_with_comments", class: "mt-10 space-y-6" do
+      # 根据输入区的关闭标记隐藏回复按钮，包括后续异步加载的评论；切换时无须重载评论列表。
+      section(
+        id: "form_with_comments",
+        class: "mt-10 space-y-6 [&:has([data-topic-closed])_[data-comment-reply]]:hidden"
+      ) do
         show_comments_when_revealed(comment_thread.id)
 
         mount(
-          Comments::Form,
+          Forum::ReplyForm,
+          topic: topic,
           comment_thread_id: comment_thread.id
         )
       end

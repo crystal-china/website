@@ -13,6 +13,7 @@ class Shared::Translations < BaseComponent
       "forbidden"          => r("javascript.forbidden").t,
       "not_found"          => r("javascript.not_found").t,
       "conflict"           => r("javascript.conflict").t,
+      "topic_closed"       => r("javascript.topic_closed").t,
       "server_error"       => r("javascript.server_error").t,
       "offline"            => r("javascript.offline").t,
       "timeout"            => r("javascript.timeout").t,
