@@ -30,58 +30,66 @@ class Admin::Nodes::IndexPage < AdminLayout
 
           tbody class: "divide-y divide-gray-200" do
             nodes.each do |node|
-              tr class: "hover:bg-gray-50" do
-                td class: "px-5 py-4" do
-                  div class: "flex items-center gap-3" do
-                    span class: "h-3 w-3 shrink-0 rounded-sm", style: "background-color: #{node.color}"
-                    link(
-                      node.name,
-                      to: Forum::Index.with(node: node.slug),
-                      class: "font-medium text-[#145591] no-underline hover:underline"
-                    )
-                  end
-                end
-                td node.slug, class: "px-5 py-4 font-mono text-xs text-gray-600"
-                td node.summary, class: "max-w-md px-5 py-4 text-gray-600"
-                td node.topics_count.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
-                td node.position.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
-                td class: "px-5 py-4 text-right" do
-                  div class: "flex items-center justify-end gap-1" do
-                    link(
-                      to: Admin::Nodes::Edit.with(id: node.id),
-                      title: r("common.edit").t,
-                      class: "icon-action-button"
-                    ) do
-                      img(
-                        src: asset("svgs/notifications/edit.svg"),
-                        alt: r("common.edit").t,
-                        class: "icon-action-image"
-                      )
-                    end
-
-                    button(
-                      type: "button",
-                      title: r("common.delete").t,
-                      class: "icon-action-button icon-action-danger",
-                      hx_delete: Admin::Nodes::Delete.with(id: node.id).path,
-                      hx_confirm: r(".confirm_delete").t,
-                      hx_target: "body",
-                      hx_swap: "innerHTML show:none",
-                      hx_push_url: "false",
-                      hx_disable: "this"
-                    ) do
-                      img(
-                        src: asset("svgs/notifications/delete.svg"),
-                        alt: r("common.delete").t,
-                        class: "icon-action-image"
-                      )
-                    end
-                  end
-                end
-              end
+              render_node_row(node)
             end
           end
         end
+      end
+    end
+  end
+
+  private def render_node_row(node : Node) : Nil
+    tr class: "hover:bg-gray-50" do
+      td class: "px-5 py-4" do
+        div class: "flex items-center gap-3" do
+          span class: "h-3 w-3 shrink-0 rounded-sm", style: "background-color: #{node.color}"
+          link(
+            node.name,
+            to: Forum::Index.with(node: node.slug),
+            class: "font-medium text-[#145591] no-underline hover:underline"
+          )
+        end
+      end
+      td node.slug, class: "px-5 py-4 font-mono text-xs text-gray-600"
+      td node.summary, class: "max-w-md px-5 py-4 text-gray-600"
+      td node.topics_count.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
+      td node.position.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
+      td class: "px-5 py-4 text-right" do
+        render_node_actions(node)
+      end
+    end
+  end
+
+  private def render_node_actions(node : Node) : Nil
+    div class: "flex items-center justify-end gap-1" do
+      link(
+        to: Admin::Nodes::Edit.with(id: node.id),
+        title: r("common.edit").t,
+        class: "icon-action-button"
+      ) do
+        img(
+          src: asset("svgs/notifications/edit.svg"),
+          alt: r("common.edit").t,
+          class: "icon-action-image"
+        )
+      end
+
+      button(
+        type: "button",
+        title: r("common.delete").t,
+        class: "icon-action-button icon-action-danger",
+        hx_delete: Admin::Nodes::Delete.with(id: node.id).path,
+        hx_confirm: r(".confirm_delete").t,
+        hx_target: "body",
+        hx_swap: "innerHTML show:none",
+        hx_push_url: "false",
+        hx_disable: "this"
+      ) do
+        img(
+          src: asset("svgs/notifications/delete.svg"),
+          alt: r("common.delete").t,
+          class: "icon-action-image"
+        )
       end
     end
   end
