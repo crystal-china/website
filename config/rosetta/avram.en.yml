@@ -120,3 +120,4 @@ en:
     site_image_url: must be an http or https URL or an existing bundled asset path
     smtp_password_required: enter an SMTP password or clear the username to disable authentication
     smtp_port: must be between 1 and 65535
+    topic_title_length: must not exceed %{max} characters (currently %{current})

@@ -120,3 +120,4 @@ zh-CN:
     site_image_url: 必须是 http 或 https 地址，或已存在的本站资源路径
     smtp_password_required: 请填写 SMTP 密码，或清空用户名以停用认证
     smtp_port: 必须在 1 到 65535 之间
+    topic_title_length: 长度不能超过 %{max} 个字符（当前 %{current} 个字符）

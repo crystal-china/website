@@ -36,7 +36,7 @@ on click
 end
 HYPER
 
-    article class: "mx-auto w-full max-w-[90ch]" do
+    article class: "mx-auto w-full max-w-[100ch]" do
       header class: "border-b border-gray-200 pb-5" do
         div class: "mb-3 flex items-center justify-between gap-4" do
           link(
@@ -151,7 +151,7 @@ HYPER
     nodes.find { |node| node.slug == selected_node_slug }
   end
 
-  # 覆盖 show 页面的 page_container_classes，为左右侧栏留出空间，让大屏上的主题正文达到文档同样的 90ch 宽度。
+  # 覆盖 show 页面的 page_container_classes，为左右侧栏留出空间，让大屏上的主题正文有足够的阅读宽度。
   # page_container_classes 间接调用这个方法，被 forum_layout 使用
   private def page_frame_classes : String
     "mx-auto w-full max-w-[96rem]"

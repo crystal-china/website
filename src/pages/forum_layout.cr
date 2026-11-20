@@ -30,7 +30,7 @@ abstract class ForumLayout < MainLayout
   def content : Nil
     section id: "forum-content", class: "#{page_container_classes} page-content" do
       if show_sidebars?
-        div class: "flex flex-col items-start gap-8 lg:flex-row" do
+        div class: "flex flex-col items-start gap-8 lg:flex-row #{show_right_sidebar? ? "lg:gap-x-6" : ""}" do
           mount(
             Forum::NodeNavigation,
             nodes: nodes,

@@ -1,7 +1,7 @@
 require "../spec_helper"
 
 describe "Topic title length" do
-  it "accepts 120-character titles when creating and editing topics" do
+  it "accepts titles at the length limit when creating and editing topics" do
     author = UserFactory.create
     node = SaveNode.create!(name: "标题长度", slug: "title-length", summary: "测试", color: "#16a34a", position: 0)
     title = "题" * Topic::MAX_TITLE_LENGTH
@@ -12,7 +12,7 @@ describe "Topic title length" do
     UpdateTopic.update!(topic, title: edited_title).title.should eq(edited_title)
   end
 
-  it "rejects 121-character titles without creating or changing a topic" do
+  it "rejects titles above the length limit without creating or changing a topic" do
     author = UserFactory.create
     node = SaveNode.create!(name: "标题长度", slug: "title-length", summary: "测试", color: "#16a34a", position: 0)
     title = "题" * (Topic::MAX_TITLE_LENGTH + 1)
@@ -36,7 +36,34 @@ describe "Topic title length" do
     TopicQuery.find(topic.id).title.should eq("原来的标题")
   end
 
-  it "limits both new and edit title inputs to 120 characters" do
+  it "includes the current character count in translated errors for creating and editing" do
+    author = UserFactory.create
+    node = SaveNode.create!(name: "标题长度", slug: "title-length", summary: "测试", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "原标题", content: "正文")
+    title = "题" * (Topic::MAX_TITLE_LENGTH + 1)
+    expected_errors = {
+      "zh-CN" => "长度不能超过 #{Topic::MAX_TITLE_LENGTH} 个字符（当前 #{title.size} 个字符）",
+      "en"    => "must not exceed #{Topic::MAX_TITLE_LENGTH} characters (currently #{title.size})",
+    }
+
+    expected_errors.each do |locale, message|
+      Rosetta.with_locale(locale) do
+        CreateTopic.create(user_id: author.id, node_id: node.id, title: title, content: "正文") do |operation, record|
+          operation.saved?.should be_false
+          operation.title.errors.should eq([message])
+          record.should be_nil
+        end
+
+        UpdateTopic.update(topic, title: title) do |operation, record|
+          operation.saved?.should be_false
+          operation.title.errors.should eq([message])
+          record.title.should eq(topic.title)
+        end
+      end
+    end
+  end
+
+  it "uses the same length limit on both new and edit title inputs" do
     author = UserFactory.create
     node = SaveNode.create!(name: "标题长度", slug: "title-length", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "原标题", content: "正文")
@@ -46,7 +73,7 @@ describe "Topic title length" do
       field = XML.parse_html(response.body).xpath_node("//input[@name='topic:title']").not_nil!
 
       response.status_code.should eq(200)
-      field["maxlength"].should eq("120")
+      field["maxlength"].should eq(Topic::MAX_TITLE_LENGTH.to_s)
     end
   end
 end
