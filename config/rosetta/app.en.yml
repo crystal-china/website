@@ -306,14 +306,14 @@ en:
       description: Discuss Crystal and its ecosystem.
       edited_at: " · Edited %{time}"
       following: Following
-      last_active_at: Last active %{time}
-      last_reply: 'Last reply:'
+      last_reply: " · Last reply by"
       no_followed_topics: No followed topics here. Click Follow on a topic to add it.
       no_unread_topics: No unread topics here. Topics must be active in the last seven days. Opening a topic marks it as read.
       node_label: 'Node: %{name}'
       node_title: "%{name} - Community"
       only_unread: Unread (7 days)
       posted_at: " Posted %{time}"
+      replied_at: "%{time}"
       reply_count:
         one: "%{count} reply"
         other: "%{count} replies"

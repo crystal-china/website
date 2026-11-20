@@ -304,14 +304,14 @@ zh-CN:
       description: 讨论 Crystal 语言及其生态。
       edited_at: " · 编辑于 %{time}"
       following: 仅关注
-      last_active_at: 最后活跃于 %{time}
-      last_reply: 最后回复：
+      last_reply: " · 最后由"
       no_followed_topics: 没有符合条件的关注主题。可在主题详情页点击“关注”。
       no_unread_topics: 没有符合条件的未读主题。这里只显示最近七天有活动的主题，打开主题即标记已读。
       node_label: 节点：%{name}
       node_title: "%{name} - 社区"
       only_unread: 近七天未读
       posted_at: " 发布于 %{time}"
+      replied_at: "回复于 %{time}"
       reply_count:
         other: "%{count} 条回复"
       unread: 未读

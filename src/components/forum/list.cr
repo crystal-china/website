@@ -80,10 +80,22 @@ class Forum::List < BaseComponent
             span class: "h-2.5 w-2.5 rounded-full", style: "background-color: #{topic.node.color}"
           end
           mount Shared::UserName, user: topic.user
-          local_time(
-            topic.created_at,
-            r(".posted_at").t(time: relative_time(topic.created_at))
-          )
+
+          if (last_reply_user = topic.last_reply_user)
+            span class: "inline-flex flex-wrap items-center gap-x-1" do
+              text r(".last_reply").t
+              mount Shared::UserName, user: last_reply_user
+              local_time(
+                topic.last_active_at,
+                r(".replied_at").t(time: relative_time(topic.last_active_at))
+              )
+            end
+          else
+            local_time(
+              topic.created_at,
+              r(".posted_at").t(time: relative_time(topic.created_at))
+            )
+          end
 
           if (edited_at = topic.edited_at)
             local_time(
@@ -97,19 +109,6 @@ class Forum::List < BaseComponent
       div class: "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 sm:shrink-0 sm:flex-col sm:items-end" do
         span r(".reply_count").t(count: topic.replies_count), class: "font-medium text-gray-700"
         span r("common.view_count").t(count: topic.view_count)
-
-        if (last_reply_user = topic.last_reply_user)
-          span do
-            text r(".last_reply").t
-            mount Shared::UserName, user: last_reply_user
-          end
-        end
-        local_time(
-          topic.last_active_at,
-          r(".last_active_at").t(
-            time: relative_time(topic.last_active_at)
-          )
-        )
       end
     end
   end

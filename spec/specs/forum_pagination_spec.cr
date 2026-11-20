@@ -75,6 +75,45 @@ describe "Community pagination" do
     end
   end
 
+  it "keeps reply activity beside the author and only counts in the statistics area" do
+    author = UserFactory.create
+    replier = UserFactory.create
+    node = SaveNode.create!(name: "列表布局", slug: "forum-list-layout", summary: "布局测试", color: "#16a34a", position: 0)
+    unanswered_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "没有回复", content: "正文")
+    replied_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "已有回复", content: "正文")
+    thread = CommentThreadQuery.new.topic_id(replied_topic.id).first
+    reply = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "最后一条回复")
+
+    {"zh-CN" => {"最后由", "发布于"}, "en" => {"Last reply by", "Posted"}}.each do |locale, labels|
+      {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+        response = client.get("/forum?locale=#{locale}")
+        document = XML.parse_html(response.body)
+        replied_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{replied_topic.id}']]").not_nil!
+        unanswered_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{unanswered_topic.id}']]").not_nil!
+        reply_metadata = replied_item.xpath_node("./div[1]/p").not_nil!
+        creation_metadata = unanswered_item.xpath_node("./div[1]/p").not_nil!
+
+        response.status_code.should eq(200)
+        reply_metadata.content.should contain(author.nickname)
+        reply_metadata.content.should contain(replier.nickname)
+        reply_metadata.content.should contain(labels[0])
+        reply_metadata.content.should_not contain(labels[1])
+        reply_metadata.xpath_node(".//time").not_nil!["datetime"].should eq(reply.created_at.to_rfc3339)
+        creation_metadata.content.should contain(author.nickname)
+        creation_metadata.content.should contain(labels[1])
+        creation_metadata.content.should_not contain(labels[0])
+        creation_metadata.xpath_node(".//time").not_nil!["datetime"].should eq(unanswered_topic.created_at.to_rfc3339)
+
+        {replied_item, unanswered_item}.each do |item|
+          statistics = item.xpath_node("./div[2]").not_nil!
+
+          statistics.xpath_nodes("./span").size.should eq(2)
+          statistics.xpath_nodes(".//time | .//a").should be_empty
+        end
+      end
+    end
+  end
+
   it "keeps empty partial responses and both languages working without a page layout" do
     client = ApiClient.new.headers("HX-Request-Type": "partial")
 
