@@ -1,8 +1,4 @@
 @layer components {
-  html {
-    scroll-behavior: smooth;
-  }
-
   article[id^="comment-"] {
     scroll-margin-top: 5.5rem;
   }

@@ -13,6 +13,7 @@ import copyCodeButton from "./copyCodeButton.js";
 import { setupDraft, clearSavedDraft } from "./drafts.js";
 import trackPageView from "./firebaseAnalytics.js";
 import setupHtmxErrorAlert from "./htmxErrorAlert.js";
+import setupHistoryScroll from "./historyScroll.js";
 import setupLogo from "./logoViewer.js";
 import pasteImage from "./pasteImage.js";
 import setupMentions from "./mentions.js";
@@ -28,6 +29,7 @@ import t from "./i18n.js";
 
 htmx.config.noSwap.push("4xx", "5xx");
 setupHtmxErrorAlert(htmx);
+setupHistoryScroll();
 saveTimeZone();
 document.addEventListener("htmx:after:request", clearSavedDraft);
 
