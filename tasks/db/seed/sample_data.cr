@@ -160,6 +160,21 @@ class Db::Seed::SampleData < LuckyTask::Task
     )
     TopicActivity.refresh(topic_thread)
 
+    # 两篇主题同由小明发布，分别展示作者可自行重开、管理员关闭后作者不可重开。
+    [
+      {topics[2], users[1], "作者关闭"},
+      {topics[8], users[0], "管理员关闭"},
+    ].each do |topic, closer, label|
+      Topic::SaveOperation.update!(
+        topic,
+        title: "【#{label}】#{topic.title}",
+        closed_at: now - 1.hour,
+        closed_by_id: closer.id
+      )
+
+      puts "关闭主题：#{label} /forum/#{topic.id}。"
+    end
+
     SaveVote.create!(user_id: users[1].id, doc_id: doc.id, vote_type: "👍")
     doc_vote_counts = doc.vote_counts
     doc_vote_counts.👍 = 1
