@@ -20,6 +20,7 @@ class Forum::IndexPage < ForumLayout
       Forum::List,
       topics: topics,
       pages: pages,
+      node: node,
       followed_topics: followed_topics?,
       only_show_unread: only_show_unread?,
       unread_topic_ids: unread_topic_ids

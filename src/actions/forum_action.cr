@@ -21,6 +21,7 @@ abstract class ForumAction < BrowserAction
     topic : Topic,
     *,
     view_count : Int32 = topic.view_count,
+    selected_node_slug : String? = nil,
     followed_topics : Bool = false,
     only_show_unread : Bool = false,
     current_user : User? = self.current_user,
@@ -70,6 +71,7 @@ abstract class ForumAction < BrowserAction
       can_delete_topic: can_delete_topic,
       topic_followed: topic_followed,
       author_followed: author_followed,
+      selected_node_slug: selected_node_slug,
       followed_topics: followed_topics,
       only_show_unread: only_show_unread
     )

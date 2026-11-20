@@ -7,6 +7,7 @@ class Forum::ShowPage < ForumLayout
   needs can_delete_topic : Bool
   needs topic_followed : Bool
   needs author_followed : Bool
+  needs selected_node_slug : String? = nil
 
   def page_title : String
     topic.title
@@ -99,7 +100,8 @@ class Forum::ShowPage < ForumLayout
   end
 
   private def current_node : Node?
-    topic.node
+    # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
+    nodes.find { |node| node.slug == selected_node_slug }
   end
 
   private def show_right_sidebar? : Bool

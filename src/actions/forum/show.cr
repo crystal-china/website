@@ -2,6 +2,7 @@ class Forum::Show < ForumAction
   include Auth::AllowGuests
   include ViewCounting
 
+  param node : String?
   param following : Bool = false
   param only_show_unread : Bool = false
 
@@ -21,6 +22,7 @@ class Forum::Show < ForumAction
     render_topic(
       topic,
       view_count: view_count,
+      selected_node_slug: node,
       followed_topics: following,
       only_show_unread: only_show_unread
     )

@@ -2,6 +2,7 @@
 class Forum::List < BaseComponent
   needs topics : TopicQuery
   needs pages : Lucky::Paginator
+  needs node : Node? = nil
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
   needs unread_topic_ids : Set(Int64) = Set(Int64).new
@@ -49,6 +50,7 @@ class Forum::List < BaseComponent
             topic.title,
             to: Forum::Show.with(
               id: topic.id,
+              node: node.try(&.slug),
               following: followed_topics? ? true : nil,
               only_show_unread: only_show_unread? ? true : nil
             ),

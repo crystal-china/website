@@ -1,6 +1,34 @@
 require "../spec_helper"
 
 describe "Community partial navigation" do
+  it "keeps the source node selection when opening a topic from all topics or a node list" do
+    author = UserFactory.create
+    node = SaveNode.create!(name: "来源节点", slug: "source-node", summary: "导航测试", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "保留导航选择", content: "正文")
+
+    {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+      {"/forum" => "全部主题", "/forum?node=#{node.slug}" => node.name}.each do |path, selected_label|
+        response = client.get(path)
+        document = XML.parse_html(response.body)
+        topic_path = document.xpath_node("//section[@id='forum-topics']//h2/a").not_nil!["href"]
+
+        response.status_code.should eq(200)
+        URI.parse(topic_path).query_params["node"]?.should eq(URI.parse(path).query_params["node"]?)
+
+        response = client.get(topic_path)
+        document = XML.parse_html(response.body)
+        navigation = document.xpath_node("//section[@id='forum-content']//aside[nav]/nav").not_nil!
+        category_link = document.xpath_node("//article/header/div/p/a").not_nil!
+
+        response.status_code.should eq(200)
+        navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([selected_label])
+        category_link.content.should eq(node.name)
+        category_link["href"].should eq(Forum::Index.with(node: node.slug).path)
+        document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum/#{topic.id}")
+      end
+    end
+  end
+
   it "synchronizes nodes, filters, title and analytics, with complete pages for refreshes" do
     author = UserFactory.create
     reader = UserFactory.create
@@ -106,6 +134,7 @@ describe "Community partial navigation" do
 
     topic_link["hx-target"].should eq("#forum-content")
     topic_link["hx-sync"].should eq("#forum-content:replace")
+    URI.parse(topic_link["href"]).query_params["node"].should eq(node.slug)
 
     node_link = list.xpath_node(".//article//p/a").not_nil!
 
@@ -176,6 +205,7 @@ describe "Community partial navigation" do
     response.status_code.should eq(200)
     response.body.should_not contain("<!DOCTYPE")
     document.xpath_node("//main | //footer").should be_nil
+    navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([node.name])
     community.xpath_node(".//article/header/h1").not_nil!.content.should eq(topic.title)
     community.content.should contain("详情正文")
     community.xpath_node(".//section[@id='form_with_comments']/div[@id='comments']").should_not be_nil
