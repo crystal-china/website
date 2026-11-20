@@ -30,7 +30,7 @@ abstract class ForumLayout < MainLayout
   def content : Nil
     section id: "forum-content", class: "#{page_container_classes} page-content" do
       if show_sidebars?
-        div class: "flex flex-col items-start gap-8 lg:flex-row #{show_right_sidebar? ? "lg:gap-x-6" : ""}" do
+        div class: "flex flex-col items-start gap-6 lg:flex-row" do
           mount(
             Forum::NodeNavigation,
             nodes: nodes,
@@ -39,14 +39,10 @@ abstract class ForumLayout < MainLayout
             only_show_unread: only_show_unread?
           )
 
-          div class: "w-full min-w-0 flex-1" do
+          # 列表和详情共用文档的阅读宽度，切换时保持内容区域的位置和宽度。
+          div class: "relative w-full min-w-0 max-w-[90ch] flex-1" do
             forum_content
-          end
-
-          if show_right_sidebar?
-            aside class: "hidden w-56 shrink-0 space-y-4 xl:block", "aria-label": r("forum_layout.sidebar").t do
-              render_right_sidebar
-            end
+            render_author_card
           end
         end
       else
@@ -63,11 +59,7 @@ abstract class ForumLayout < MainLayout
     true
   end
 
-  private def show_right_sidebar? : Bool
-    false
-  end
-
-  private def render_right_sidebar : Nil
+  private def render_author_card : Nil
   end
 
   private def search_scope : String?

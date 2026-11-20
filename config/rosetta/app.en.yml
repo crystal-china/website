@@ -330,7 +330,6 @@ en:
   forum_layout:
     all_topics: All topics
     nodes: Community nodes
-    sidebar: Community information
 
   home:
     index_page:

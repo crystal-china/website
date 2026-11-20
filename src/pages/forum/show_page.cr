@@ -36,7 +36,7 @@ on click
 end
 HYPER
 
-    article class: "mx-auto w-full max-w-[100ch]" do
+    article class: "w-full" do
       header class: "border-b border-gray-200 pb-5" do
         div class: "mb-3 flex items-center justify-between gap-4" do
           link(
@@ -151,21 +151,16 @@ HYPER
     nodes.find { |node| node.slug == selected_node_slug }
   end
 
-  # 覆盖 show 页面的 page_container_classes，为左右侧栏留出空间，让大屏上的主题正文有足够的阅读宽度。
-  # page_container_classes 间接调用这个方法，被 forum_layout 使用
-  private def page_frame_classes : String
-    "mx-auto w-full max-w-[96rem]"
-  end
-
-  private def show_right_sidebar? : Bool
-    true
-  end
-
-  private def render_right_sidebar : Nil
-    mount(
-      Forum::AuthorCard,
-      user: topic.user,
-      followed: author_followed?
-    )
+  # 宽屏时将作者卡片固定在正文右侧，与左侧导航共用滚动和定位样式。
+  private def render_author_card : Nil
+    aside class: "absolute top-0 left-full ml-6 hidden w-56 min-[100rem]:block" do
+      div class: "desktop-sidebar w-56" do
+        mount(
+          Forum::AuthorCard,
+          user: topic.user,
+          followed: author_followed?
+        )
+      end
+    end
   end
 end

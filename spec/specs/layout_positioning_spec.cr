@@ -41,22 +41,45 @@ describe "Page positioning" do
     document.xpath_node("//main[contains(@class, 'page-content')]").should be_nil
   end
 
-  it "shares the fixed node navigation on topic lists and details, but not editors" do
+  it "shares the document reading width and a fixed left sidebar on topic lists and details, but not editors" do
     user = UserFactory.create
     node = SaveNode.create!(name: "布局测试", slug: "layout-test", summary: "布局测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "布局测试主题", content: "测试正文")
+    content_classes = [] of String
 
     {"/forum", "/forum/#{topic.id}"}.each do |path|
       response = ApiClient.new.get(path)
       document = XML.parse_html(response.body)
-      sidebar = document.xpath_node("//main//aside/nav").not_nil!
+      community = document.xpath_node("//section[@id='forum-content']").not_nil!
+      sidebar = community.xpath_node("./div/aside/nav").not_nil!
+      content_column = community.xpath_node("./div/div").not_nil!
+
+      content_classes << content_column["class"]
 
       response.status_code.should eq(200)
+      community["class"].split.should contain("max-w-7xl")
+      community.xpath_nodes("./div/aside").size.should eq(1)
+      content_column["class"].split.should contain("max-w-[90ch]")
       sidebar["class"].should contain("desktop-sidebar")
       sidebar.xpath_node("ancestor::section[contains(@class, 'page-content')]").should_not be_nil
       sidebar.parent.not_nil!["class"].should contain("lg:w-56")
       sidebar.xpath_node(".//a[@href='/forum?node=layout-test']").should_not be_nil
+
+      if path == "/forum"
+        content_column.xpath_node("./aside").should be_nil
+      else
+        card_sidebar = content_column.xpath_node("./aside/div").not_nil!
+        card = card_sidebar.xpath_node("./section[h2]").not_nil!
+
+        card_sidebar["class"].split.should contain("desktop-sidebar")
+        card_sidebar.parent.not_nil!["class"].split.should contain("absolute")
+        card_sidebar.parent.not_nil!["class"].split.should contain("left-full")
+        card.xpath_node(".//a[@href='#{Users::Show.with(login_name: user.login_name).path}']").should_not be_nil
+        content_column.xpath_node("./article").not_nil!["class"].should eq("w-full")
+      end
     end
+
+    content_classes.uniq.size.should eq(1)
 
     {"/forum/new", "/forum/#{topic.id}/edit"}.each do |path|
       response = ApiClient.new.get("#{path}?backdoor_user_id=#{user.id}")

@@ -18,7 +18,7 @@ describe "Community partial navigation" do
         response = client.get(topic_path)
         document = XML.parse_html(response.body)
         navigation = document.xpath_node("//section[@id='forum-content']//aside[nav]/nav").not_nil!
-        category_link = document.xpath_node("//article/header/div/p/a").not_nil!
+        category_link = document.xpath_node("//article/header/div/a").not_nil!
 
         response.status_code.should eq(200)
         navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([selected_label])
@@ -210,9 +210,10 @@ describe "Community partial navigation" do
     community.content.should contain("详情正文")
     community.xpath_node(".//section[@id='form_with_comments']/div[@id='comments']").should_not be_nil
     community.xpath_node(".//dialog[@id='comment-dialog']").should_not be_nil
-    community.xpath_node(".//aside[not(nav)]").should_not be_nil
+    community.xpath_nodes(".//aside").size.should eq(2)
+    community.xpath_node("./div/div/aside/div/section[h2]").should_not be_nil
     community.xpath_node(".//section[@id='forum-topics']").should be_nil
-    community.xpath_node(".//article/header/div/p/a").not_nil!["hx-target"].should eq("#forum-content")
+    community.xpath_node(".//article/header/div/a").not_nil!["hx-target"].should eq("#forum-content")
     document.xpath_node("//head/title").not_nil!.content.should eq("Crystal China - #{topic.title}")
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq(canonical_url)
     document.xpath_node("//head/meta[@property='og:url']").not_nil!["content"].should eq(canonical_url)
@@ -242,7 +243,8 @@ describe "Community partial navigation" do
     community.xpath_node(".//header[@id='forum-list-header']/div/h1").not_nil!.content.should eq(node.name)
     community.xpath_node(".//section[@id='forum-topics']/p").should_not be_nil
     community.xpath_node(".//section[@id='form_with_comments'] | .//dialog[@id='comment-dialog']").should be_nil
-    community.xpath_node(".//aside[not(nav)]").should be_nil
+    community.xpath_nodes(".//aside").size.should eq(1)
+    community.xpath_node("./div/div/aside").should be_nil
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum")
 
     {
