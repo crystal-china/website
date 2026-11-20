@@ -60,7 +60,13 @@ class Db::Seed::SampleData < LuckyTask::Task
     )
     UpdateUser.update!(users[3], mention_notifications_enabled: false, hide_online_status: true)
 
-    nodes = NodeQuery.new.results.to_h { |node| {node.slug, node} }
+    nodes = NodeQuery.new.sorted.results.to_h { |node| {node.slug, node} }
+    fallback_node = nodes["general"]? || nodes.values.first
+
+    # 示例主题优先使用对应节点，缺少时归入综合讨论或现有的第一个节点。
+    {"general", "help", "projects", "learning"}.each do |slug|
+      nodes[slug] ||= fallback_node
+    end
 
     topic_data = [
       {"general", "从 Ruby 迁移到 Crystal，第一周最容易踩的坑", "我把一个命令行脚本从 Ruby 迁到 Crystal，最费时间的是处理 Nil 联合类型和块的返回值。编译器给出的错误很精确，但我一开始总想照搬 Ruby 的写法。", "你们通常先把边界类型标清楚，还是先让代码能编译，再逐步收紧类型？"},
@@ -83,7 +89,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       {"help", "HTMX 局部请求失败时怎样给出友好反馈？", "局部刷新接口偶尔会超时，用户只看到按钮没有变化。直接把错误页替换进卡片里，又会破坏整页布局。", "对于网络失败、权限不足和服务端错误，提示应该分别处理到什么程度？"},
       {"projects", "做一个文档导航 YAML 的一致性检查任务", "导航配置里的路径可能指向已经删除的 Markdown，反过来也可能有文档没有被放进侧边栏。", "任务应该强制所有文件都有导航入口，还是允许隐藏页面并只报告真正不存在的文件？"},
       {"learning", "用小型 Web 应用练习 Avram 关联查询", "我想用主题、作者和评论三张表练习 preload 与分页，观察 N+1 查询在日志中的表现。", "除了比较 SQL 次数，还有哪些指标能判断预加载是否值得？"},
-      {"general", "如何组织一次线上数据库升级演练？", "开发环境已经验证迁移能跑，但线上有真实数据，升级扩展和 PostgreSQL 版本时更需要可恢复的步骤。", "演练时应先验证备份恢复、迁移耗时，还是应用在旧新结构之间的兼容窗口？"},
+      {"general", "在树莓派上使用 Crystal、Lucky、PostgreSQL 和 Podman 部署中文社区的实践记录：从依赖安装、静态编译和数据库迁移，到文档搜索、评论通知、备份恢复与日常维护，讨论单人开发时如何保持代码简单、界面清晰和部署流程可靠", "开发环境已经验证迁移能跑，但线上有真实数据，升级扩展和 PostgreSQL 版本时更需要可恢复的步骤。", "演练时应先验证备份恢复、迁移耗时，还是应用在旧新结构之间的兼容窗口？"},
     ]
 
     now = Time.utc
@@ -171,8 +177,6 @@ class Db::Seed::SampleData < LuckyTask::Task
         closed_at: now - 1.hour,
         closed_by_id: closer.id
       )
-
-      puts "关闭主题：#{label} /forum/#{topic.id}。"
     end
 
     SaveVote.create!(user_id: users[1].id, doc_id: doc.id, vote_type: "👍")
@@ -193,18 +197,9 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
     end
 
-    puts "已创建 #{TopicQuery.new.select_count} 篇可见主题、#{users.size} 个用户。"
-    puts "主要测试入口：/docs/index 和 /forum/#{topics.first.id}，两者都有根评论与子评论分页。"
-    puts "其他主题大多无回复，用于测试零回复、作者删除、/forum?page=2 和仅关注过滤。"
-    puts "所有示例账号密码：temp1234；小明：me@163.com / xiaoming；管理员：admin@crystal-china.org / admin。"
-    puts "输入 @xi 可以补全 xiaohong、xiaoli、xiaoming；concurrency 关闭提及通知并隐身，但仍有普通回复通知。"
-    puts "启动应用前设置 ADMIN_EMAILS=admin@crystal-china.org，以启用示例管理员。"
-    puts "回收站：/admin/trash，共 #{CommentQuery.new.deletion_batch_entries.select_count} 个入口、#{CommentQuery.new.only_soft_deleted.select_count} 条删除评论；主题回收站：/admin/trash?kind=topics。"
-    puts "小明关注 ruby_to_crystal 和 xiaohong；xiaohong、xiaoli 关注小明，其中与小红互相关注。"
-    puts "小明有 33 条通知，两页均包含全部 11 种类型；24 条未读、9 条已读，日期分散在三天。"
-    puts "小明账户记录：#{UserAudits::Index.with(user_id: users[1].id).path}；全站账户记录：#{UserAudits::Index.path}。"
-    puts "管理员和小明的账户记录超过一页，ruby_to_crystal 有一条，concurrency 没有；可测试改名、密码与 OAuth 登录事件。"
-    puts "搜索可试 PGroonga、配置；完整场景说明见 docs/sample_data.md。"
+    puts "示例数据已重建，所有账号密码：temp1234。"
+    puts "文档：/docs/index；主题：/forum/#{topics.first.id}；119 字符长标题：/forum/#{topics.last.id}。"
+    puts "场景说明：docs/sample_data.md"
   end
 
   # 用现有主题展示旧主题蓝点、近期未读筛选，以及读过后新增回复的区别。
@@ -234,8 +229,6 @@ class Db::Seed::SampleData < LuckyTask::Task
           last_reply_id: topic.last_reply_id
         )
       end
-
-      puts "小明阅读状态：#{label} /forum/#{topic.id}。"
     end
 
     thread = CommentThreadQuery.new.topic_id(topics[6].id).first
@@ -345,8 +338,6 @@ class Db::Seed::SampleData < LuckyTask::Task
           content: "我先删除了这条重复回复，之后主题才被移入回收站。主题未恢复时不能恢复本条；只恢复主题，也不应把本条一起恢复。"
         )
         DeleteComment.delete!(deleted_child, actor_id: user.id)
-
-        puts "已删除主题预览：/admin/trash/topics/#{deleted_topic.id}/preview；主题恢复前不可恢复的评论：/admin/trash/comments/#{deleted_child.id}。"
       end
 
       DeleteTopic.delete!(deleted_topic, actor_id: admin.id)
@@ -552,7 +543,7 @@ class Db::Seed::SampleData < LuckyTask::Task
 
     seed_comment_votes(root, users)
 
-    leaf = CreateComment.create!(
+    CreateComment.create!(
       comment_thread_id: thread.id,
       user_id: author.id,
       content: "【可以删除，也可以撤回】我准备把这份配置练习整理成一个独立目录，包含有效配置、错误配置和运行命令。这条还没有任何回复，小明应同时看到删除与撤回按钮；其他普通用户不应看到这些操作。"
@@ -579,7 +570,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       user_id: author.id,
       content: "我原先建议捕获所有异常后直接返回空报告，但这会让真正的程序错误也被忽略。先撤回这条建议，保留下面其他人的纠正；恢复时应保留原来的投票和楼层号。"
     )
-    withdraw_child_reply = ReplyToComment.create!(
+    ReplyToComment.create!(
       parent_id: withdrawn_child.id,
       user_id: replier.id,
       content: "我更倾向于只捕获预期的文件和解析错误，让意外错误继续暴露。小明可以撤回父评论，但有我这条直接回复时不能单独删除；删除我这条后，父评论应重新出现删除按钮。"
@@ -609,7 +600,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       user_id: replier.id,
       content: "这是随根评论一起删除的第二层评论。同批列表中根评论应排在我前面，先恢复根评论再恢复我，不再额外显示父评论链接。"
     )
-    deleted_grandchild = ReplyToComment.create!(
+    ReplyToComment.create!(
       parent_id: deleted_child.id,
       user_id: reader.id,
       content: "这是随根评论一起删除的第三层评论。展开同批记录可找到祖先，不再额外显示父评论链接。父评论仍被删除时，点击恢复应被拒绝。"
@@ -654,7 +645,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       user_id: author.id,
       content: "我已经从回收站恢复，唯一的子评论仍被删除。因此我可以再次删除，也可以撤回；回收站剩下的那条记录不应再显示查看同批删除。"
     )
-    remaining_deleted = ReplyToComment.create!(
+    ReplyToComment.create!(
       parent_id: restored_child.id,
       user_id: replier.id,
       content: "【同批只剩一条】祖先已经恢复，我仍在回收站。不再显示父评论链接；现在可以恢复我，并保持原来的楼层。"
@@ -707,12 +698,6 @@ class Db::Seed::SampleData < LuckyTask::Task
       DeleteComment.delete!(removed, actor_id: index.zero? ? author.id : admin.id)
     end
 
-    puts "#{source}：根评论 /comments/#{root.id}；第二页子评论 /comments/#{child.id}；孙评论 /comments/#{grandchild.id}。"
-    puts "  删除／撤回均可用：/comments/#{leaf.id}；撤回根评论：/comments/#{withdrawn_root.id}；撤回中间评论：/comments/#{withdrawn_child.id}。"
-    puts "  删除这条回复后父评论可删除：/comments/#{withdraw_child_reply.id}；回复已删的父评论：/comments/#{delete_ready.id}。"
-    puts "  整支删除的孙评论：/admin/trash/comments/#{deleted_grandchild.id}；更早单独删除：/admin/trash/comments/#{earlier_deletion.id}。"
-    puts "  中间分支删除：/admin/trash/comments/#{deleted_branch.id}；同批只剩一条：/admin/trash/comments/#{remaining_deleted.id}。"
-
     root
   end
 
@@ -752,7 +737,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     我会先验证文件读取与字段校验，再补报告输出和文档，不急着引入更通用的框架。
     MARKDOWN
 
-    comment = CreateComment.create!(
+    CreateComment.create!(
       comment_thread_id: thread.id,
       user_id: author.id,
       content: content
@@ -764,8 +749,6 @@ class Db::Seed::SampleData < LuckyTask::Task
     )
 
     DeleteComment.delete!(deleted_comment, actor_id: author.id)
-
-    puts "长评论展开：/comments/#{comment.id}；回收站原文：/admin/trash/comments/#{deleted_comment.id}。"
   end
 
   private def seed_comment_votes(comment : Comment, users : Array(User)) : Nil

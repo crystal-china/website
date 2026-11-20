@@ -24,7 +24,7 @@ class Forum::ShowPage < ForumLayout
       only_show_unread: only_show_unread? ? true : nil
     ).path
 
-    # 有历史记录：go back，返回上一页，通常也能恢复列表滚动位置。    
+    # 有历史记录：go back，返回上一页，通常也能恢复列表滚动位置。
     # 没有历史记录：跳转到 fallback_list_path
     return_to_previous_page_or_topic_list_script = <<-HYPER
 on click
@@ -61,7 +61,7 @@ HYPER
           end
         end
 
-        h1 topic.title, class: "m-0 break-words text-3xl font-semibold tracking-tight text-gray-900"
+        h1 topic.title, class: "m-0 text-3xl font-semibold tracking-tight break-words text-gray-900"
 
         div class: "mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" do
           para class: "m-0 flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6 text-gray-500 sm:basis-0" do
@@ -149,6 +149,12 @@ HYPER
   private def current_node : Node?
     # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
     nodes.find { |node| node.slug == selected_node_slug }
+  end
+
+  # 覆盖 show 页面的 page_container_classes，为左右侧栏留出空间，让大屏上的主题正文达到文档同样的 90ch 宽度。
+  # page_container_classes 间接调用这个方法，被 forum_layout 使用
+  private def page_frame_classes : String
+    "mx-auto w-full max-w-[96rem]"
   end
 
   private def show_right_sidebar? : Bool

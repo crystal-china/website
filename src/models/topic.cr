@@ -1,6 +1,9 @@
 class Topic < BaseModel
   include Avram::SoftDelete::Model
 
+  # 主题创建、编辑校验与标题输入框共用的字符数上限。
+  MAX_TITLE_LENGTH = 127
+
   table do
     belongs_to space : Space
     belongs_to user : User

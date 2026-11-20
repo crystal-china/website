@@ -34,6 +34,7 @@ class Forum::TopicFields(T) < BaseComponent
         &.text_input(
           autofocus: "true",
           required: "",
+          maxlength: Topic::MAX_TITLE_LENGTH,
           data_draft_field: ""
         )
       )
