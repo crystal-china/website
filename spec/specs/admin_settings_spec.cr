@@ -78,6 +78,11 @@ describe "Admin site settings" do
       form.xpath_node(".//div[@id='footer-link-rows']//input[@name='footer_links[0]:title']").should_not be_nil
       form.xpath_node(".//input[@type='hidden'][@name='footer_links']").not_nil!["value"].should eq("")
       form.xpath_nodes(".//div[@class][contains(@class, 'footer-link-row')]").size.should eq(3)
+      delete = form.xpath_node(".//div[contains(@class, 'footer-link-row')]/button").not_nil!
+
+      delete.content.strip.should be_empty
+      delete["title"].should eq(locale == "en" ? "Delete" : "删除")
+      delete.xpath_node("./img").not_nil!["alt"].should eq(delete["title"])
 
       space = Space::BaseQuery.find(Space::DEFAULT_ID)
 

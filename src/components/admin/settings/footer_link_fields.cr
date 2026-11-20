@@ -37,11 +37,17 @@ class Admin::Settings::FooterLinkFields < BaseComponent
       end
 
       button(
-        r("common.delete").t,
         type: "button",
-        class: "form-secondary text-red-700",
+        title: r("common.delete").t,
+        class: "icon-action-button icon-action-danger",
         script: remove_footer_link_row_script
-      )
+      ) do
+        img(
+          src: asset("svgs/notifications/delete.svg"),
+          alt: r("common.delete").t,
+          class: "icon-action-image"
+        )
+      end
     end
   end
 end

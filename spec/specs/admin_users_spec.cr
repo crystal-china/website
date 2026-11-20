@@ -52,7 +52,11 @@ describe "Admin users" do
       row.xpath_node("./td[2]").not_nil!.content.should eq(user.email)
       row.xpath_node("./td[3]/time").not_nil!["datetime"].should eq(user.created_at.to_rfc3339)
       row.xpath_node("./td[4]/time").not_nil!["datetime"].should eq(user.last_active_at.not_nil!.to_rfc3339)
-      row.xpath_node(".//a[@href='#{Users::Edit.with(id: user.id).path}']").not_nil!.content.should eq(labels[6])
+      edit = row.xpath_node(".//a[@href='#{Users::Edit.with(id: user.id).path}']").not_nil!
+
+      edit.content.strip.should be_empty
+      edit["title"].should eq(labels[6])
+      edit.xpath_node("./img").not_nil!["alt"].should eq(labels[6])
       row.xpath_node(".//a[@href='#{UserAudits::Index.with(user_id: user.id).path}']").not_nil!.content.should eq(labels[7])
       row.xpath_nodes("./td[last()]/div/a").size.should eq(2)
       row.xpath_nodes(".//button | .//form").should be_empty

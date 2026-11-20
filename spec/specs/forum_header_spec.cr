@@ -29,7 +29,7 @@ describe "Forum topic header" do
     end
   end
 
-  it "keeps follow text for readers and hides editing controls from readers and guests" do
+  it "shows an icon-only follow button for readers and hides editing controls from readers and guests" do
     author = UserFactory.create
     reader = UserFactory.create
     node = SaveNode.create!(name: "测试", slug: "reader-header", summary: "测试", color: "#16a34a", position: 0)
@@ -47,6 +47,8 @@ describe "Forum topic header" do
     response = ApiClient.new.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
     follow = XML.parse_html(response.body).xpath_node("//button[@hx-post='/forum/#{topic.id}/follow']").not_nil!
 
-    follow.content.should eq("关注")
+    follow.content.strip.should be_empty
+    follow.xpath_node("./img").not_nil!["alt"].should eq("关注")
+    follow["class"].should contain("icon-action-button")
   end
 end

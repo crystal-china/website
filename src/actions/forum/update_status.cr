@@ -33,7 +33,7 @@ class Forum::UpdateStatus < ForumAction
     flash.success = topic.closed? ? r("common.topic_closed").t : r("common.topic_reopened").t
 
     component(
-      Forum::StatusUpdated,
+      Forum::TopicClosedOrReopened,
       topic: topic,
       flash: flash
     )

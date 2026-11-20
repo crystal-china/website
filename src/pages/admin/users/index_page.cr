@@ -89,12 +89,18 @@ class Admin::Users::IndexPage < AdminLayout
       end
 
       td class: "px-5 py-4 text-right" do
-        div class: "flex justify-end gap-2 whitespace-nowrap" do
+        div class: "flex items-center justify-end gap-1 whitespace-nowrap" do
           link(
-            r("common.edit").t,
             to: ::Users::Edit.with(id: user.id),
-            class: "form-secondary px-3 py-1.5"
-          )
+            title: r("common.edit").t,
+            class: "icon-action-button"
+          ) do
+            img(
+              src: asset("svgs/notifications/edit.svg"),
+              alt: r("common.edit").t,
+              class: "icon-action-image"
+            )
+          end
           link(
             r("common.account_history").t,
             to: UserAudits::Index.with(user_id: user.id),

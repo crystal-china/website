@@ -61,14 +61,26 @@ describe "Topic follows" do
 
     response = client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
     button = XML.parse_html(response.body).xpath_node("//button[@hx-post='#{path}']").not_nil!
-    button.content.should eq("关注")
+    icon = button.xpath_node("./img").not_nil!
+
+    button.content.strip.should be_empty
+    icon["alt"].should eq("关注")
+    icon["src"].should contain("/svgs/actions/follow")
+    icon["src"].should_not contain("/svgs/actions/followed")
+    button["class"].should contain("icon-action-button")
+    button["class"].should_not contain("bg-blue-50")
     button["hx-target"].should eq("this")
     button["hx-swap"].should eq("outerHTML")
     TopicFollowQuery.new.any?.should be_false
 
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
     response = client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}&locale=en")
-    XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']").not_nil!.content.should eq("Unfollow")
+    followed_icon = XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']/img").not_nil!
+
+    followed_icon["alt"].should eq("Following")
+    followed_icon["src"].should_not eq(icon["src"])
+    followed_icon["src"].should contain("/svgs/actions/followed")
+    followed_icon.parent.not_nil!["class"].should_not contain("bg-blue-50")
   end
 
   it "follows and unfollows idempotently using only the authenticated account" do
@@ -83,7 +95,7 @@ describe "Topic follows" do
       response = client.post(path, follower_id: other.id)
 
       response.status_code.should eq(200)
-      response.body.should contain("取消关注")
+      response.body.should contain("已关注")
       response.body.should contain(%(hx-delete="/forum/#{topic.id}/follow"))
       response.body.should_not contain("<html")
     end

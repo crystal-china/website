@@ -116,13 +116,29 @@ describe "User follows" do
 
     response = client.get("#{profile}?backdoor_user_id=#{reader.id}")
     button = XML.parse_html(response.body).xpath_node("//button[@hx-post='#{path}']").not_nil!
-    button.content.should eq("关注")
+    icon = button.xpath_node("./img").not_nil!
+    label = button.xpath_node("./span").not_nil!
+
+    label.content.should eq("关注")
+    label["class"].should contain("hidden")
+    icon["alt"].should eq("关注")
+    icon["src"].should contain("/svgs/actions/follow")
+    icon["src"].should_not contain("/svgs/actions/followed")
+    button["class"].should contain("icon-action-button")
+    button["class"].should_not contain("bg-blue-50")
     button["hx-target"].should eq("this")
     button["hx-swap"].should eq("outerHTML")
     SaveUserFollow.create!(followed_user_id: author.id, follower_id: reader.id)
     author = UpdateUser.update!(author, nickname: "新昵称", login_name: "renamed_author")
     response = client.get("/users/#{author.login_name}/profile?backdoor_user_id=#{reader.id}&locale=en")
-    XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']").not_nil!.content.should eq("Unfollow")
+    followed_icon = XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']/img").not_nil!
+
+    followed_icon["alt"].should eq("Following")
+    followed_icon["src"].should_not eq(icon["src"])
+    followed_icon["src"].should contain("/svgs/actions/followed")
+    followed_icon.parent.not_nil!["class"].should eq(button["class"])
+    followed_icon.parent.not_nil!["class"].should_not contain("bg-blue-50")
+    followed_icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("Following")
 
     ENV["ADMIN_EMAILS"] = admin.email
     response = client.get("/users/#{author.login_name}/profile?backdoor_user_id=#{admin.id}")
@@ -308,19 +324,39 @@ describe "User follows" do
     document = XML.parse_html(response.body)
 
     response.status_code.should eq(200)
-    document.xpath_node("//aside//button[@hx-post='#{path}']").not_nil!.content.should eq("关注")
+    icon = document.xpath_node("//aside//button[@hx-post='#{path}']/img").not_nil!
+    wrapper = icon.parent.not_nil!.parent.not_nil!
 
-    client.post("#{path}?backdoor_user_id=#{reader.id}")
+    icon["alt"].should eq("关注")
+    icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("关注")
+    wrapper["class"].should contain("[&>button]:w-auto")
+    wrapper["class"].should contain("[&>button]:px-3")
+    wrapper["class"].should contain("[&>button>span]:inline")
+
+    response = client.post("#{path}?backdoor_user_id=#{reader.id}")
+    returned_button = XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']").not_nil!
+
+    returned_button.xpath_node("./span").not_nil!.content.should eq("已关注")
+    returned_button["class"].should eq("icon-action-button")
+    returned_button.xpath_node("./img").not_nil!["src"].should contain("/svgs/actions/followed")
+
     response = client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
     document = XML.parse_html(response.body)
 
-    document.xpath_node("//aside//button[@hx-delete='#{path}']").not_nil!.content.should eq("取消关注")
+    document.xpath_node("//aside//button[@hx-delete='#{path}']/img").not_nil!["alt"].should eq("已关注")
+    document.xpath_node("//aside//button[@hx-delete='#{path}']/span").not_nil!.content.should eq("已关注")
 
-    client.delete("#{path}?backdoor_user_id=#{reader.id}")
+    response = client.delete("#{path}?backdoor_user_id=#{reader.id}")
+    returned_button = XML.parse_html(response.body).xpath_node("//button[@hx-post='#{path}']").not_nil!
+
+    returned_button.xpath_node("./span").not_nil!.content.should eq("关注")
+    returned_button["class"].should_not contain("bg-blue-50")
+    returned_button.xpath_node("./img").not_nil!["src"].should eq(icon["src"])
+
     response = client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
     document = XML.parse_html(response.body)
 
-    document.xpath_node("//aside//button[@hx-post='#{path}']").not_nil!.content.should eq("关注")
+    document.xpath_node("//aside//button[@hx-post='#{path}']/img").not_nil!["alt"].should eq("关注")
   end
 
   it "notifies followers of new topics with mention precedence and allows a later mention after a follow notification" do

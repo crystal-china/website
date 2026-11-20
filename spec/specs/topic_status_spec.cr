@@ -185,7 +185,7 @@ describe "Topic status" do
     client = ApiClient.new.headers("HX-Request-Type": "partial")
     view_count = topic.reload.view_count
 
-    {"closed" => {"关闭", "主题已关闭"}, "open" => {"开放", "主题已重新开放"}}.each do |status, labels|
+    {"closed" => "主题已关闭", "open" => "主题已重新开放"}.each do |status, message|
       response = client.post("/forum/#{topic.id}/status?backdoor_user_id=#{author.id}&locale=zh-CN", status: status)
       document = XML.parse_html(response.body)
       partials = document.xpath_nodes("//hx-partial")
@@ -203,7 +203,6 @@ describe "Topic status" do
       partials.map(&.["hx-target"]).should eq([
         "#topic-#{topic.id}-status-button",
         "#topic-#{topic.id}-reply-form",
-        "#topic-#{topic.id}-status",
         "#page-flash",
       ])
       partials.each do |partial|
@@ -211,8 +210,9 @@ describe "Topic status" do
       end
 
       document.xpath_node("//hx-partial[@hx-target='#topic-#{topic.id}-status-button']//button[@hx-post='#{button_path}']").should_not be_nil
-      document.xpath_node("//hx-partial[@hx-target='#topic-#{topic.id}-status']").not_nil!.content.should eq(labels[0])
-      document.xpath_node("//hx-partial[@hx-target='#page-flash']//*[@flow-id='flash']").not_nil!.content.should eq(labels[1])
+      document.xpath_node("//hx-partial[@hx-target='#topic-#{topic.id}-status']").should be_nil
+      document.xpath_node("//*[@id='topic-#{topic.id}-status-button']").not_nil!["data-topic-status"].should eq(status)
+      document.xpath_node("//hx-partial[@hx-target='#page-flash']//*[@flow-id='flash']").not_nil!.content.should eq(message)
       document.xpath_nodes("//article | //h1 | //*[@id='comments'] | //*[@id='comment-#{root.id}-replies']").should be_empty
       response.body.should_not contain(root.content)
       response.body.should_not contain(child.content)
@@ -366,8 +366,12 @@ describe "Topic status" do
     reopen_path = Forum::UpdateStatus.with(id: topic.id, status: "open").path
     response = ApiClient.new.get("/forum/#{topic.id}?backdoor_user_id=#{author.id}")
     open_document = XML.parse_html(response.body)
+    close_button = open_document.xpath_node("//button[@hx-post='#{close_path}']").not_nil!
 
-    open_document.xpath_node("//button[@hx-post='#{close_path}']").should_not be_nil
+    close_button["class"].should eq("icon-action-button")
+    close_button.xpath_node("./img").not_nil!["src"].should contain("/svgs/actions/lock")
+    close_button.xpath_node("./img").not_nil!["src"].should_not contain("/svgs/actions/locked")
+    close_button.xpath_node("./img").not_nil!["class"].should eq("icon-action-image")
     open_document.xpath_node("//*[@data-topic-closed]").should be_nil
 
     SetTopicStatus.run!(topic_id: topic.id, actor: author, status: :closed)
@@ -384,7 +388,15 @@ describe "Topic status" do
       comment_section.xpath_node(".//form").should be_nil
       comment_section.content.should contain(labels[2])
       comment_section.xpath_node(".//time").not_nil!["datetime"].should eq(topic.reload.closed_at.not_nil!.to_rfc3339)
-      document.xpath_node("//button[@hx-post='#{reopen_path}']").not_nil!.content.should eq(labels[1])
+      reopen_button = document.xpath_node("//button[@hx-post='#{reopen_path}']").not_nil!
+
+      reopen_button.content.strip.should be_empty
+      reopen_button["title"].should eq(labels[1])
+      reopen_button["class"].should eq(close_button["class"])
+      reopen_button.xpath_node("./img").not_nil!["alt"].should eq(labels[1])
+      reopen_button.xpath_node("./img").not_nil!["src"].should contain("/svgs/actions/locked")
+      reopen_button.xpath_node("./img").not_nil!["src"].should_not eq(close_button.xpath_node("./img").not_nil!["src"])
+      reopen_button.xpath_node("./img").not_nil!["class"].should eq("icon-action-image")
 
       response = ApiClient.new.get("/forum?locale=#{locale}")
       item = XML.parse_html(response.body).xpath_node("//article[.//h2/a[@href='/forum/#{topic.id}']]").not_nil!
@@ -416,7 +428,10 @@ describe "Topic status" do
     document = XML.parse_html(response.body)
     row = document.xpath_node("//tbody/tr[td/a[@href='/forum/#{topic.id}']]").not_nil!
 
-    row.xpath_node("./td[7]").not_nil!.content.should eq("关闭")
+    row.xpath_nodes("./td").size.should eq(7)
+    row["class"].should contain("has-[[data-topic-status=closed]]:bg-gray-100")
+    row.xpath_node(".//*[@id='topic-#{topic.id}-status-button']").not_nil!["data-topic-status"].should eq("closed")
+    row.xpath_node(".//*[@id='topic-#{topic.id}-status']").should be_nil
     row.xpath_node(".//button[@hx-post='#{reopen_path}']").not_nil!["hx-swap"].should eq("none")
   end
 

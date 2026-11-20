@@ -46,24 +46,36 @@ class Admin::Nodes::IndexPage < AdminLayout
                 td node.topics_count.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
                 td node.position.to_s, class: "px-5 py-4 text-right tabular-nums text-gray-700"
                 td class: "px-5 py-4 text-right" do
-                  div class: "flex justify-end gap-2" do
+                  div class: "flex items-center justify-end gap-1" do
                     link(
-                      r("common.edit").t,
                       to: Admin::Nodes::Edit.with(id: node.id),
-                      class: "form-secondary px-3 py-1.5"
-                    )
+                      title: r("common.edit").t,
+                      class: "icon-action-button"
+                    ) do
+                      img(
+                        src: asset("svgs/notifications/edit.svg"),
+                        alt: r("common.edit").t,
+                        class: "icon-action-image"
+                      )
+                    end
 
                     button(
-                      r("common.delete").t,
                       type: "button",
-                      class: "form-secondary px-3 py-1.5 text-red-700",
+                      title: r("common.delete").t,
+                      class: "icon-action-button icon-action-danger",
                       hx_delete: Admin::Nodes::Delete.with(id: node.id).path,
                       hx_confirm: r(".confirm_delete").t,
                       hx_target: "body",
                       hx_swap: "innerHTML show:none",
                       hx_push_url: "false",
                       hx_disable: "this"
-                    )
+                    ) do
+                      img(
+                        src: asset("svgs/notifications/delete.svg"),
+                        alt: r("common.delete").t,
+                        class: "icon-action-image"
+                      )
+                    end
                   end
                 end
               end

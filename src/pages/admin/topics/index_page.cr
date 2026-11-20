@@ -93,7 +93,6 @@ class Admin::Topics::IndexPage < AdminLayout
               th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
               th r(".replies_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
               th r("fields.view_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
-              th r(".status").t, class: "px-5 py-3 whitespace-nowrap"
               th r(".actions").t, class: "px-5 py-3 text-right"
             end
           end
@@ -109,7 +108,12 @@ class Admin::Topics::IndexPage < AdminLayout
   end
 
   private def render_topic_row(topic : Topic) : Nil
-    tr class: "hover:bg-gray-50" do
+    # 根据按钮上的状态标记显示关闭主题的背景，局部更新按钮时背景也会同步。
+    tr class: "
+      hover:bg-gray-50
+      has-[[data-topic-status=closed]]:bg-gray-100
+      has-[[data-topic-status=closed]]:hover:bg-gray-200
+    " do
       td class: "max-w-sm px-5 py-4" do
         link(
           topic.title,
@@ -134,25 +138,25 @@ class Admin::Topics::IndexPage < AdminLayout
       td topic.replies_count.to_s, class: "px-5 py-4 text-right text-gray-600 tabular-nums"
       td topic.view_count.to_s, class: "px-5 py-4 text-right text-gray-600 tabular-nums"
 
-      td class: "px-5 py-4 whitespace-nowrap text-gray-600" do
-        span id: "topic-#{topic.id}-status" do
-          text topic.closed? ? r(".closed").t : r("common.open").t
-        end
-      end
-
       td class: "px-5 py-4 text-right" do
-        div class: "flex justify-end gap-2 whitespace-nowrap" do
+        div class: "flex items-center justify-end gap-1 whitespace-nowrap" do
           mount Forum::StatusButton, topic: topic
 
           link(
-            r("common.edit").t,
             to: Forum::Edit.with(id: topic.id),
-            class: "form-secondary px-3 py-1.5"
-          )
+            title: r("common.edit").t,
+            class: "icon-action-button"
+          ) do
+            img(
+              src: asset("svgs/notifications/edit.svg"),
+              alt: r("common.edit").t,
+              class: "icon-action-image"
+            )
+          end
           button(
-            r("common.delete").t,
             type: "button",
-            class: "form-secondary px-3 py-1.5 text-red-700",
+            title: r("common.delete").t,
+            class: "icon-action-button icon-action-danger",
             hx_delete: Admin::Topics::Delete.with(
               id: topic.id,
               q: keyword.presence,
@@ -163,7 +167,13 @@ class Admin::Topics::IndexPage < AdminLayout
             hx_target: "body",
             hx_swap: "innerHTML show:none",
             hx_disable: "this"
-          )
+          ) do
+            img(
+              src: asset("svgs/notifications/delete.svg"),
+              alt: r("common.delete").t,
+              class: "icon-action-image"
+            )
+          end
         end
       end
     end

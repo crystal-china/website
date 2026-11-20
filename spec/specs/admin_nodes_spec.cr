@@ -147,7 +147,9 @@ describe "Admin node saves" do
       document = XML.parse_html(response.body)
       button = document.xpath_node("//button[@hx-delete='/admin/nodes/#{node.id}']").not_nil!
 
-      button.content.should eq(label)
+      button.content.strip.should be_empty
+      button["title"].should eq(label)
+      button.xpath_node("./img").not_nil!["alt"].should eq(label)
       button["hx-confirm"].should_not be_empty
       button["hx-target"].should eq("body")
       button["hx-push-url"].should eq("false")

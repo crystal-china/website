@@ -166,7 +166,12 @@ describe "Local editor drafts" do
       form.xpath_node(".//input[@name='op']").should be_nil
       form.xpath_node(".//textarea[@name='content']").should_not be_nil
       form.xpath_nodes(".//input[@name='_csrf']").size.should eq(1)
-      form.xpath_node(".//button[@type='submit']").should_not be_nil
+      submit = form.xpath_node(".//button[@type='submit']").not_nil!
+      submit_label = path.starts_with?("/htmx/comments/edit/") ? "更新" : "回复"
+
+      submit.content.strip.should eq(submit_label)
+      submit["class"].should contain("form-submit")
+      submit.xpath_node("./img").should be_nil
       form.xpath_nodes(".//button[@hx-post]").should be_empty
       form.xpath_node(".//input[@hx-put='/htmx/docs/markdown_render']").should_not be_nil
       form["script"].should contain("ctx.sourceElement is me")

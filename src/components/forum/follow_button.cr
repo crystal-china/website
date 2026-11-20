@@ -10,15 +10,20 @@ class Forum::FollowButton < BaseComponent
               end
 
     button(
-      followed? ? r(".unfollow").t : r(".follow").t,
       options,
       type: "button",
-      class: "action-button #{followed? ? "action-button-accent" : "action-button-neutral"} h-8",
+      class: "icon-action-button",
       title: followed? ? r(".unfollow_help").t : r(".follow_help").t,
       hx_target: "this",
       hx_swap: "outerHTML",
       hx_push_url: "false",
       hx_disable: "this"
-    )
+    ) do
+      img(
+        src: followed? ? asset("svgs/actions/followed.svg") : asset("svgs/actions/follow.svg"),
+        alt: followed? ? r(".followed").t : r(".follow").t,
+        class: "icon-action-image"
+      )
+    end
   end
 end
