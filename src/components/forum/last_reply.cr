@@ -1,0 +1,19 @@
+@[Rosetta::Translatable::Config(prefix: "forum.index_page")]
+class Forum::LastReply < BaseComponent
+  needs topic : Topic
+
+  def render : Nil
+    user = topic.last_reply_user
+
+    return if user.nil?
+
+    span class: "inline-flex flex-wrap items-center gap-x-1" do
+      text r(".last_reply").t
+      mount Shared::UserName, user: user
+      local_time(
+        topic.last_active_at,
+        r(".replied_at").t(time: relative_time(topic.last_active_at))
+      )
+    end
+  end
+end

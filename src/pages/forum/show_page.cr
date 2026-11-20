@@ -52,6 +52,8 @@ class Forum::ShowPage < ForumLayout
                 r(".edited_at").t(time: relative_time(edited_at))
               )
             end
+
+            mount Forum::LastReply, topic: topic
           end
 
           if (me = current_user)

@@ -81,15 +81,8 @@ class Forum::List < BaseComponent
           end
           mount Shared::UserName, user: topic.user
 
-          if (last_reply_user = topic.last_reply_user)
-            span class: "inline-flex flex-wrap items-center gap-x-1" do
-              text r(".last_reply").t
-              mount Shared::UserName, user: last_reply_user
-              local_time(
-                topic.last_active_at,
-                r(".replied_at").t(time: relative_time(topic.last_active_at))
-              )
-            end
+          if topic.last_reply_user
+            mount Forum::LastReply, topic: topic
           else
             local_time(
               topic.created_at,

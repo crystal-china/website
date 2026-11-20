@@ -1,6 +1,35 @@
 require "../spec_helper"
 
 describe "Forum topic header" do
+  it "shows the last reply beside the existing metadata in full and partial topic pages" do
+    author = UserFactory.create
+    replier = UserFactory.create
+    node = SaveNode.create!(name: "最后回复", slug: "last-reply-header", summary: "测试", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "详情页最后回复", content: "正文")
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    last_reply_path = "//header/div/p/span[time]"
+    response = ApiClient.new.get("/forum/#{topic.id}")
+
+    XML.parse_html(response.body).xpath_node(last_reply_path).should be_nil
+
+    reply = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "新的回复")
+
+    {"zh-CN" => {"最后由", "发布于"}, "en" => {"Last reply by", "Posted"}}.each do |locale, labels|
+      {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+        response = client.get("/forum/#{topic.id}?locale=#{locale}")
+        document = XML.parse_html(response.body)
+        last_reply = document.xpath_node(last_reply_path).not_nil!
+
+        response.status_code.should eq(200)
+        last_reply.content.should contain(labels[0])
+        last_reply.content.should contain(replier.nickname)
+        last_reply.xpath_node("./a").not_nil!["href"].should eq(Users::Show.with(login_name: replier.login_name).path)
+        last_reply.xpath_node("./time").not_nil!["datetime"].should eq(reply.created_at.to_rfc3339)
+        document.xpath_node("//header/div/p").not_nil!.content.should contain(labels[1])
+      end
+    end
+  end
+
   it "places icon-only editing controls beside metadata, below the full-width title" do
     author = UserFactory.create
     node = SaveNode.create!(name: "测试", slug: "topic-header", summary: "测试", color: "#16a34a", position: 0)

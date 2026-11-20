@@ -25,6 +25,7 @@ abstract class ForumAction < BrowserAction
     only_show_unread : Bool = false,
     current_user : User? = self.current_user,
   ) : Lucky::Response
+    topic = TopicQuery.preload_last_reply_user(topic)
     comment_thread = CommentThreadQuery.new.topic_id(topic.id).first
     can_delete_topic = false
     topic_followed = false
