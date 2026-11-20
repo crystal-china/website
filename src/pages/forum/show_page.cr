@@ -18,43 +18,90 @@ class Forum::ShowPage < ForumLayout
   end
 
   def forum_content : Nil
+    fallback_list_path = Forum::Index.with(
+      node: selected_node_slug,
+      following: followed_topics? ? true : nil,
+      only_show_unread: only_show_unread? ? true : nil
+    ).path
+
+    # 有历史记录：go back，返回上一页，通常也能恢复列表滚动位置。    
+    # 没有历史记录：跳转到 fallback_list_path
+    return_to_previous_page_or_topic_list_script = <<-HYPER
+on click
+  if window.history.length > 1
+    go back
+  else
+    go to url #{fallback_list_path.to_json}
+  end
+end
+HYPER
+
     article class: "mx-auto w-full max-w-[90ch]" do
       header class: "border-b border-gray-200 pb-5" do
+        div class: "mb-3 flex items-center justify-between gap-4" do
+          link(
+            topic.node.name,
+            to: Forum::Index.with(
+              node: topic.node.slug,
+              following: followed_topics? ? true : nil,
+              only_show_unread: only_show_unread? ? true : nil
+            ),
+            hx_target: "#forum-content",
+            hx_swap: "outerHTML show:top showTarget:body",
+            hx_sync: "#forum-content:replace",
+            class: "text-sm font-medium text-[#145591] no-underline hover:underline"
+          )
+          button(
+            type: "button",
+            class: "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900",
+            script: return_to_previous_page_or_topic_list_script
+          ) do
+            img src: asset("svgs/previous_page.svg"), alt: "", class: "h-3.5 w-3.5 opacity-60"
+            text r("common.back").t
+          end
+        end
+
         h1 topic.title, class: "m-0 break-words text-3xl font-semibold tracking-tight text-gray-900"
 
-        div class: "mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3" do
-          para class: "m-0 min-w-0 flex-1 basis-full text-sm leading-7 text-gray-500 sm:basis-0" do
-            link(
-              topic.node.name,
-              to: Forum::Index.with(
-                node: topic.node.slug,
-                following: followed_topics? ? true : nil,
-                only_show_unread: only_show_unread? ? true : nil
-              ),
-              hx_target: "#forum-content",
-              hx_swap: "outerHTML show:top showTarget:body",
-              hx_sync: "#forum-content:replace",
-              class: "font-medium text-[#145591] no-underline hover:text-[#0f477b] hover:underline"
-            )
-            text " · "
-            mount Shared::UserName, user: topic.user
-            text " · "
-            local_time(
-              topic.created_at,
-              r(".posted_at").t(time: relative_time(topic.created_at))
-            )
-            text " · "
-            text r("common.view_count").t(count: view_count)
-
-            if (edited_at = topic.edited_at)
-              text " · "
-              local_time(
-                edited_at,
-                r(".edited_at").t(time: relative_time(edited_at))
+        div class: "mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" do
+          para class: "m-0 flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6 text-gray-500 sm:basis-0" do
+            span class: "inline-flex flex-wrap items-baseline gap-x-1" do
+              mount(
+                Shared::UserName,
+                user: topic.user,
+                show_login_name: false
               )
+              local_time(
+                topic.created_at,
+                r(".posted_at").t(time: relative_time(topic.created_at))
+              )
+
+              if (edited_at = topic.edited_at)
+                local_time(
+                  edited_at,
+                  r(".edited_at").t(time: relative_time(edited_at))
+                )
+              end
             end
 
-            mount Forum::LastReply, topic: topic
+            if (replier = topic.last_reply_user)
+              span class: "metadata-separator"
+              span class: "inline-flex items-baseline gap-x-1" do
+                text r("forum.index_page.last_reply").t
+                mount(
+                  Shared::UserName,
+                  user: replier,
+                  show_login_name: false
+                )
+                local_time(
+                  topic.last_active_at,
+                  r("forum.index_page.replied_at").t(time: relative_time(topic.last_active_at))
+                )
+              end
+            end
+
+            span class: "metadata-separator"
+            span r("common.view_count").t(count: view_count), class: "whitespace-nowrap"
           end
 
           if (me = current_user)
