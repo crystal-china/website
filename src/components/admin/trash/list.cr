@@ -58,9 +58,10 @@ class Admin::Trash::List < BaseComponent
             div class: "min-w-0 flex-1" do
               h3 topic.title, class: "m-0 text-base font-semibold text-gray-900"
               para class: "mt-1 mb-0 text-xs text-gray-500" do
-                text "##{topic.id} · "
+                text "##{topic.id}"
+                span class: "metadata-separator"
                 mount Shared::UserName, user: topic.user
-                text " · "
+                span class: "metadata-separator"
                 render_deleted_at(topic.soft_deleted_at.not_nil!)
               end
             end

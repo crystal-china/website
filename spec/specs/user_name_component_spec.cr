@@ -12,6 +12,32 @@ describe Shared::UserName do
     document.xpath_node("//*[@title]").should be_nil
   end
 
+  it "can show only the nickname with or without a profile link" do
+    user = UserFactory.create &.nickname("小明").login_name("xiaoming")
+
+    {true, false}.each do |linked|
+      component = Shared::UserName.new(
+        user: user,
+        linked: linked,
+        show_login_name: false
+      )
+      document = XML.parse_html(component.render_to_string)
+      name = document.xpath_node("//*[@class='user-name']").not_nil!
+
+      name.content.should eq("小明")
+      name.xpath_node("./span[@class='user-name-nickname']").should_not be_nil
+      name.xpath_node("./span[@class='user-name-login']").should be_nil
+
+      if linked
+        name.name.should eq("a")
+        name["href"].should eq(Users::Show.with(login_name: user.login_name).path)
+      else
+        name.name.should eq("span")
+        document.xpath_node("//a").should be_nil
+      end
+    end
+  end
+
   it "escapes nicknames instead of interpreting them as HTML" do
     user = UserFactory.create &.nickname("小明 <script>alert(1)</script> & friends")
     document = XML.parse_html(Shared::UserName.new(user: user).render_to_string)

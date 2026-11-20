@@ -1,0 +1,6 @@
+@layer components {
+  /* 页面信息之间的分隔点。 */
+  .metadata-separator {
+    @apply mx-1 inline-block size-[4px] shrink-0 self-center rounded-full bg-gray-600 align-middle;
+  }
+}

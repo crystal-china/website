@@ -48,9 +48,10 @@ class Admin::IndexPage < AdminLayout
 
                 para class: "mt-1.5 mb-0 flex flex-wrap items-center gap-x-1 text-xs text-gray-500" do
                   span class: "h-2.5 w-2.5 rounded-full", style: "background-color: #{topic.node.color}"
-                  text "#{topic.node.name} · "
+                  text topic.node.name
+                  span class: "metadata-separator"
                   mount Shared::UserName, user: topic.user
-                  text " · "
+                  span class: "metadata-separator"
                   local_time(
                     topic.created_at,
                     relative_time(topic.created_at)

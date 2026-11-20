@@ -76,7 +76,7 @@ zh-CN:
         all_deleted_comments: 查看全部已删除评论
         categories: 回收站分类
         collapse_deletion_batch: 收起同批删除
-        comment_id: '评论 #%{id} · '
+        comment_id: '评论 #%{id}'
         deleted_at: 删除于 %{time}
         deletion_batch: 同批删除的评论（%{count} 条）
         doc_id: '文档 #%{id}'
@@ -302,9 +302,9 @@ zh-CN:
       all: 全部
       all_read_states: 全部状态
       description: 讨论 Crystal 语言及其生态。
-      edited_at: " · 编辑于 %{time}"
+      edited_at: "编辑于 %{time}"
       following: 仅关注
-      last_reply: " · 最后由"
+      last_reply: 最后由
       no_followed_topics: 没有符合条件的关注主题。可在主题详情页点击“关注”。
       no_unread_topics: 没有符合条件的未读主题。这里只显示最近七天有活动的主题，打开主题即标记已读。
       node_label: 节点：%{name}
@@ -473,7 +473,7 @@ zh-CN:
       image_description: Crystal 中文社区
     online_users:
       guests:
-        other: " · 游客 %{count} 人"
+        other: "游客 %{count} 人"
       users:
         other: 在线用户 %{count} 人
     user_profile_form:

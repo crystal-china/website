@@ -81,18 +81,23 @@ class Forum::List < BaseComponent
           ) do
             span class: "h-2.5 w-2.5 rounded-full", style: "background-color: #{topic.node.color}"
           end
-          mount Shared::UserName, user: topic.user
+          mount(
+            Shared::UserName,
+            user: topic.user,
+            show_login_name: false
+          )
+          local_time(
+            topic.created_at,
+            r(".posted_at").t(time: relative_time(topic.created_at))
+          )
 
           if topic.last_reply_user
+            span class: "metadata-separator"
             mount Forum::LastReply, topic: topic
-          else
-            local_time(
-              topic.created_at,
-              r(".posted_at").t(time: relative_time(topic.created_at))
-            )
           end
 
           if (edited_at = topic.edited_at)
+            span class: "metadata-separator"
             local_time(
               edited_at,
               r(".edited_at").t(time: relative_time(edited_at))

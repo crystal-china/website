@@ -47,7 +47,7 @@ class UserAudits::List < BaseComponent
               div class: "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1" do
                 if show_account?
                   render_account(audit.user, audit.user_id)
-                  span "·", class: "text-gray-300"
+                  span class: "metadata-separator"
                 end
 
                 h2 event_title(audit), class: "m-0 text-sm leading-5 font-medium text-gray-900"

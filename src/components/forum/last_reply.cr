@@ -9,7 +9,11 @@ class Forum::LastReply < BaseComponent
 
     span class: "inline-flex flex-wrap items-center gap-x-1" do
       text r(".last_reply").t
-      mount Shared::UserName, user: user
+      mount(
+        Shared::UserName,
+        user: user,
+        show_login_name: false
+      )
       local_time(
         topic.last_active_at,
         r(".replied_at").t(time: relative_time(topic.last_active_at))

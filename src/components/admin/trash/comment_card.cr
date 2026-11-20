@@ -75,8 +75,10 @@ HYPER
     div class: "min-w-0 flex-1" do
       para class: "m-0 text-xs text-gray-500" do
         text r(".comment_id").t(id: comment.id.to_s)
+        span class: "metadata-separator"
         mount Shared::UserName, user: comment.user
-        text " · #{source}"
+        span class: "metadata-separator"
+        text source
       end
 
       render_deleted_comment_body = -> do
@@ -101,7 +103,7 @@ HYPER
 
         if (parent = comment.parent)
           if parent.soft_deleted? && parent.soft_deleted_at != comment.soft_deleted_at
-            text " · "
+            span class: "metadata-separator"
             link(
               r(".parent_comment").t(id: parent.id.to_s),
               to: Admin::Trash::ShowComment.with(id: parent.id),

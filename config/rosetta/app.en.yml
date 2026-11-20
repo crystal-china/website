@@ -76,7 +76,7 @@ en:
         all_deleted_comments: All deleted comments
         categories: Trash categories
         collapse_deletion_batch: Collapse deletion batch
-        comment_id: 'Comment #%{id} · '
+        comment_id: 'Comment #%{id}'
         deleted_at: Deleted %{time}
         deletion_batch: 'Deletion batch (%{count} comments)'
         doc_id: 'Document #%{id}'
@@ -304,9 +304,9 @@ en:
       all: All
       all_read_states: Any state
       description: Discuss Crystal and its ecosystem.
-      edited_at: " · Edited %{time}"
+      edited_at: "Edited %{time}"
       following: Following
-      last_reply: " · Last reply by"
+      last_reply: Last reply by
       no_followed_topics: No followed topics here. Click Follow on a topic to add it.
       no_unread_topics: No unread topics here. Topics must be active in the last seven days. Opening a topic marks it as read.
       node_label: 'Node: %{name}'
@@ -477,8 +477,8 @@ en:
       image_description: Crystal China Community
     online_users:
       guests:
-        one: " · %{count} guest"
-        other: " · %{count} guests"
+        one: "%{count} guest"
+        other: "%{count} guests"
       users:
         one: "%{count} user online"
         other: "%{count} users online"

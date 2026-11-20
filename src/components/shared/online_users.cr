@@ -21,6 +21,7 @@ class Shared::OnlineUsers < BaseComponent
       text r(".users").t(count: user_count)
     end
 
+    span class: "metadata-separator"
     text r(".guests").t(count: guest_count)
 
     return if current_user.nil?
