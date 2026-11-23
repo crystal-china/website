@@ -39,28 +39,11 @@ function messageForStatus(status) {
     }
 }
 
-export default function setupHtmxErrorAlert(htmx) {
+export default function setupHtmxErrorAlert() {
     // 错误响应只显示提示，不让 hx-head 提前修改当前页面的标题和元数据。
     document.addEventListener("htmx:head:before:merge", (event) => {
         if (event.detail.ctx.response.status >= 400) {
             event.preventDefault();
-        }
-    });
-
-    document.addEventListener("htmx:before:request", (event) => {
-        const { ctx } = event.detail;
-        const timeout = ctx.request.timeout != null
-            ? htmx.parseInterval(ctx.request.timeout)
-            : htmx.config.defaultTimeout;
-
-        // HTMX 4 的主动取消和超时都是 AbortError，只有计时器触发才标记为超时。
-        // 沿用 requestTimeout，让 HTMX 在请求结束时清理计时器。
-        clearTimeout(ctx.requestTimeout);
-        if (timeout) {
-            ctx.requestTimeout = setTimeout(() => {
-                ctx.requestTimedOut = true;
-                ctx.request.abort();
-            }, timeout);
         }
     });
 
@@ -73,14 +56,16 @@ export default function setupHtmxErrorAlert(htmx) {
 
     document.addEventListener("htmx:error", (event) => {
         const { ctx, error } = event.detail;
+        // HTMX 原生超时使用 "timeout" 作为取消原因，主动取消请求时不显示错误。
+        const timedOut = ctx?.request?.signal?.reason === "timeout";
 
-        if (error?.name === "AbortError" && !ctx?.requestTimedOut) {
+        if ((error?.name === "AbortError" || ctx?.request?.signal?.aborted) && !timedOut) {
             return;
         }
 
         if (!navigator.onLine) {
             showError(t("offline"), true);
-        } else if (error?.name === "AbortError") {
+        } else if (timedOut) {
             showError(t("timeout"));
         } else if (ctx != null && ctx.response == null) {
             showError(t("connection_failed"), true);

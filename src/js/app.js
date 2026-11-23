@@ -28,7 +28,7 @@ import t from "./i18n.js";
 // htmx.config.mode = "cors";
 
 htmx.config.noSwap.push("4xx", "5xx");
-setupHtmxErrorAlert(htmx);
+setupHtmxErrorAlert();
 setupHistoryScroll();
 saveTimeZone();
 document.addEventListener("htmx:after:request", clearSavedDraft);
