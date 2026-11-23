@@ -38,12 +38,18 @@ class Forum::List < BaseComponent
   private def render_topic_item(topic : Topic) : Nil
     article class: "flex flex-col gap-3 px-6 py-5 transition-colors hover:bg-gray-50 sm:flex-row sm:items-center" do
       div class: "min-w-0 flex-1" do
-        h2 class: "relative m-0 text-lg font-semibold" do
+        h2 class: "m-0 flex items-start gap-2 text-lg font-semibold" do
           if unread_topic_ids.includes?(topic.id)
             span(
               title: r(".unread").t,
-              class: "absolute -left-4 top-2 h-2 w-2 rounded-full bg-sky-500"
-            )
+              class: "mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-100"
+            ) do
+              img(
+                src: asset("svgs/unread.svg"),
+                alt: r(".unread").t,
+                class: "h-4 w-4"
+              )
+            end
           end
 
           link(
@@ -57,11 +63,11 @@ class Forum::List < BaseComponent
             hx_target: "#forum-content",
             hx_swap: "outerHTML show:top showTarget:body",
             hx_sync: "#forum-content:replace",
-            class: "text-[#145591] no-underline hover:underline"
+            class: "min-w-0 text-[#145591] no-underline hover:underline"
           )
 
           if topic.closed?
-            span r("common.closed").t, class: "ml-2 inline-flex rounded-md bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600"
+            span r("common.closed").t, class: "mt-1 inline-flex shrink-0 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
           end
         end
 

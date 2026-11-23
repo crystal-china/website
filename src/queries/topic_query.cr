@@ -21,4 +21,9 @@ class TopicQuery < Topic::BaseQuery
         SQL
     )
   end
+
+  # 查询最近七天有活动、且指定用户尚未读完的主题，供未读筛选和节点提示共用。
+  def recently_unread_by(user_id : Int64) : self
+    unread_by(user_id).last_active_at.gte(Time.utc - TopicReading::UNREAD_PERIOD)
+  end
 end

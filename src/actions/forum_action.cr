@@ -5,6 +5,27 @@ abstract class ForumAction < BrowserAction
     NodeQuery.new.sorted.results
   end
 
+  # 一次取得所有包含近期未读主题的节点；“仅关注”开启时，只统计关注的主题。
+  private def unread_node_ids(followed_topics : Bool) : Set(Int64)
+    me = current_user
+
+    return Set(Int64).new unless me
+
+    topics = TopicQuery.new.recently_unread_by(me.id)
+
+    if followed_topics
+      topics = topics.join_topic_follows(followed_topic_query(me.id))
+    end
+
+    node_ids_query = topics.distinct.query.select("topics.node_id")
+
+    AppDatabase.query_all(
+      node_ids_query.statement,
+      args: node_ids_query.args,
+      as: Int64
+    ).to_set
+  end
+
   private def render_saved_topic(topic : Topic) : Lucky::Response
     path = Forum::Show.with(id: topic.id).path
     topic = TopicQuery.new.id(topic.id).preload_user.preload_node.first
@@ -73,7 +94,8 @@ abstract class ForumAction < BrowserAction
       author_followed: author_followed,
       selected_node_slug: selected_node_slug,
       followed_topics: followed_topics,
-      only_show_unread: only_show_unread
+      only_show_unread: only_show_unread,
+      unread_node_ids: unread_node_ids(followed_topics)
     )
   end
 end

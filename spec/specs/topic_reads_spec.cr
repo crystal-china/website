@@ -100,7 +100,7 @@ describe "Topic reads" do
       document = XML.parse_html(response.body)
 
       response.status_code.should eq(200)
-      document.xpath_nodes("//section[@id='forum-topics']//h2/span[@title='未读']").size.should eq(3)
+      document.xpath_nodes("//section[@id='forum-topics']//h2/span[@title='未读']/img[@alt='未读']").size.should eq(3)
 
       TopicReading.mark_as_read(topic_id: expired.id, user_id: reader.id, last_reply_id: nil)
 
@@ -357,7 +357,7 @@ describe "Topic reads" do
 
     list.xpath_nodes(".//article").size.should eq(1)
     list.content.should contain(topic.title)
-    list.xpath_node(".//h2/span[@title='未读']").should_not be_nil
+    list.xpath_node(".//h2/span[@title='未读']/img[@alt='未读']").should_not be_nil
     URI.parse(topic_path).query_params["following"].should eq("true")
     URI.parse(topic_path).query_params["only_show_unread"].should eq("true")
     response = ApiClient.new.get("#{topic_path}&backdoor_user_id=#{reader.id}")
@@ -394,7 +394,7 @@ describe "Topic reads" do
     next_path = list.xpath_node("./div/nav/a").not_nil!["href"]
 
     list.xpath_nodes(".//article").size.should eq(20)
-    list.xpath_nodes(".//h2/span[@title='未读']").size.should eq(20)
+    list.xpath_nodes(".//h2/span[@title='未读']/img[@alt='未读']").size.should eq(20)
     URI.parse(next_path).query_params["only_show_unread"].should eq("true")
     response = ApiClient.new.headers("HX-Request-Type": "partial").get(next_path)
     document = XML.parse_html(response.body)
@@ -405,7 +405,7 @@ describe "Topic reads" do
     document.content.should contain(topics.first.title)
 
     response = ApiClient.new.get("/forum?backdoor_user_id=#{reader.id}")
-    XML.parse_html(response.body).xpath_nodes("//section[@id='forum-topics']//h2/span[@title='未读']").size.should eq(20)
+    XML.parse_html(response.body).xpath_nodes("//section[@id='forum-topics']//h2/span[@title='未读']/img[@alt='未读']").size.should eq(20)
     response = ApiClient.new.get("/forum")
     XML.parse_html(response.body).xpath_nodes("//section[@id='forum-topics']//h2/span[@title='未读']").should be_empty
   end

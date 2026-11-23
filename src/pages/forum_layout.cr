@@ -6,6 +6,7 @@ abstract class ForumLayout < MainLayout
   # 左侧节点导航，需要知道当前筛选状态
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
+  needs unread_node_ids : Set(Int64) = Set(Int64).new
 
   abstract def forum_content : Nil
 
@@ -36,7 +37,8 @@ abstract class ForumLayout < MainLayout
             nodes: nodes,
             node: current_node,
             followed_topics: followed_topics?,
-            only_show_unread: only_show_unread?
+            only_show_unread: only_show_unread?,
+            unread_node_ids: unread_node_ids
           )
 
           # 列表和详情共用文档的阅读宽度，切换时保持内容区域的位置和宽度。

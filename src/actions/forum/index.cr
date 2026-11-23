@@ -17,7 +17,7 @@ class Forum::Index < ForumAction
     end
 
     if only_show_unread && me
-      query = query.unread_by(me.id).last_active_at.gte(Time.utc - TopicReading::UNREAD_PERIOD)
+      query = query.recently_unread_by(me.id)
     end
 
     if (node_slug = node)
@@ -63,6 +63,7 @@ class Forum::Index < ForumAction
       node: current_node,
       followed_topics: following,
       only_show_unread: only_show_unread,
+      unread_node_ids: unread_node_ids(following),
       unread_topic_ids: unread_topic_ids
     )
   end

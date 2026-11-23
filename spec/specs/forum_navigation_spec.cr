@@ -21,7 +21,7 @@ describe "Community partial navigation" do
         category_link = document.xpath_node("//article/header/div/a").not_nil!
 
         response.status_code.should eq(200)
-        navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([selected_label])
+        navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]/span[1]").map(&.content).should eq([selected_label])
         category_link.content.should eq(node.name)
         category_link["href"].should eq(Forum::Index.with(node: node.slug).path)
         document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum/#{topic.id}")
@@ -119,7 +119,7 @@ describe "Community partial navigation" do
       query["page"]?.should be_nil
     end
 
-    navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([node.name])
+    navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]/span[1]").map(&.content).should eq([node.name])
     navigation["hx-target:inherited"].should eq("#forum-content")
     navigation["hx-sync:inherited"].should eq("#forum-content:replace")
 
@@ -205,7 +205,7 @@ describe "Community partial navigation" do
     response.status_code.should eq(200)
     response.body.should_not contain("<!DOCTYPE")
     document.xpath_node("//main | //footer").should be_nil
-    navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]").map(&.content).should eq([node.name])
+    navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]/span[1]").map(&.content).should eq([node.name])
     community.xpath_node(".//article/header/h1").not_nil!.content.should eq(topic.title)
     community.content.should contain("详情正文")
     community.xpath_node(".//section[@id='form_with_comments']/div[@id='comments']").should_not be_nil
