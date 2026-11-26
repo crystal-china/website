@@ -4,11 +4,13 @@ import setupMentions from "../../src/js/mentions.js";
 describe("mention autocomplete boundaries", () => {
     let originalGlobals;
     let requests;
+    let requestPaths;
     let closeEditor;
 
     beforeEach(() => {
         originalGlobals = { document: globalThis.document, location: globalThis.location, fetch: globalThis.fetch };
         requests = [];
+        requestPaths = [];
         globalThis.document = {
             activeElement: null,
             createElement: element,
@@ -16,6 +18,7 @@ describe("mention autocomplete boundaries", () => {
         globalThis.location = { origin: "http://example.test" };
         globalThis.fetch = async (url) => {
             requests.push(url.searchParams.get("q"));
+            requestPaths.push(url.pathname);
             return { ok: true, json: async () => [] };
         };
     });
@@ -40,7 +43,7 @@ describe("mention autocomplete boundaries", () => {
         };
     }
 
-    async function type(content, caret = content.length) {
+    async function type(content, caret = content.length, wait = 300) {
         closeEditor?.();
 
         const listeners = new Map();
@@ -50,7 +53,10 @@ describe("mention autocomplete boundaries", () => {
             selectionStart: caret,
             selectionEnd: caret,
             isConnected: true,
-            dataset: { usersAutocompleteUrl: "/htmx/users/autocomplete" },
+            dataset: {
+                usersAutocompleteUrl: "/htmx/users/autocomplete",
+                topicsAutocompleteUrl: "/htmx/topics/autocomplete",
+            },
             parentElement: { querySelector: () => list },
             setRangeText(text, start, end) {
                 this.value = this.value.slice(0, start) + text + this.value.slice(end);
@@ -65,7 +71,7 @@ describe("mention autocomplete boundaries", () => {
         closeEditor = listeners.get("blur");
         listeners.get("input")({ isComposing: false });
 
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        await new Promise((resolve) => setTimeout(resolve, wait));
 
         return { textarea, list, listeners };
     }
@@ -145,5 +151,83 @@ describe("mention autocomplete boundaries", () => {
         listeners.get("keydown")({ key: "Enter", preventDefault() {}, stopPropagation() {} });
         expect(textarea.value).toBe("@zw 和 @zw");
         expect(list.hidden).toBe(true);
+    });
+
+    test("requires four digits for topic references and rejects invalid boundaries", async () => {
+        for (const content of ["#", "#1", "#12", "#123", "#0123", "word#1234", "_#1234", "/#1234", "##1234", "&#1234", "#1234abc"]) {
+            await type(content, content.length, 550);
+        }
+
+        expect(requests).toEqual([]);
+
+        await type("参考#1234", undefined, 550);
+
+        expect(requests).toEqual(["1234"]);
+        expect(requestPaths).toEqual(["/htmx/topics/autocomplete"]);
+    }, 10_000);
+
+    test("waits at least half a second after the last input before looking up a topic", async () => {
+        const { textarea, listeners } = await type("参考 #1234");
+
+        expect(requests).toEqual([]);
+        textarea.value = "参考 #12345";
+        textarea.selectionStart = textarea.selectionEnd = textarea.value.length;
+        listeners.get("input")({ isComposing: false });
+        await Bun.sleep(400);
+
+        expect(requests).toEqual([]);
+        await Bun.sleep(150);
+
+        expect(requests).toEqual(["12345"]);
+    });
+
+    test("shows the topic title and inserts only its reference with Tab or Enter", async () => {
+        globalThis.fetch = async (url) => {
+            requests.push(url.searchParams.get("q"));
+            requestPaths.push(url.pathname);
+            return { ok: true, json: async () => [{ id: "1234", title: "Crystal Web 应用" }] };
+        };
+        const content = "参考 #1234，保留后面的正文";
+
+        for (const key of ["Tab", "Enter"]) {
+            const { textarea, list, listeners } = await type(content, content.indexOf("，"), 550);
+
+            expect(list.hidden).toBe(false);
+            expect(list.children[0].textContent).toBe("#1234 Crystal Web 应用");
+            listeners.get("keydown")({ key, preventDefault() {}, stopPropagation() {} });
+            expect(textarea.value).toBe("参考 #1234 ，保留后面的正文");
+            expect(list.hidden).toBe(true);
+        }
+
+        expect(requestPaths).toEqual(Array(2).fill("/htmx/topics/autocomplete"));
+    });
+
+    test("only completes topic references after an even number of backslashes", async () => {
+        for (let count = 0; count <= 3; count++) {
+            await type(`参考 ${"\\".repeat(count)}#1234`, undefined, 550);
+
+            expect(requests.length).toBe(Math.floor(count / 2) + 1);
+        }
+    });
+
+    test("ignores topic candidates after switching to a mention with the same digits", async () => {
+        let resolve;
+        globalThis.fetch = () => new Promise((callback) => { resolve = callback; });
+        const { textarea, list, listeners } = await type("#1234", undefined, 550);
+        textarea.value = "@1234";
+        listeners.get("input")({ isComposing: false });
+        resolve({ ok: true, json: async () => [{ id: "1234", title: "Old topic" }] });
+        await Bun.sleep(0);
+
+        expect(list.hidden).toBe(true);
+        expect(list.children).toHaveLength(0);
+    });
+
+    test("leaves a missing topic reference unchanged without showing candidates", async () => {
+        const { textarea, list } = await type("#9999", undefined, 550);
+
+        expect(requests).toEqual(["9999"]);
+        expect(list.hidden).toBe(true);
+        expect(textarea.value).toBe("#9999");
     });
 });

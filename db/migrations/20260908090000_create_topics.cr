@@ -49,6 +49,9 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
+    # 主题编号从 1000 开始；TRUNCATE RESTART IDENTITY 后仍使用这个起点。
+    execute "ALTER SEQUENCE topics_id_seq START WITH 1000 RESTART WITH 1000"
+
     create_index table_for(Topic), [:last_active_at, :id]
     create_index table_for(Topic), [:node_id, :last_active_at, :id]
 
