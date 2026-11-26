@@ -1,4 +1,9 @@
-module StoredContentHtml
+# 这个模块负责的功能
+# • 保存前生成 HTML，收集提及名单和引用 ID。
+# • 保存后同步引用关系。
+# • 根据创建／编辑场景发送通知。
+# • 确保正文与 HTML 一起写入。
+module ContentSaveCallbacks
   # 本次渲染实际生成链接的用户名；仅供保存后的通知使用，不写入数据库。
   getter mentioned_login_names = [] of String
   getter referenced_topic_ids = Set(Int64).new
