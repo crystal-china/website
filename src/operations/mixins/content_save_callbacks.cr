@@ -10,7 +10,7 @@ module ContentSaveCallbacks
   getter newly_referenced_topics = [] of Topic
 
   macro included
-    before_save generate_content_html
+    before_save prepare_rendered_content
     after_save sync_topic_references
   end
 
@@ -32,7 +32,7 @@ module ContentSaveCallbacks
     )
   end
 
-  private def generate_content_html : Nil
+  private def prepare_rendered_content : Nil
     # avram 默认把空字符串，纯白字符当作 nil，让这个字段可以接受 "" 空字符串
     content_html.allow_blank = true
 
