@@ -27,6 +27,9 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       # 仅在标题或正文实际改变时写入，用于区分内容编辑和其他数据库更新。
       add edited_at : Time?
       add soft_deleted_at : Time?, index: true
+      add view_count : Int32, default: 0
+      add closed_at : Time?
+      add_belongs_to closed_by : User?, on_delete: :nullify, index: false
 
       # 当前可见回复总数，包含子评论；根评论已删除的整个分支不参与统计。
       # record_topic_reply AFTER INSERT trigger 在新增时递增；软删除和恢复由 callback 重算。
@@ -45,6 +48,9 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       add last_active_at : Time, default: :now
       add_timestamps
     end
+
+    # 主题编号从 1000 开始；TRUNCATE RESTART IDENTITY 后仍使用这个起点。
+    execute "ALTER SEQUENCE topics_id_seq START WITH 1000 RESTART WITH 1000"
 
     create_index table_for(Topic), [:last_active_at, :id]
     create_index table_for(Topic), [:node_id, :last_active_at, :id]

@@ -15,16 +15,28 @@ describe "Community partial navigation" do
         response.status_code.should eq(200)
         URI.parse(topic_path).query_params["node"]?.should eq(URI.parse(path).query_params["node"]?)
 
+        topic_number = document.xpath_node("//section[@id='forum-topics']//h2/span[.='##{topic.id}']").not_nil!
+
+        topic_number["class"].should contain("text-sm")
+        topic_number["class"].should contain("font-normal")
+        topic_number["class"].should contain("text-gray-500")
+
         response = client.get(topic_path)
         document = XML.parse_html(response.body)
         navigation = document.xpath_node("//section[@id='forum-content']//aside[nav]/nav").not_nil!
-        category_link = document.xpath_node("//article/header/div/a").not_nil!
+        category_link = document.xpath_node("//article/header/div/p/a").not_nil!
+        node_color_dot = navigation.xpath_node(".//a/span[1]/span").not_nil!
 
         response.status_code.should eq(200)
         navigation.xpath_nodes(".//a[contains(@class, 'bg-gray-900')]/span[1]/text()").map(&.content).should eq([selected_label])
-        navigation.xpath_nodes(".//a/span[1]/span").map(&.content).uniq.should eq(["#"])
+        navigation.xpath_nodes(".//a/span[1]").map(&.content).should eq(["全部主题", node.name])
+        node_color_dot["class"].should contain("rounded-full")
+        node_color_dot["style"].should eq("background-color: #{node.color}")
         category_link.content.should eq(node.name)
         category_link["href"].should eq(Forum::Index.with(node: node.slug).path)
+        category_link["class"].should contain("border-x-2")
+        category_link["class"].should contain("bg-gray-100")
+        category_link["style"].should eq("border-color: #{node.color}")
         document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum/#{topic.id}")
       end
     end
@@ -140,6 +152,10 @@ describe "Community partial navigation" do
     node_link = list.xpath_node(".//article//p/a").not_nil!
 
     node_link["hx-target"].should eq("#forum-content")
+    node_link.content.should eq(node.name)
+    node_link["class"].should contain("bg-gray-100")
+    node_link["class"].should contain("border-x-2")
+    node_link["style"].should eq("border-color: #{node.color}")
 
     {
       ApiClient.new,
@@ -214,7 +230,7 @@ describe "Community partial navigation" do
     community.xpath_nodes(".//aside").size.should eq(2)
     community.xpath_node("./div/div/aside/div/section[h2]").should_not be_nil
     community.xpath_node(".//section[@id='forum-topics']").should be_nil
-    community.xpath_node(".//article/header/div/a").not_nil!["hx-target"].should eq("#forum-content")
+    community.xpath_node(".//article/header/div/p/a").not_nil!["hx-target"].should eq("#forum-content")
     document.xpath_node("//head/title").not_nil!.content.should eq("Crystal China - #{topic.title}")
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq(canonical_url)
     document.xpath_node("//head/meta[@property='og:url']").not_nil!["content"].should eq(canonical_url)

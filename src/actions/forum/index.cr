@@ -1,6 +1,5 @@
 class Forum::Index < ForumAction
   include Auth::AllowGuests
-  include Lucky::Paginator::BackendHelpers
 
   param node : String?
   param following : Bool = false

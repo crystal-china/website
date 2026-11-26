@@ -10,10 +10,7 @@ class CreateTopic < Topic::SaveOperation
   end
 
   after_save do |topic|
-    NotificationDelivery.topic_created(
-      topic,
-      mentioned_login_names
-    ) if new_record? && content.changed?
+    send_content_notifications(topic: topic)
 
     if new_record?
       TopicReading.mark_as_read(

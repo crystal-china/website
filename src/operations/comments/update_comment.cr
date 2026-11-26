@@ -11,15 +11,6 @@ class UpdateComment < Comment::SaveOperation
 
   # 正文变化才发送编辑相关通知。
   after_save do |comment|
-    if content.changed?
-      actor_id = self.actor_id.value || comment.user_id
-
-      NotificationDelivery.mentions_updated(
-        comment,
-        actor_id,
-        mentioned_login_names
-      )
-      NotificationDelivery.edited_by_admin(comment, actor_id)
-    end
+    send_content_notifications(comment: comment, actor_id: actor_id.value || comment.user_id)
   end
 end

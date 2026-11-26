@@ -11,6 +11,7 @@ class Notification < BaseModel
     FollowedTopicReply =  9
     FollowedUserTopic  = 10
     FollowedUserReply  = 11
+    TopicReferenced    = 12
   end
 
   table do

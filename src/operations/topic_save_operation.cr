@@ -1,5 +1,5 @@
 class Topic::SaveOperation
-  include StoredContentHtml
+  include ContentSaveCallbacks
 
   before_save do
     validate_size_of(

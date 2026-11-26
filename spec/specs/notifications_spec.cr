@@ -66,6 +66,30 @@ describe "Management notifications" do
     NotificationQuery.new.select_count.should eq(4)
   end
 
+  it "notifies the author of a title-only admin edit without sending follower notifications" do
+    author = UserFactory.create
+    admin = UserFactory.create &.email("notification-admin@example.com")
+    follower = UserFactory.create
+    topic = notification_topic(author)
+
+    SaveUserFollow.create!(followed_user_id: author.id, follower_id: follower.id)
+    SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
+
+    updated = UpdateTopic.update!(topic, title: "仅修改标题", actor_id: admin.id)
+    notifications = NotificationQuery.new.user_id(author.id).results
+
+    updated.content.should eq(topic.content)
+    notifications.size.should eq(1)
+    notifications.first.kind.should eq(Notification::Kind::TopicEdited)
+    notifications.first.actor_id.should eq(admin.id)
+    notifications.first.source_title.should eq(updated.title)
+    NotificationQuery.new.user_id(follower.id).any?.should be_false
+
+    UpdateTopic.update!(updated, title: updated.title, actor_id: admin.id)
+
+    NotificationQuery.new.select_count.should eq(1)
+  end
+
   it "uses the editor as actor for document comment edits and mentions" do
     author = UserFactory.create
     admin = UserFactory.create &.email("notification-admin@example.com")

@@ -330,6 +330,9 @@ describe "User follows" do
     icon["alt"].should eq("关注")
     icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("关注")
     wrapper["class"].should contain("[&>button]:w-auto")
+    wrapper["class"].should contain("[&>button]:min-w-24")
+    wrapper["class"].should contain("[&>button]:border")
+    wrapper["class"].should contain("[&>button]:border-gray-300")
     wrapper["class"].should contain("[&>button]:px-3")
     wrapper["class"].should contain("[&>button>span]:inline")
 
