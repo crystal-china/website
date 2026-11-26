@@ -69,24 +69,35 @@ class Admin::Comments::IndexPage < AdminLayout
   private def render_comments : Nil
     div class: "app-panel overflow-hidden" do
       div class: "overflow-x-auto" do
-        table class: "w-full border-collapse text-left text-sm" do
-          thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
-            tr do
-              th r("fields.content").t, class: "px-5 py-3"
-              th r(".author").t, class: "px-5 py-3"
-              th r(".source").t, class: "px-5 py-3"
-              th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
-              th r(".status").t, class: "px-5 py-3 whitespace-nowrap"
-              th r(".actions").t, class: "px-5 py-3 text-right"
-            end
-          end
+        render_comments_table
+      end
+    end
+  end
 
-          tbody class: "divide-y divide-gray-200" do
-            comments.each do |comment|
-              render_comment_row(comment)
-            end
-          end
-        end
+  private def render_comments_table : Nil
+    table class: "w-full border-collapse text-left text-sm" do
+      render_table_header
+      render_comment_rows
+    end
+  end
+
+  private def render_table_header : Nil
+    thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
+      tr do
+        th r("fields.content").t, class: "px-5 py-3"
+        th r(".author").t, class: "px-5 py-3"
+        th r(".source").t, class: "px-5 py-3"
+        th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
+        th r(".status").t, class: "px-5 py-3 whitespace-nowrap"
+        th r(".actions").t, class: "px-5 py-3 text-right"
+      end
+    end
+  end
+
+  private def render_comment_rows : Nil
+    tbody class: "divide-y divide-gray-200" do
+      comments.each do |comment|
+        render_comment_row(comment)
       end
     end
   end

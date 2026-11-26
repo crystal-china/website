@@ -84,25 +84,36 @@ class Admin::Topics::IndexPage < AdminLayout
   private def render_topics : Nil
     div class: "app-panel overflow-hidden" do
       div class: "overflow-x-auto" do
-        table class: "w-full border-collapse text-left text-sm" do
-          thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
-            tr do
-              th r("fields.title").t, class: "px-5 py-3"
-              th r(".author").t, class: "px-5 py-3"
-              th r("common.node").t, class: "px-5 py-3"
-              th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
-              th r(".replies_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
-              th r("fields.view_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
-              th r(".actions").t, class: "px-5 py-3 text-right"
-            end
-          end
+        render_topics_table
+      end
+    end
+  end
 
-          tbody class: "divide-y divide-gray-200" do
-            topics.each do |topic|
-              render_topic_row(topic)
-            end
-          end
-        end
+  private def render_topics_table : Nil
+    table class: "w-full border-collapse text-left text-sm" do
+      render_table_header
+      render_topic_rows
+    end
+  end
+
+  private def render_table_header : Nil
+    thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
+      tr do
+        th r("fields.title").t, class: "px-5 py-3"
+        th r(".author").t, class: "px-5 py-3"
+        th r("common.node").t, class: "px-5 py-3"
+        th r(".published_at").t, class: "px-5 py-3 whitespace-nowrap"
+        th r(".replies_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
+        th r("fields.view_count").t, class: "px-5 py-3 text-right whitespace-nowrap"
+        th r(".actions").t, class: "px-5 py-3 text-right"
+      end
+    end
+  end
+
+  private def render_topic_rows : Nil
+    tbody class: "divide-y divide-gray-200" do
+      topics.each do |topic|
+        render_topic_row(topic)
       end
     end
   end
