@@ -11,7 +11,7 @@ end
 
 private def marked_unread_nodes(body : String) : Array(String)
   XML.parse_html(body)
-    .xpath_nodes("//aside[nav]/nav//a[span[@title='近七天未读']/img[@alt='未读']]/span[1]")
+    .xpath_nodes("//aside[nav]/nav//a[span[@title='近七天未读']]/span[1]/text()")
     .map(&.content).sort
 end
 
