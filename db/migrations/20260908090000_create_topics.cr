@@ -27,6 +27,9 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       # 仅在标题或正文实际改变时写入，用于区分内容编辑和其他数据库更新。
       add edited_at : Time?
       add soft_deleted_at : Time?, index: true
+      add view_count : Int32, default: 0
+      add closed_at : Time?
+      add_belongs_to closed_by : User?, on_delete: :nullify, index: false
 
       # 当前可见回复总数，包含子评论；根评论已删除的整个分支不参与统计。
       # record_topic_reply AFTER INSERT trigger 在新增时递增；软删除和恢复由 callback 重算。
