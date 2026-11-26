@@ -3,7 +3,7 @@ class Forum::TopicControls < BaseComponent
   needs can_delete_topic : Bool
 
   def render : Nil
-    div id: "topic-#{topic.id}-controls", class: "flex items-center gap-1" do
+    div id: "topic-#{topic.id}-controls", class: "flex items-center gap-0" do
       mount Forum::StatusButton, topic: topic
 
       if (me = current_user)
@@ -33,7 +33,7 @@ class Forum::TopicControls < BaseComponent
             img(
               src: asset("svgs/notifications/delete.svg"),
               alt: r("common.delete").t,
-              class: "icon-action-image"
+              class: "h-4 w-4 brightness-80"
             )
           end
         end

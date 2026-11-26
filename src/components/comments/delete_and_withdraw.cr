@@ -8,7 +8,7 @@ class Comments::DeleteAndWithdraw < BaseComponent
 
     span(
       id: "comment-#{comment.id}-delete-and-withdraw",
-      class: "inline-flex flex-wrap items-center gap-1"
+      class: "inline-flex flex-wrap items-center gap-0"
     ) do
       list_id = comment.root_id ? "comment-#{comment.root_id}-replies-list" : "comments"
       delete_target_id = comment.root_id ? "comment-#{comment.root_id}-replies" : "comments"
@@ -47,7 +47,7 @@ class Comments::DeleteAndWithdraw < BaseComponent
           img(
             src: asset("svgs/notifications/delete.svg"),
             alt: r("common.delete").t,
-            class: "icon-action-image"
+            class: "h-4 w-4 brightness-80"
           )
         end
       end

@@ -42,7 +42,7 @@ class Forum::NodeNavigation < BaseComponent
                 class: "#{link_classes} #{node.try(&.id) == listed_node.id ? active_classes : inactive_classes}"
               ) do
                 span class: "inline-flex items-center gap-2" do
-                  span "#", class: "inline-flex w-3 shrink-0 items-center justify-center text-base leading-none font-semibold", style: "color: #{listed_node.color}"
+                  span class: "h-2.5 w-2.5 shrink-0 rounded-full", style: "background-color: #{listed_node.color}"
                   text listed_node.name
                 end
 

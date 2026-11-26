@@ -5,7 +5,7 @@ class Comments::CardControls < BaseComponent
   def render : Nil
     div(
       id: "comment-#{comment.id}-controls",
-      class: "flex flex-1 flex-wrap items-center justify-end gap-1"
+      class: "flex flex-1 flex-wrap items-center justify-end gap-0"
     ) do
       if (me = current_user)
         if comment.withdrawn?
@@ -56,7 +56,7 @@ class Comments::CardControls < BaseComponent
       script:     Comments::Dialog.open_comment_dialog,
     }
 
-    div class: "flex max-w-full flex-wrap items-center justify-end gap-1" do
+    div class: "flex max-w-full flex-wrap items-center justify-end gap-0" do
       button(
         opts,
         title: r("common.reply").t,

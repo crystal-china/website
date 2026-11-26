@@ -64,7 +64,7 @@ describe "Comment deletion and withdrawal" do
       restore_button["hx-confirm"]?.should be_nil
       restore_button["hx-target"].should eq("#comment-#{child.id}-body")
       document.xpath_node("//article | //div[@id='comment-#{child.id}-replies-list']").should be_nil
-      document.xpath_node("//header | //footer | //time | //img[not(@class='icon-action-image')] | //button[@hx-patch]").should be_nil
+      document.xpath_node("//header | //footer | //time | //img[not(@class='icon-action-image' or @class='h-4 w-4 brightness-80')] | //button[@hx-patch]").should be_nil
       {withdrawn.content, withdrawn.content_html}.should eq({child.content, child.content_html})
       withdrawn.withdrawn?.should be_true
       withdrawn.soft_deleted_at.should be_nil
@@ -213,9 +213,15 @@ describe "Comment deletion and withdrawal" do
     document.xpath_node("//button[@hx-post='/htmx/comments/#{root.id}/withdraw']").should_not be_nil
     controls = document.xpath_node("//div[@id='comment-#{root.id}-controls']").not_nil!
     buttons = controls.xpath_nodes(".//button")
+    delete_button = controls.xpath_node(".//button[@hx-delete='/htmx/comments/#{root.id}']").not_nil!
 
     buttons.map { |button| button["title"] }.should eq(["回复", "编辑", "撤回", "删除"])
     controls.content.strip.should be_empty
+    controls["class"].split.should contain("gap-0")
+    controls.xpath_node("./div").not_nil!["class"].split.should contain("gap-0")
+    controls.xpath_node(".//span[@id='comment-#{root.id}-delete-and-withdraw']").not_nil!["class"].split.should contain("gap-0")
+    delete_button["class"].should eq("icon-action-button icon-action-danger")
+    delete_button.xpath_node("./img").not_nil!["class"].should eq("h-4 w-4 brightness-80")
 
     buttons.each do |button|
       button.xpath_node("./img").not_nil!["alt"].should eq(button["title"])

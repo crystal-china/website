@@ -60,6 +60,8 @@ class Forum::List < BaseComponent
             class: "text-[#145591] no-underline hover:underline"
           )
 
+          span "##{topic.id}", class: "ml-2 inline-block text-sm font-normal text-gray-500"
+
           if topic.closed?
             span r("common.closed").t, class: "ml-2 inline-flex rounded-md bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600"
           end
@@ -67,6 +69,7 @@ class Forum::List < BaseComponent
 
         para class: "mt-2 mb-0 flex flex-wrap items-center gap-x-1 text-xs text-gray-500" do
           link(
+            topic.node.name,
             to: Forum::Index.with(
               node: topic.node.slug,
               following: followed_topics? ? true : nil,
@@ -77,10 +80,10 @@ class Forum::List < BaseComponent
             hx_target: "#forum-content",
             hx_swap: "outerHTML show:top showTarget:body",
             hx_sync: "#forum-content:replace",
-            class: "inline-flex h-5 w-5 items-center justify-center rounded-full no-underline hover:bg-gray-200"
-          ) do
-            span "#", class: "text-base leading-none font-semibold", style: "color: #{topic.node.color}"
-          end
+            class: "mr-1 inline-flex items-center rounded border-x-2 bg-gray-100 px-2 py-0.5 font-medium text-gray-600 no-underline hover:bg-gray-200",
+            # 颜色使用 style 来设定，可以动态修改.
+            style: "border-color: #{topic.node.color}"
+          )
           mount(
             Shared::UserName,
             user: topic.user,
