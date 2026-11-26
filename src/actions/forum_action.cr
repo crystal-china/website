@@ -1,4 +1,6 @@
 abstract class ForumAction < BrowserAction
+  include Lucky::Paginator::BackendHelpers
+
   expose nodes
 
   private def nodes : Array(Node)
@@ -84,6 +86,19 @@ abstract class ForumAction < BrowserAction
       end
     end
 
+    references_query = TopicReferenceQuery.new
+      .topic_id(topic.id)
+      .publicly_visible
+      .created_at.desc_order
+      .id.desc_order
+      .preload_source_topic(&.preload_user)
+      .preload_source_comment(&.preload_user)
+
+    pages, references = paginate(
+      references_query,
+      per_page: App::DEFAULT_PER_PAGE
+    )
+
     html(
       Forum::ShowPage,
       topic: topic,
@@ -92,6 +107,8 @@ abstract class ForumAction < BrowserAction
       can_delete_topic: can_delete_topic,
       topic_followed: topic_followed,
       author_followed: author_followed,
+      references: references,
+      reference_pages: pages,
       selected_node_slug: selected_node_slug,
       followed_topics: followed_topics,
       only_show_unread: only_show_unread,

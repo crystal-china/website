@@ -324,6 +324,12 @@ zh-CN:
       edited_at: 编辑于 %{time}
       posted_at: 发布于 %{time}
 
+    references:
+      from_comment: 在评论
+      from_topic: 在主题
+      referenced_this_topic: 中引用了本主题
+      title: "被引用（%{count}）"
+
   forum_layout:
     all_topics: 全部主题
     nodes: 社区节点
@@ -411,6 +417,7 @@ zh-CN:
       topic_deleted: 删除了你的主题
       topic_edited: 编辑了你的主题
       topic_moved: 移动了你的主题
+      topic_referenced: 引用了你的主题
       topic_reply: 回复了你的主题
       unread: 未读
 
@@ -459,7 +466,7 @@ zh-CN:
       expand_content: 展开全文
     markdown_editor:
       markdown_supported: 支持 markdown 格式
-      placeholder: 支持 Markdown；输入 @用户名 自动补全，最多提及 %{count} 人，超出部分不发送通知。
+      placeholder: "支持 Markdown；输入 #123 引用主题；输入 @用户名 自动补全，最多提及 %{count} 人，超出部分不发送通知。"
       preview: 预览
       preview_loading: 正在预览...
       sign_in_to_comment: 登录后添加评论

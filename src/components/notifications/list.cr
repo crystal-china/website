@@ -71,6 +71,7 @@ class Notifications::List < BaseComponent
                   in .mention?              then r(".mention").t
                   in .topic_edited?         then r(".topic_edited").t
                   in .topic_moved?          then r(".topic_moved").t
+                  in .topic_referenced?     then r(".topic_referenced").t
                   in .topic_deleted?        then r(".topic_deleted").t
                   in .comment_edited?       then r(".comment_edited").t
                   in .comment_deleted?      then r(".comment_deleted").t
@@ -117,7 +118,7 @@ class Notifications::List < BaseComponent
 
   private def render_event_icon(kind : Notification::Kind) : Nil
     src, background = case kind
-                      in .topic_reply?, .comment_reply?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?
+                      in .topic_reply?, .comment_reply?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?, .topic_referenced?
                         {asset("svgs/notifications/reply.svg"), "bg-sky-100"}
                       in .mention?
                         {asset("svgs/notifications/mention.svg"), "bg-amber-100"}

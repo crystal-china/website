@@ -20,7 +20,7 @@ module CommentCreation
 
   # 新增才发送回复通知。
   private def notify_comment_created(comment : Comment) : Nil
-    NotificationDelivery.comment_created(comment, mentioned_login_names)
+    send_content_notifications(comment: comment)
 
     # 作者自己的新回复直接标为已读；文档评论不写主题阅读记录。
     if (topic_id = comment.comment_thread!.topic_id)

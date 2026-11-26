@@ -210,6 +210,7 @@ A Markdown file omitted from `navigation.yml` remains directly accessible and se
 
 - [开发示例数据](docs/sample_data.md)
 - [主题未读](docs/topic_unread.md)
+- [主题引用](docs/topic_references.md)
 - [通知与关注](docs/通知.md)
 - [分页计数与公共条数](docs/topic_counters.md)
 - [评论删除、撤回与长正文预览](docs/comment_removal.md)

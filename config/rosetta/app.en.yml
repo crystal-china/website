@@ -327,6 +327,12 @@ en:
       edited_at: Edited %{time}
       posted_at: Posted %{time}
 
+    references:
+      from_comment: in comment
+      from_topic: in
+      referenced_this_topic: referenced this topic.
+      title: "References (%{count})"
+
   forum_layout:
     all_topics: All topics
     nodes: Community nodes
@@ -415,6 +421,7 @@ en:
       topic_deleted: deleted your topic
       topic_edited: edited your topic
       topic_moved: moved your topic
+      topic_referenced: referenced your topic
       topic_reply: replied to your topic
       unread: Unread
 
@@ -463,7 +470,7 @@ en:
       expand_content: Read more
     markdown_editor:
       markdown_supported: Markdown supported
-      placeholder: Markdown supported; type @name for suggestions. Mention up to %{count} users; extra mentions won't notify.
+      placeholder: "Markdown supported; reference a topic with #123. Type @name for suggestions; mention up to %{count} users, extra mentions won't notify."
       preview: Preview
       preview_loading: Loading preview...
       sign_in_to_comment: Sign in to comment

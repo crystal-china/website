@@ -7,6 +7,8 @@ class Forum::ShowPage < ForumLayout
   needs can_delete_topic : Bool
   needs topic_followed : Bool
   needs author_followed : Bool
+  needs references : TopicReferenceQuery
+  needs reference_pages : Lucky::Paginator
   needs selected_node_slug : String? = nil
 
   def page_title : String
@@ -127,6 +129,12 @@ HYPER
       div class: "prose-neutral my-8 max-w-none prose text-base leading-7 text-gray-900" do
         raw(topic.content_html || user_markdown(topic.content))
       end
+
+      mount(
+        Forum::References,
+        references: references,
+        pages: reference_pages
+      )
 
       # 根据输入区的关闭标记隐藏回复按钮，包括后续异步加载的评论；切换时无须重载评论列表。
       section(

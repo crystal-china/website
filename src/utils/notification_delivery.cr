@@ -4,8 +4,10 @@ module NotificationDelivery
   include Rosetta::Translatable
   extend FollowHelpers
 
-  def self.topic_created(topic : Topic, login_names : Array(String)) : Nil
+  def self.topic_created(topic : Topic, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
     recipients = user_follow_recipients(topic.user_id, :followed_user_topic)
+
+    add_reference_recipients(recipients, referenced_topics, topic.user_id)
 
     mentioned_user_ids(login_names).each do |user_id|
       recipients[user_id] = :mention
@@ -14,14 +16,14 @@ module NotificationDelivery
     deliver(topic, recipients, topic.user_id)
   end
 
-  def self.comment_created(comment : Comment, login_names : Array(String)) : Nil
+  def self.comment_created(comment : Comment, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
     # 接收通知的 user_id => 通知类型
     recipients = user_follow_recipients(comment.user_id, :followed_user_reply)
     thread = comment.comment_thread!
 
     # 这里使用哈希合并，为针对同一个人针对同一个 target 的通知去重。
     if (topic_id = thread.topic_id)
-      # 关注用户 < 关注主题 < 主题作者 < 直接回复 < 明确提及，依次覆盖。
+      # 关注用户 < 关注主题 < 主题作者 < 直接回复 < 引用 < 明确提及，依次覆盖。
       topic_follower_query(topic_id).each do |follow|
         # （1） 类型为针对主题的关注
         recipients[follow.follower_id] = :followed_topic_reply
@@ -35,7 +37,9 @@ module NotificationDelivery
       recipients[CommentQuery.find(parent_id).user_id] = :comment_reply
     end
 
-    # 普通回复不通知自己；明确 @自己 时仍允许通知。
+    add_reference_recipients(recipients, referenced_topics, comment.user_id)
+
+    # 普通回复和引用不通知自己；明确 @自己 时仍允许通知。
     recipients.delete(comment.user_id)
 
     mentioned_user_ids(login_names).each do |user_id|
@@ -50,8 +54,10 @@ module NotificationDelivery
     )
   end
 
-  def self.mentions_updated(record : Comment | Topic, actor_id : Int64, login_names : Array(String)) : Nil
+  def self.content_updated(record : Comment | Topic, actor_id : Int64, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
     recipients = {} of Int64 => Notification::Kind
+
+    add_reference_recipients(recipients, referenced_topics, actor_id)
 
     mentioned_user_ids(login_names).each do |user_id|
       recipients[user_id] = :mention
@@ -160,10 +166,10 @@ module NotificationDelivery
     record : Topic | Comment,
     recipients : Hash(Int64, Notification::Kind),
   ) : Set(Tuple(Int64, Notification::Kind))
-    # 管理相关的类型，可以反复发生，不去重。
+    # 筛选需要去重的类型，因为管理相关的类型，可以反复发生，不去重。
     recipients = recipients.select do |_, kind|
       case kind
-      when .topic_reply?, .comment_reply?, .mention?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?
+      when .topic_reply?, .comment_reply?, .mention?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?, .topic_referenced?
         true
       else
         false
@@ -173,12 +179,27 @@ module NotificationDelivery
 
     return existing if recipients.empty?
 
-    query = NotificationQuery.new.for_target(record).user_id.in(recipients.keys).kind.in(recipients.values.uniq!)
-    query.each do |notification|
-      existing << {notification.user_id, notification.kind}
-    end
+    NotificationQuery.new
+      .for_target(record)
+      .user_id.in(recipients.keys)
+      .kind.in(recipients.values.uniq!)
+      .each do |notification|
+        existing << {notification.user_id, notification.kind}
+      end
 
     existing
+  end
+
+  private def self.add_reference_recipients(
+    recipients : Hash(Int64, Notification::Kind),
+    topics : Array(Topic),
+    actor_id : Int64,
+  ) : Nil
+    topics.each do |topic|
+      next if topic.user_id == actor_id
+
+      recipients[topic.user_id] = :topic_referenced
+    end
   end
 
   private def self.user_follow_recipients(user_id : Int64, kind : Notification::Kind) : Hash(Int64, Notification::Kind)
