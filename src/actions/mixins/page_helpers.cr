@@ -72,8 +72,12 @@ module PageHelpers
     Markd::HTMLRenderer.new(options).render(document, formatter)
   end
 
-  private def show_comments_when_revealed(comment_thread_id : Int64) : Nil
-    focus_id = context.request.query_params["comment_id"]?.try(&.to_i64?)
+  private def render_comments_placeholder(
+    *,
+    comment_thread_id : Int64,
+    focused_comment_id : Int64? = nil,
+  ) : Nil
+    focus_id = context.request.query_params["comment_id"]?.try(&.to_i64?) || focused_comment_id
     trigger = focus_id ? "load" : (context.request.headers["Referer"]? ? "revealed" : "load")
     path = Htmx::Comments::Index.with(comment_thread_id: comment_thread_id, comment_id: focus_id).path
 

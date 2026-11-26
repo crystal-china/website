@@ -10,6 +10,7 @@ class Forum::ShowPage < ForumLayout
   needs references : TopicReferenceQuery
   needs reference_pages : Lucky::Paginator
   needs selected_node_slug : String? = nil
+  needs focused_comment_id : Int64? = nil
 
   def page_title : String
     topic.title
@@ -132,7 +133,10 @@ HYPER
         id: "form_with_comments",
         class: "mt-10 space-y-6 [&:has([data-topic-closed])_[data-comment-reply]]:hidden"
       ) do
-        show_comments_when_revealed(comment_thread.id)
+        render_comments_placeholder(
+          comment_thread_id: comment_thread.id,
+          focused_comment_id: focused_comment_id
+        )
 
         mount(
           Forum::ReplyForm,

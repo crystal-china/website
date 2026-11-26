@@ -138,6 +138,193 @@ describe "Topic reads" do
     TopicReadQuery.new.user_id(other.id).any?.should be_false
   end
 
+  it "resumes at the first unread kept reply on full and partial pages before marking the topic read" do
+    author = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    old_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "上次已读")
+    deleted_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "已删除的新回复")
+    first_unread = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "第一条未读")
+
+    App::SMALL_PER_PAGE.times do
+      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后的新回复")
+    end
+
+    DeleteComment.delete!(deleted_reply)
+    TopicQuery.new.id(topic.id).update(last_active_at: Time.utc - 8.days)
+
+    topic = topic.reload
+
+    {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+      reader = UserFactory.create
+      path = "/forum/#{topic.id}?backdoor_user_id=#{reader.id}"
+
+      TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: old_reply.id)
+
+      response = client.get(path)
+      document = XML.parse_html(response.body)
+      placeholder = document.xpath_node("//div[@id='comments']").not_nil!
+      comments_path = placeholder["hx-get"]
+      query = URI.parse(comments_path).query_params
+
+      response.status_code.should eq(200)
+      placeholder["hx-trigger"].should eq("load")
+      query["comment_thread_id"].should eq(thread.id.to_s)
+      query["comment_id"].should eq(first_unread.id.to_s)
+      TopicReadQuery.new.user_id(reader.id).topic_id(topic.id).first.last_read_reply_id.should eq(topic.last_reply_id)
+
+      response = client.get("#{comments_path}&backdoor_user_id=#{reader.id}")
+      document = XML.parse_html(response.body)
+      focused_card = document.xpath_node("//article[@id='comment-#{first_unread.id}']").not_nil!
+
+      response.status_code.should eq(200)
+      focused_card["script"].should contain("scroll to the middle of me smoothly")
+      focused_card["script"].should contain("comment-focused")
+      document.xpath_node("//input[@id='comments-order-by']").not_nil!["value"].should eq("desc")
+      document.xpath_node("//article[@id='comment-#{deleted_reply.id}']").should be_nil
+
+      response = client.get(path)
+      comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+      URI.parse(comments_path).query_params["comment_id"]?.should be_nil
+    end
+  end
+
+  it "loads the root and nested reply pages needed to resume at an unread child" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "旧根评论")
+    first_unread = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "第一条未读子评论")
+
+    App::SMALL_PER_PAGE.times do
+      ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "之后的子评论")
+      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后的根评论")
+    end
+
+    TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: root.id)
+
+    client = ApiClient.new
+    response = client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
+    comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+    URI.parse(comments_path).query_params["comment_id"].should eq(first_unread.id.to_s)
+
+    response = client.get("#{comments_path}&backdoor_user_id=#{reader.id}")
+    document = XML.parse_html(response.body)
+    child_list = document.xpath_node("//article[@id='comment-#{root.id}']//div[@id='comment-#{root.id}-replies-list']").not_nil!
+    replies_path = child_list["hx-get"]
+
+    response.status_code.should eq(200)
+    child_list["hx-trigger"].should eq("load")
+    URI.parse(replies_path).query_params["comment_id"].should eq(first_unread.id.to_s)
+
+    response = client.get("#{replies_path}&backdoor_user_id=#{reader.id}")
+    focused_card = XML.parse_html(response.body).xpath_node("//article[@id='comment-#{first_unread.id}']").not_nil!
+
+    response.status_code.should eq(200)
+    focused_card["script"].should contain("comment-focused")
+  end
+
+  it "starts at the topic body for guests, first visits, and topics without new replies" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+
+    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "已有回复")
+
+    {"", "?backdoor_user_id=#{reader.id}", "?backdoor_user_id=#{reader.id}"}.each do |query|
+      response = ApiClient.new.get("/forum/#{topic.id}#{query}")
+      comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+      response.status_code.should eq(200)
+      URI.parse(comments_path).query_params["comment_id"]?.should be_nil
+    end
+  end
+
+  it "resumes at the first reply after previously reading a topic without replies" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    client = ApiClient.new
+    path = "/forum/#{topic.id}?backdoor_user_id=#{reader.id}"
+
+    client.get(path).status_code.should eq(200)
+    TopicReadQuery.new.user_id(reader.id).topic_id(topic.id).first.last_read_reply_id.should eq(0)
+
+    reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "第一条回复")
+    response = client.get(path)
+    comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+    response.status_code.should eq(200)
+    URI.parse(comments_path).query_params["comment_id"].should eq(reply.id.to_s)
+  end
+
+  it "keeps an explicit comment target instead of replacing it with the first unread reply" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    old_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "链接指定的旧回复")
+    new_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "新回复")
+
+    TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: old_reply.id)
+
+    response = ApiClient.new.get("/forum/#{topic.id}?comment_id=#{old_reply.id}&backdoor_user_id=#{reader.id}")
+    comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+    response.status_code.should eq(200)
+    URI.parse(comments_path).query_params["comment_id"].should eq(old_reply.id.to_s)
+    TopicReadQuery.new.user_id(reader.id).topic_id(topic.id).first.last_read_reply_id.should eq(new_reply.id)
+  end
+
+  it "only chooses unread replies within the topic snapshot and keeps other topics separate" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    node = topic_read_node
+    topic = topic_read_topic(author, node)
+    another_topic = topic_read_topic(author, node, "其他主题")
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    another_thread = CommentThreadQuery.new.topic_id(another_topic.id).first
+
+    TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: nil)
+
+    CreateComment.create!(user_id: author.id, comment_thread_id: another_thread.id, content: "其他主题的新回复")
+
+    reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "本次主题快照内的回复")
+    snapshot = topic.reload
+
+    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后新增的回复")
+    TopicReading.first_unread_reply_id(user_id: reader.id, topic: snapshot).should eq(reply.id)
+    DeleteComment.delete!(reply)
+    TopicReading.first_unread_reply_id(user_id: reader.id, topic: snapshot).should be_nil
+  end
+
+  it "does not resume unread replies after saving topic edits" do
+    author = UserFactory.create
+    reader = UserFactory.create
+    topic = topic_read_topic(author, topic_read_node)
+    thread = CommentThreadQuery.new.topic_id(topic.id).first
+
+    CreateComment.create!(user_id: reader.id, comment_thread_id: thread.id, content: "作者尚未读过的回复")
+
+    Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
+      response = ApiClient.new.put(
+        "/forum/#{topic.id}?backdoor_user_id=#{author.id}",
+        topic: {title: "编辑后的标题"},
+        content: "编辑后的正文"
+      )
+      comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
+
+      response.status_code.should eq(200)
+      URI.parse(comments_path).query_params["comment_id"]?.should be_nil
+      TopicQuery.new.unread_by(author.id).id(topic.id).any?.should be_false
+    end
+  end
+
   it "marks related notifications read on a topic visit and renders the updated bell without affecting other targets or users" do
     author = UserFactory.create
     reader = UserFactory.create

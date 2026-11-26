@@ -18,10 +18,20 @@ class Forum::Show < ForumAction
     end
 
     view_count = record_view(topic)
+    focused_comment_id : Int64? = nil
+
+    # 普通打开已读过的主题时，从第一条未读回复继续；评论链接使用它明确指定的位置。
+    if (me = current_user) && params.get?(:comment_id).nil?
+      focused_comment_id = TopicReading.first_unread_reply_id(
+        user_id: me.id,
+        topic: topic
+      )
+    end
 
     render_topic(
       topic,
       view_count: view_count,
+      focused_comment_id: focused_comment_id,
       selected_node_slug: node,
       followed_topics: following,
       only_show_unread: only_show_unread

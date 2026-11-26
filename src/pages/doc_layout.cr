@@ -22,7 +22,7 @@ abstract class DocLayout < MainLayout
         )
       )
 
-      render_document_content
+      render_document_layout
     else
       super
     end
@@ -47,7 +47,7 @@ abstract class DocLayout < MainLayout
   private def render_body : Nil
     render_navbar_and_flash if paginated_doc?
 
-    render_document_content
+    render_document_layout
 
     if current_user && paginated_doc?
       mount(
@@ -60,7 +60,7 @@ abstract class DocLayout < MainLayout
   end
 
   # 侧栏、正文、上下篇导航和评论一起替换，避免保留上一份文档的内容。
-  private def render_document_content : Nil
+  private def render_document_layout : Nil
     div id: "doc-content" do
       if paginated_doc?
         render_paginated_doc
@@ -84,7 +84,7 @@ abstract class DocLayout < MainLayout
         end
       end
 
-      render_content_column(
+      render_article_and_comments(
         section_class: "min-w-0 w-full flex-1 pt-6 #{page_gutter_classes} lg:pt-0 lg:pl-20",
         article_class: "w-full max-w-[90ch]",
         show_pager: true
@@ -94,7 +94,7 @@ abstract class DocLayout < MainLayout
 
   private def render_standalone_doc : Nil
     main class: page_container_classes do
-      render_content_column(
+      render_article_and_comments(
         section_class: "w-full",
         article_class: "mx-auto w-full max-w-[90ch]",
         show_pager: false
@@ -102,7 +102,7 @@ abstract class DocLayout < MainLayout
     end
   end
 
-  private def render_content_column(*, section_class : String, article_class : String, show_pager : Bool) : Nil
+  private def render_article_and_comments(*, section_class : String, article_class : String, show_pager : Bool) : Nil
     section class: section_class do
       article class: article_class do
         render_page_header
@@ -136,7 +136,7 @@ abstract class DocLayout < MainLayout
             comment_thread_id: comment_thread.id
           )
 
-          show_comments_when_revealed(comment_thread.id)
+          render_comments_placeholder(comment_thread_id: comment_thread.id)
         end
       end
 

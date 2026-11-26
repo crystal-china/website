@@ -20,6 +20,25 @@ module TopicReading
     ).to_set
   end
 
+  # 找出已读过的主题中，第一条尚未读过的可见回复，供再次打开主题时定位。
+  def self.first_unread_reply_id(*, user_id : Int64, topic : Topic) : Int64?
+    last_reply_id = topic.last_reply_id
+
+    return unless last_reply_id
+
+    reading = TopicReadQuery.new.topic_id(topic.id).user_id(user_id).first?
+
+    return unless reading && reading.last_read_reply_id < last_reply_id
+
+    CommentQuery.new
+      .join_comment_thread(CommentThreadQuery.new.topic_id(topic.id))
+      .id.gt(reading.last_read_reply_id)
+      .id.lte(last_reply_id)
+      .id.asc_order
+      .first?
+      .try(&.id)
+  end
+
   # 记录“某个用户，在某个主题里，已经读到了哪个回复 ID”。
   def self.mark_as_read(
     *,
