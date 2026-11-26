@@ -89,7 +89,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       {"help", "HTMX 局部请求失败时怎样给出友好反馈？", "局部刷新接口偶尔会超时，用户只看到按钮没有变化。直接把错误页替换进卡片里，又会破坏整页布局。", "对于网络失败、权限不足和服务端错误，提示应该分别处理到什么程度？"},
       {"projects", "做一个文档导航 YAML 的一致性检查任务", "导航配置里的路径可能指向已经删除的 Markdown，反过来也可能有文档没有被放进侧边栏。", "任务应该强制所有文件都有导航入口，还是允许隐藏页面并只报告真正不存在的文件？"},
       {"learning", "用小型 Web 应用练习 Avram 关联查询", "我想用主题、作者和评论三张表练习 preload 与分页，观察 N+1 查询在日志中的表现。", "除了比较 SQL 次数，还有哪些指标能判断预加载是否值得？"},
-      {"general", "在树莓派上使用 Crystal、Lucky、PostgreSQL 和 Podman 部署中文社区的实践记录：从依赖安装、静态编译和数据库迁移，到文档搜索、评论通知、备份恢复与日常维护，讨论单人开发时如何保持代码简单、界面清晰和部署流程可靠", "开发环境已经验证迁移能跑，但线上有真实数据，升级扩展和 PostgreSQL 版本时更需要可恢复的步骤。", "演练时应先验证备份恢复、迁移耗时，还是应用在旧新结构之间的兼容窗口？"},
+      {"general", "在树莓派上使用 Crystal、Lucky、PostgreSQL 和 Podman 部署中文社区：从依赖安装、静态编译和数据库迁移，到文档搜索、评论通知、备份恢复与维护，讨论如何保持代码简单、界面清晰和部署流程可靠", "开发环境已经验证迁移能跑，但线上有真实数据，升级扩展和 PostgreSQL 版本时更需要可恢复的步骤。", "演练时应先验证备份恢复、迁移耗时，还是应用在旧新结构之间的兼容窗口？"},
     ]
 
     now = Time.utc
@@ -185,7 +185,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     UpdateDocVoteCounts.update!(doc, vote_counts: doc_vote_counts)
 
     # 准备关注列表、关注者列表和互相关注的对照数据。
-    # 在内容和通知样本生成后添加，保留小明原有的 33 条通知。
+    # 在内容和通知样本生成后添加，保留小明的 36 条通知样本。
     [
       {users[4], users[1]},
       {users[1], users[4]},
@@ -198,7 +198,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     end
 
     puts "示例数据已重建，所有账号密码：temp1234。"
-    puts "文档：/docs/index；主题：/forum/#{topics.first.id}；119 字符长标题：/forum/#{topics.last.id}。"
+    puts "文档：/docs/index；主题：/forum/#{topics.first.id}；#{topics.last.title.size} 字符长标题：/forum/#{topics.last.id}。"
     puts "场景说明：docs/sample_data.md"
   end
 
@@ -359,7 +359,7 @@ class Db::Seed::SampleData < LuckyTask::Task
         user_id: replier.id,
         content: "我在练习「#{title}」时，也遇到了 Channel 消费者退出后的收尾问题。小明关注了这个主题，但不是作者，也没有被直接回复或提及，因此应收到关注主题的新回复通知。"
       )
-      CreateTopic.create!(
+      practice_topic = CreateTopic.create!(
         user_id: replier.id,
         node_id: nodes["projects"].id,
         title: "实践记录：#{title}",
@@ -370,13 +370,35 @@ class Db::Seed::SampleData < LuckyTask::Task
         user_id: replier.id,
         content: "我把「#{title}」的实践经验补充到了文档讨论中。这不是直接回复或提及，关注我的用户仍能收到这条动态通知。"
       )
+
+      # 三种来源都引用第一篇主题，小明可查看反向引用并从通知跳到来源。
+      case index
+      when 0
+        UpdateTopic.update!(
+          practice_topic,
+          content: "#{practice_topic.content}\n\n【主题正文引用】这个练习延续了 ##{topic.id} 的讨论。实现步骤可以对照 ##{topic.id} 检查；同一篇正文引用两次，只应显示一条反向引用。",
+          actor_id: replier.id
+        )
+      when 1
+        CreateComment.create!(
+          comment_thread_id: followed_thread_id,
+          user_id: replier.id,
+          content: "【主题评论引用】关于消费者退出后的收尾，我参考了 ##{topic.id} 的配置练习。第一篇主题应显示来自本条评论的引用；小明同时关注本主题和我的账号，但本次只收到优先级更高的引用通知。"
+        )
+      else
+        CreateComment.create!(
+          comment_thread_id: doc_root.comment_thread_id,
+          user_id: replier.id,
+          content: "【文档评论引用】前言里的练习可以结合 ##{topic.id} 一起阅读。第一篇主题应显示来自本条评论的引用；点击引用记录或通知，都应回到前言的这条评论。"
+        )
+      end
     end
 
     now = Time.local
     users.each do |recipient|
       notifications = NotificationQuery.new.user_id(recipient.id).id.asc_order.results
 
-      # 每轮生成十一种通知，三轮共两页，每页都有全部类型；日期和已读状态只用于演示。
+      # 每轮生成十二种通知，三轮共两页，每页都有全部类型；日期和已读状态只用于演示。
       notifications.each_with_index do |notification, index|
         at = now - (2 - index * 3 // notifications.size).days
 
