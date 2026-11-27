@@ -1,6 +1,8 @@
 class Admin::Trash::RestoreComment < AdminAction
   post "/admin/trash/comments/:id/restore" do
-    deleted_comment = CommentQuery.new.only_soft_deleted.id(id).first
+    deleted_comment = CommentQuery.new.only_soft_deleted.id(id).first?
+
+    return head 404 if deleted_comment.nil?
 
     ::RestoreComment.run(deleted_comment: deleted_comment) do |operation, result|
       if result.nil?

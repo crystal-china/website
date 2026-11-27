@@ -6,8 +6,9 @@ class Htmx::Comments::New < CommentAction
     me = current_user
     return head 401 if me.nil?
 
-    comment = CommentQuery.find(id)
+    comment = CommentQuery.new.id(id).first?
 
+    return head 404 if comment.nil?
     return head 404 unless comment_available?(comment)
     return topic_closed_response if CommentThreadQuery.new.id(comment.comment_thread_id).belongs_to_closed_topic?
 

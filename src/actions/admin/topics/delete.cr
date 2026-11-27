@@ -5,7 +5,9 @@ class Admin::Topics::Delete < AdminAction
   param node_id : Int64?
 
   delete "/admin/topics/:id" do
-    topic = TopicQuery.find(id)
+    topic = TopicQuery.new.id(id).first?
+
+    return head 404 if topic.nil?
 
     DeleteTopic.delete!(topic, actor_id: current_user.id)
     flash.success = r("forum.delete.topic_deleted").t

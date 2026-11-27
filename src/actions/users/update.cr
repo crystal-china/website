@@ -1,8 +1,9 @@
 class Users::Update < BrowserAction
   put "/users/:id" do
-    user = UserQuery.find(id)
+    user = UserQuery.new.id(id).first?
     me = current_user
 
+    return head 404 if user.nil?
     return head 404 unless UserPolicy.new(me, user).update?
 
     context.response.headers["HX-Push-Url"] = "false"

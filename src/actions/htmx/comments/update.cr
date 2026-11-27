@@ -11,7 +11,9 @@ class Htmx::Comments::Update < CommentAction
     return head 401 if me.nil?
     return head 400 if content.blank?
 
-    comment = CommentQuery.find(id)
+    comment = CommentQuery.new.id(id).first?
+
+    return head 404 if comment.nil?
 
     EditComment.run(
       comment: comment,

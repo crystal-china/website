@@ -12,18 +12,23 @@ class Htmx::Comments::Index < CommentAction
     return head 400 if comment_thread_id.nil? == root_id.nil?
 
     if (thread_id = comment_thread_id)
-      return head 404 unless CommentThreadQuery.find(thread_id).target_visible?
-    elsif (root_comment_id = root_id)
-      root_comment = CommentQuery.find(root_comment_id)
+      thread = CommentThreadQuery.new.id(thread_id).first?
 
+      return head 404 if thread.nil?
+      return head 404 unless thread.target_visible?
+    elsif (root_comment_id = root_id)
+      root_comment = CommentQuery.new.id(root_comment_id).first?
+
+      return head 404 if root_comment.nil?
       return head 404 unless comment_available?(root_comment)
     end
 
     focused_comment : Comment? = nil
 
     if (focus_id = comment_id)
-      focused_comment = CommentQuery.find(focus_id)
+      focused_comment = CommentQuery.new.id(focus_id).first?
 
+      return head 404 if focused_comment.nil?
       return head 404 unless comment_available?(focused_comment)
       return head 404 if comment_thread_id && focused_comment.comment_thread_id != comment_thread_id
       return head 404 if root_id && focused_comment.root_id != root_id

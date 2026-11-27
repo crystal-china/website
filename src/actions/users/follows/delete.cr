@@ -4,7 +4,9 @@ class Users::Follows::Delete < BrowserAction
 
     return head 403 if user_id.to_i64? == me.id
 
-    user = UserQuery.find(user_id)
+    user = UserQuery.new.id(user_id).first?
+
+    return head 404 if user.nil?
 
     my_followed_user_query(user.id).delete
 
