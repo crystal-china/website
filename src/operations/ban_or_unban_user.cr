@@ -4,7 +4,6 @@ class BanOrUnbanUser < Avram::Operation
   needs banned : Bool
 
   enum RejectionReason
-    TargetUnavailable
     ActorForbidden
   end
 
@@ -12,17 +11,9 @@ class BanOrUnbanUser < Avram::Operation
 
   # 封禁或解封账号，保留其角色和内容；状态变化时轮换会话版本并记录操作者。
   def run : User?
-    target = UserQuery.new.id(user_id).only_kept.first?
-
-    if target.nil?
-      @rejection_reason = :target_unavailable
-
-      return nil
-    end
-
     updated_user : User? = nil
     transaction_committed = AppDatabase.transaction do
-      target = UserQuery.new.id(user_id).for_update.first
+      target = UserQuery.new.id(user_id).only_kept.for_update.first
       current_actor = UserQuery.find(actor.id)
 
       unless UserPolicy.new(current_actor, target).ban?

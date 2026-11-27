@@ -3,7 +3,6 @@ class DeleteUser < Avram::Operation
   needs actor : User
 
   enum RejectionReason
-    TargetUnavailable
     ActorForbidden
   end
 
@@ -11,17 +10,9 @@ class DeleteUser < Avram::Operation
 
   # 软删除账号并撤销旧登录凭据，保留主题、评论及其作者关联，不物理删除 User。
   def run : User?
-    target = UserQuery.new.id(user_id).only_kept.first?
-
-    if target.nil?
-      @rejection_reason = :target_unavailable
-
-      return nil
-    end
-
     deleted_user : User? = nil
     transaction_committed = AppDatabase.transaction do
-      target = UserQuery.new.id(user_id).for_update.first
+      target = UserQuery.new.id(user_id).only_kept.for_update.first
       current_actor = UserQuery.find(actor.id)
 
       unless UserPolicy.new(current_actor, target).delete?

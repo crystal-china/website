@@ -19,7 +19,6 @@ class Forum::UpdateStatus < ForumAction
     ) do |operation, updated_topic|
       if (reason = operation.rejection_reason)
         return head 403 if reason.forbidden?
-        return head 404 if reason.target_unavailable?
         return head 400 if reason.invalid_status?
       end
 

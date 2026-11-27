@@ -4,7 +4,6 @@ class SetUserRole < Avram::Operation
   needs role : User::Role
 
   enum RejectionReason
-    TargetUnavailable
     ActorForbidden
   end
 
@@ -12,17 +11,9 @@ class SetUserRole < Avram::Operation
 
   # 超级管理员授予或撤销数据库管理员身份，并使目标账号的旧登录凭据失效。
   def run : User?
-    target = UserQuery.new.id(user_id).only_kept.first?
-
-    if target.nil?
-      @rejection_reason = :target_unavailable
-
-      return nil
-    end
-
     updated_user : User? = nil
     transaction_committed = AppDatabase.transaction do
-      target = UserQuery.new.id(user_id).for_update.first
+      target = UserQuery.new.id(user_id).only_kept.for_update.first
       current_actor = UserQuery.find(actor.id)
 
       unless UserPolicy.new(current_actor, target).change_role?
