@@ -2,13 +2,23 @@ require "../spec_helper"
 require "../../tasks/db/fix/topic_counts"
 
 private def counter_topic(user : User, node : Node, *, soft_deleted_at : Time? = nil) : Topic
-  CreateTopic.create!(
-    user_id: user.id,
-    node_id: node.id,
-    title: "主题计数测试",
-    content: "正文",
-    soft_deleted_at: soft_deleted_at
-  )
+  if soft_deleted_at
+    Topic::SaveOperation.create!(
+      space_id: Space::DEFAULT_ID,
+      user_id: user.id,
+      node_id: node.id,
+      title: "主题计数测试",
+      content: "正文",
+      soft_deleted_at: soft_deleted_at
+    )
+  else
+    CreateTopic.create!(
+      user_id: user.id,
+      node_id: node.id,
+      title: "主题计数测试",
+      content: "正文"
+    )
+  end
 end
 
 private def topic_counter_values(user : User, node : Node) : Tuple(Int32, Int32, Int32)

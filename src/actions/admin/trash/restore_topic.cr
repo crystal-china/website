@@ -1,7 +1,11 @@
 class Admin::Trash::RestoreTopic < AdminAction
   post "/admin/trash/topics/:id/restore" do
     AppDatabase.transaction do
+      # 与删除主题、评论计数更新保持一致：先锁评论区，再锁主题。
+      CommentThreadQuery.new.topic_id(id).for_update.first?
+
       topic = TopicQuery.new.only_soft_deleted.id(id).for_update.first
+
       topic.restore
     end
 

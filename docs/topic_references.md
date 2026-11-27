@@ -29,7 +29,7 @@
 目标、来源外键各有索引；两个唯一索引分别约束主题正文和评论的重复引用。
 保存正文的同一个事务维护 HTML、引用关系及通知；读取时使用来源可见性过滤，并按每页 20 条分页和批量预加载作者。
 
-来源查询使用两个 LEFT JOIN 匹配有效主题或评论，最后要求至少匹配到一个来源。评论通过相关 EXISTS 复用 `CommentQuery.publicly_visible_comments`，并排除撤回状态；在分页前完成过滤，不对每条列表记录单独调用可见性判断。
+来源查询使用两个 LEFT JOIN 匹配有效主题或评论，最后要求至少匹配到一个来源。主题正文来源仍检查 Topic；评论通过相关 EXISTS 复用 `CommentQuery.publicly_visible_comments`，只 JOIN 缓存了 `target_available = true` 的评论区，并排除撤回状态，不再为评论继续 JOIN 所属 Topic 或 Doc。在分页前完成过滤，不对每条列表记录单独调用可见性判断。
 
 `@用户名` 和 `#主题ID` 在 `UserMarkdownParser.parse` 中共用一次 Markdown 解析和节点遍历。`UserMarkdown.render` 在安全清理后替换占位符，返回 HTML、提及名单和引用主题 ID；保存及重建任务直接使用这些 ID，不再额外解析 HTML 查找链接。
 

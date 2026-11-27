@@ -41,13 +41,14 @@ describe "Administrator comment deletion" do
     NotificationQuery.new.select_count.should eq(notifications_count)
   end
 
-  it "filters public comments without joining their root comments" do
+  it "filters public comments using only their own deletion state and comment thread availability" do
     sql = CommentQuery.new.publicly_visible_comments.to_sql.first.as(String)
 
     sql.should_not match(/JOIN\s+"?comments"?\b/i)
     sql.should contain("comment_threads")
-    sql.should contain("topics")
-    sql.should contain("docs")
+    sql.should_not match(/JOIN\s+"?topics"?\b/i)
+    sql.should_not match(/JOIN\s+"?docs"?\b/i)
+    sql.should contain("target_available")
     sql.should contain("soft_deleted_at")
   end
 

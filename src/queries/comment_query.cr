@@ -11,8 +11,8 @@ class CommentQuery < Comment::BaseQuery
 
   def publicly_visible_comments : self
     # 删除时不留下未删除的后代，恢复时要求父评论存在；无需再 JOIN 根评论。
-    # 当前评论由默认的 only_kept 过滤，所属主题／文档仍需单独检查。
-    join_comment_thread(CommentThreadQuery.new.publicly_visible)
+    # 当前评论由默认的 only_kept 过滤，所属内容是否可访问由评论区缓存。
+    join_comment_thread(CommentThreadQuery.new.target_available(true))
   end
 
   # 每个删除批次只返回最大 ID 的评论；搜索任意成员，都定位到同一个批次入口。

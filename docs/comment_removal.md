@@ -30,7 +30,7 @@
 
 例如 ID 为 806 → 807 → 808 的链式回复一起删除后，外层入口是 808，展开后依次显示 807、806；应先恢复最下面的 806，再恢复 807，最后恢复入口 808。
 
-公开查询不再 self JOIN 根评论：默认只过滤当前评论的软删除状态，再检查所属主题／文档是否可访问。
+公开查询不再 self JOIN 根评论：默认过滤当前评论的软删除状态，再 JOIN `comment_threads.target_available = true` 的评论区，不继续 JOIN Topic 或 Doc。
 这依赖删除和恢复维持一个约束：已删除的评论下面不能留下未删除的后代。
 `DeleteComment` 在未开启级联删除时，会重新读取计数并拒绝删除仍有回复的评论，避免内部 task 使用旧对象绕过限制。
 管理员级联删除和恢复入口仍沿用根评论优先的加锁顺序。
@@ -41,6 +41,29 @@
 旧数据若存在“父评论已删、后代未删”，必须先修复再采用此查询。移除 self JOIN 本身不需要新增 migration 或索引。
 
 例如 A → B → C → D：D 删除后，C 的直接回复数变为零，可以删除 C；之后 B 也可以删除。根评论 A 必须等到所有未删除后代都消失后才可删除。
+
+## 评论区来源状态
+
+`comment_threads.target_available` 缓存所属内容是否允许公开访问，创建时由应用赋初值，后续来源状态变化由两个数据库 trigger 同步，不接受表单赋值：
+
+| 所属内容 | 状态 |
+| --- | --- |
+| Topic 未软删除 | `true` |
+| Topic 已软删除 | `false` |
+| Doc 的 `content` 非 NULL，包括空字符串 | `true` |
+| Doc 的 `content` 为 NULL | `false` |
+
+`CreateTopic` 和 `SaveDoc` 创建评论区时，直接按已保存记录传入初值，不额外查询来源。Topic 删除／恢复、Doc 正文在 NULL 与非 NULL 之间切换时，trigger 同步对应的一条评论区记录。普通正文编辑、阅读数和计数更新不重新查询来源。不提供更换评论区所属 Topic／Doc 的业务，也不为其他写入路径增加通用初始化机制。
+
+评论自己的删除状态仍由 `comments.soft_deleted_at` 判断。删除、恢复或撤回某条评论不改变整个评论区的来源状态；关闭 Topic 也不会隐藏评论区。例如评论 A 未删除、B 已删除，删除所属 Topic 后两者都不可公开访问；恢复 Topic 后只有 A 重新可见，B 仍然留在回收站。原有根评论数、子评论数和主题回复数的含义不变。
+
+`CommentThreadQuery` 直接使用 `target_available(true)`，没有额外的 `publicly_visible` 包装。`CommentThread#target_visible?` 保留实时单表查询，供回复、恢复等业务入口检查当前状态；已加载对象的 `target_available?` 则是加载时的字段值。
+
+主题删除和后台恢复入口在事务内先锁评论区，再修改 Topic，与现有评论计数更新的“评论区 → Topic”顺序一致。`DeleteTopic` 自己包住完整删除事务，后台恢复复用原有事务；不在高频评论写入上新增加锁 trigger，也不为任意 SQL 写入统一加锁。
+
+迁移 `20261127120000_add_comment_thread_target_availability.cr` 新增字段、trigger 并回填已有评论区；已有环境先执行 `bin/tasks db.migrate`，再启动新版应用。不需要另外回填，也没有新增布尔字段索引。
+
+手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_thread_availability` 重建。task 和 migration 共用 `Db::CommentThreadHelpers.rebuild_comment_thread_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
 
 ## 撤回和恢复
 

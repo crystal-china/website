@@ -22,6 +22,9 @@ class CreateTopic < Topic::SaveOperation
   end
 
   private def create_comment_thread(topic : Topic) : Nil
-    SaveCommentThread.create!(topic_id: topic.id)
+    SaveCommentThread.create!(
+      topic_id: topic.id,
+      target_available: true
+    )
   end
 end
