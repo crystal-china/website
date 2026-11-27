@@ -98,6 +98,18 @@ zh-CN:
         page_title: 预览：%{title}
         reply_to: '回复评论 #%{id}'
     users:
+      controls:
+        ban: 封禁
+        banned: 已封禁
+        confirm_ban: 封禁此账号并使已有登录会话失效？
+        confirm_delete: 删除此账号？主题和评论将保留，暂不提供账号恢复。
+        confirm_role_change: 修改此账号的管理员身份并使已有登录会话失效？
+        confirm_unban: 解封此账号？
+        grant_admin: 设为管理员
+        revoke_admin: 撤销管理员
+        unban: 解封
+      delete:
+        user_deleted: 账号已删除，主题和评论已保留。
       index_page:
         actions: 操作
         keyword: 关键词
@@ -106,6 +118,11 @@ zh-CN:
         registered_at: 注册时间
       remove_password:
         password_removed: 本站密码已移除，旧登录会话已失效。用户可通过第三方登录或重置密码重新登录。
+      update_ban:
+        user_banned: 账号已封禁。
+        user_unbanned: 账号已解封。
+      update_role:
+        role_updated: 管理员身份已更新。
     index_page:
       manage_nodes: 管理节点
       page_title: 后台概览
@@ -178,6 +195,7 @@ zh-CN:
     community: 社区
     dashboard: 概览
     delete: 删除
+    deleted_user: 账号已删除
     discard_changes: "内容尚未保存，确定放弃修改吗？"
     docs: 文档
     edit: 编辑
@@ -234,7 +252,7 @@ zh-CN:
       no_next: 没有下一页了
       no_previous: 没有上一页了
     setup_page:
-      admin_help: 只有管理员可以自动生成文件。请在服务器环境变量 ADMIN_EMAILS 中配置管理员邮箱，并使用该账号登录；你也可以手动创建文件。
+      admin_help: 只有管理员可以自动生成文件，请使用管理员账号登录；你也可以手动创建文件。
       apply_heading: 4. 应用改动
       empty_navigation: 空文件或 [] 也合法：文档仍可访问，但不显示侧栏和上一页、下一页。此时标题可来自 Markdown 的 YAML front matter。
       generate: 生成初始文件
@@ -557,6 +575,8 @@ zh-CN:
     list:
       account: 账户：
       actor: 操作人：
+      banned: 封禁账号
+      deleted: 删除账号
       empty: 暂无账户记录。
       oauth_provider: 通过 %{provider} 登录。
       oauth_signed_in: 第三方登录
@@ -564,8 +584,15 @@ zh-CN:
       password_removed: 移除本站密码
       password_signed_in: 密码登录
       profile_changed: 修改%{field}
+      role_changed: 修改管理员身份
+      unbanned: 解封账号
       unknown_account: 未知或账号已删除
       unknown_account_id: '未知或已删除账户 #%{id}'
+
+  user_roles:
+    admin: 管理员
+    member: 普通用户
+    super_admin: 超级管理员
 
   users:
     follow_button:
