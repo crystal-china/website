@@ -32,6 +32,12 @@ class SignUps::Oauth::Callback < BrowserAction
       )
     end
 
+    unless user.available?
+      flash.failure = r(".account_unavailable").t
+
+      return redirect(to: SignIns::New)
+    end
+
     first_oauth_sign_in = !UserAuditQuery.new.user_id(user.id).kind(UserAudit::Kind::OauthSignedIn).any?
 
     SaveUserAudit.create!(
