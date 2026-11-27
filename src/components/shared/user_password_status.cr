@@ -18,7 +18,7 @@ class Shared::UserPasswordStatus < BaseComponent
         text r(".no_password_record").t
       end
 
-      if current_user.not_nil!.admin? && user.encrypted_password
+      if UserPolicy.new(current_user.not_nil!, user).remove_password? && user.encrypted_password
         button(
           r(".remove_password").t,
           type: "button",
