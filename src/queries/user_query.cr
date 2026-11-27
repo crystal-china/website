@@ -1,6 +1,11 @@
 class UserQuery < User::BaseQuery
   include Avram::SoftDelete::Query
 
+  # 筛选未封禁、未软删除的账号，与 User#available? 对应。
+  def available : self
+    banned_at.is_nil.only_kept
+  end
+
   def with_login_name(value : String) : self
     where("login_name_lower = lower(?)", value)
   end
