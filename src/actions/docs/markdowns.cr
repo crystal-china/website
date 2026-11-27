@@ -5,7 +5,8 @@ class Docs::Markdowns < DocAction
     return redirect(to: Docs::Markdowns.with(requested_path: "index")) if requested_path.nil?
 
     markdown_path = MarkdownFile.resolve(requested_path)
-    raise Lucky::RouteNotFoundError.new(context) unless current_path == "/docs/#{requested_path}"
+
+    return head 404 unless current_path == "/docs/#{requested_path}"
 
     if requested_path == "index"
       missing_files = [] of String
@@ -15,7 +16,7 @@ class Docs::Markdowns < DocAction
       return html Docs::SetupPage, missing_files: missing_files unless missing_files.empty?
     end
 
-    raise Lucky::RouteNotFoundError.new(context) if markdown_path.nil?
+    return head 404 if markdown_path.nil?
 
     DocNavigation.load
 
