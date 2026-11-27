@@ -136,7 +136,7 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    APP_DOMAIN=https://community.example.com
    ASSET_HOST=
    DATABASE_URL=postgres://postgres:CHANGE_ME@127.0.0.1:5432/crystal_china_production
-   ADMIN_EMAILS=admin@example.com
+   SUPER_ADMIN_EMAILS=admin@example.com
    TZ=Asia/Shanghai
    ```
 

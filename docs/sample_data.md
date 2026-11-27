@@ -13,7 +13,7 @@
 
 | 账号 | 用途 |
 | --- | --- |
-| `admin@crystal-china.org` / `admin` | 管理员；启动应用前设置 `ADMIN_EMAILS=admin@crystal-china.org` |
+| `admin@crystal-china.org` / `admin` | 超级管理员；启动应用前设置 `SUPER_ADMIN_EMAILS=admin@crystal-china.org` |
 | `me@163.com` / `xiaoming` | 第一篇主题和大多数场景评论的作者；查看删除、撤回、通知及历史记录 |
 | `user1@163.com` / `ruby_to_crystal` | 普通回复者；注册未满七天，可修改登录用户名 |
 | `user2@163.com` / `concurrency` | 关闭提及通知并隐身，仍可收到直接回复通知 |
