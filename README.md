@@ -144,6 +144,8 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    Replace the example values. The database password must match `POSTGRES_PASSWORD` in `~/.config/containers/systemd/crystal_china_pg.env`.
 
+   On a new deployment, register a password-based account before allowing public access, then add its email address to `SUPER_ADMIN_EMAILS` and restart the application.
+
    Configure SMTP and the sender address in **Admin > Site settings** after deployment.
 
 9. On the Pi, start the pod and initialize the database before allowing public access. PostgreSQL creates `crystal_china_production` automatically from `POSTGRES_DB` on its first start:

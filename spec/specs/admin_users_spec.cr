@@ -72,9 +72,10 @@ describe "Admin users" do
     by_email = UserFactory.create &.email("emailtarget@example.com")
 
     {
-      " findbylogin " => by_login,
-      "搜索昵称"          => by_nickname,
-      "EMAILTARGET"   => by_email,
+      " findbylogin "  => by_login,
+      " @FINDBYLOGIN " => by_login,
+      "搜索昵称"           => by_nickname,
+      "EMAILTARGET"    => by_email,
     }.each do |keyword, user|
       response = ApiClient.new.get("/admin/users?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
       document = XML.parse_html(response.body)
@@ -93,6 +94,30 @@ describe "Admin users" do
     document.xpath_node("//main").not_nil!.content.should contain("No matching users.")
     document.xpath_node("//table").should be_nil
     document.xpath_node("//input[@name='q']").not_nil!["value"].should eq("no-matching-user")
+  end
+
+  it "removes one leading at-sign only for login-name matching" do
+    admin = UserFactory.create &.email("users-admin@example.com")
+    by_login = UserFactory.create &.login_name("HandleTarget")
+    by_nickname = UserFactory.create &.nickname("Contact @HandleTarget")
+    by_email = UserFactory.create &.email("person@handletarget.example")
+
+    UserFactory.create &.nickname("HandleTarget").email("handletarget@example.com")
+
+    {
+      "@HandleTarget"               => [by_login, by_nickname, by_email],
+      "person@handletarget.example" => [by_email],
+      "@@HandleTarget"              => [] of User,
+      "@HandleTarget%"              => [] of User,
+    }.each do |keyword, expected|
+      response = ApiClient.new.get("/admin/users?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
+      document = XML.parse_html(response.body)
+      profile_paths = document.xpath_nodes("//tbody/tr/td[1]/a").map(&.["href"])
+
+      response.status_code.should eq(200)
+      profile_paths.sort.should eq(expected.map { |user| Users::Show.with(login_name: user.login_name).path }.sort)
+      document.xpath_node("//input[@name='q']").not_nil!["value"].should eq(keyword)
+    end
   end
 
   it "treats LIKE wildcard characters and backslashes as literal search text" do
