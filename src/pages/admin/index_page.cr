@@ -47,8 +47,11 @@ class Admin::IndexPage < AdminLayout
                 )
 
                 para class: "mt-1.5 mb-0 flex flex-wrap items-center gap-x-1 text-xs text-gray-500" do
-                  span class: "h-2.5 w-2.5 rounded-full", style: "background-color: #{topic.node.color}"
-                  text topic.node.name
+                  span(
+                    topic.node.name,
+                    class: "inline-flex items-center rounded border-x-2 bg-gray-100 px-2 py-0.5 font-medium text-gray-600",
+                    style: "border-color: #{topic.node.color}"
+                  )
                   span class: "metadata-separator"
                   mount Shared::UserName, user: topic.user
                   span class: "metadata-separator"

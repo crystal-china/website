@@ -10,6 +10,7 @@ class SetUserRole < Avram::Operation
   getter rejection_reason : RejectionReason?
 
   # 超级管理员授予或撤销数据库管理员身份，并使目标账号的旧登录凭据失效。
+  # 备忘 run 的返回值会作为第二个 block 参数(即：user)在实际调用时传入 block.
   def run : User?
     updated_user : User? = nil
     transaction_committed = AppDatabase.transaction do
