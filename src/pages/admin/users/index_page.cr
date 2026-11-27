@@ -57,55 +57,9 @@ class Admin::Users::IndexPage < AdminLayout
 
           tbody class: "divide-y divide-gray-200" do
             users.each do |user|
-              render_user_row(user)
+              mount Admin::Users::Row, user: user
             end
           end
-        end
-      end
-    end
-  end
-
-  private def render_user_row(user : User) : Nil
-    tr class: "hover:bg-gray-50" do
-      td class: "px-5 py-4" do
-        mount Shared::UserName, user: user
-      end
-
-      td user.email, class: "max-w-xs px-5 py-4 break-all text-gray-600"
-
-      td class: "px-5 py-4 whitespace-nowrap text-gray-600" do
-        local_time(
-          user.created_at,
-          time_in_zone(user.created_at).to_s("%Y-%m-%d")
-        )
-      end
-
-      td class: "px-5 py-4 whitespace-nowrap text-gray-600" do
-        if !user.hide_online_status? && (last_active_at = user.last_active_at)
-          local_time(last_active_at, relative_time(last_active_at))
-        else
-          text "-"
-        end
-      end
-
-      td class: "px-5 py-4 text-right" do
-        div class: "flex items-center justify-end gap-1 whitespace-nowrap" do
-          link(
-            to: ::Users::Edit.with(id: user.id),
-            title: r("common.edit").t,
-            class: "icon-action-button"
-          ) do
-            img(
-              src: asset("svgs/notifications/edit.svg"),
-              alt: r("common.edit").t,
-              class: "icon-action-image"
-            )
-          end
-          link(
-            r("common.account_history").t,
-            to: UserAudits::Index.with(user_id: user.id),
-            class: "form-secondary px-3 py-1.5"
-          )
         end
       end
     end
