@@ -32,7 +32,7 @@ class SignInUser < Avram::Operation
   #      login.add_error "is locked out"
   #    end
   private def validate_credentials(user) : Nil
-    if user.nil? || !Authentic.correct_password?(user, password.value.to_s)
+    if user.nil? || !user.available? || !Authentic.correct_password?(user, password.value.to_s)
       login.add_error r("validations.credentials_incorrect").t
     end
   end

@@ -50,7 +50,7 @@ abstract class BrowserAction < Lucky::Action
   private memoize def find_current_user(id : String | User::PrimaryKeyType) : User?
     user = UserQuery.new.id(id).first?
 
-    return user if user && session.get?(:session_version) == user.session_version
+    return user if user && user.available? && session.get?(:session_version) == user.session_version
 
     # CSRF token 已在 before pipe 中生成；失效登录只清理认证信息。
     session.delete(Authentic.settings.sign_in_key)
