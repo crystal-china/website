@@ -1,4 +1,4 @@
-class Admin::Settings::UpdateMail < AdminAction
+class Admin::Settings::UpdateMail < SuperAdminAction
   # 只保存并重绘邮件表单，保留站点信息 Tab 尚未提交的输入。
   put "/admin/settings/mail" do
     space = context.site_space.not_nil!
