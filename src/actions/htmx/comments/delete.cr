@@ -6,9 +6,7 @@ class Htmx::Comments::Delete < CommentAction
 
     return head 401 if me.nil?
 
-    comment = CommentQuery.new.id(id).first?
-
-    return head 404 if comment.nil?
+    comment = CommentQuery.find(id)
 
     comment = RemoveComment.run(
       comment: comment,

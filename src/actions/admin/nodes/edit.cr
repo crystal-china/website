@@ -1,8 +1,6 @@
 class Admin::Nodes::Edit < AdminAction
   get "/admin/nodes/:id/edit" do
-    node = NodeQuery.new.id(id).first?
-
-    return head 404 if node.nil?
+    node = NodeQuery.find(id)
 
     html(
       Admin::Nodes::EditPage,

@@ -8,9 +8,7 @@ class Admin::Trash::PreviewTopic < AdminAction
       .preload_user
       .preload_node
       .preload_comment_thread
-      .first?
-
-    return head 404 if topic.nil?
+      .first
 
     query = CommentQuery.new
       .with_soft_deleted

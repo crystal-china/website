@@ -15,9 +15,7 @@ class UserAudits::Index < BrowserAction
 
     # 传入 user_id 时查看指定账户（包括管理员本人）；管理员不传时查看全站。
     if target_id
-      user = UserQuery.new.id(target_id).first?
-
-      return head 404 if user.nil?
+      user = UserQuery.find(target_id)
     elsif !me.admin?
       # 没传参，普通用户只能查看自己，管理员 user = nil, 显示全站账户记录
       user = me

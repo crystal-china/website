@@ -1,9 +1,8 @@
 # 父评论链接, 主要是寻找 page
 class Admin::Trash::ShowComment < AdminAction
   get "/admin/trash/comments/:id" do
-    comment = CommentQuery.new.with_soft_deleted.id(id).first?
+    comment = CommentQuery.new.with_soft_deleted.id(id).first
 
-    return head 404 if comment.nil?
     return redirect ::Comments::Show.with(id: comment.id) unless comment.soft_deleted?
 
     anchor = CommentQuery.new

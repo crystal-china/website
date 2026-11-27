@@ -11,10 +11,7 @@ class Htmx::Comments::ReplyToComment < CommentAction
     return head 401 if me.nil?
     return head 400 if content.blank?
 
-    comment = CommentQuery.new.id(id).first?
-
-    return head 404 if comment.nil?
-
+    comment = CommentQuery.find(id)
     root_id = comment.root_id || comment.id
     reply = CreateCommentReply.run(
       parent: comment,

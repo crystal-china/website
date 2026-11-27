@@ -14,10 +14,7 @@ class Htmx::Comments::Create < CommentAction
 
     return head 400 if thread_id.nil?
 
-    thread = CommentThreadQuery.new.id(thread_id).first?
-
-    return head 404 if thread.nil?
-
+    thread = CommentThreadQuery.find(thread_id)
     comment = CreateRootComment.run(
       user_id: me.id,
       thread: thread,

@@ -7,10 +7,7 @@ class Admin::Trash::BatchComments < AdminAction
   @focused_page : Int32?
 
   get "/admin/trash/comments/:id/batch" do
-    anchor = CommentQuery.new.with_soft_deleted.id(id).first?
-
-    return head 404 if anchor.nil?
-
+    anchor = CommentQuery.new.with_soft_deleted.id(id).first
     batch_deleted_at = Time.parse_rfc3339(deleted_at)
     query = CommentQuery.new
       .only_soft_deleted
@@ -23,10 +20,7 @@ class Admin::Trash::BatchComments < AdminAction
       .preload_parent
 
     if (focus_id = comment_id) && params.get?(:page).nil?
-      focused_comment = query.id(focus_id).first?
-
-      return head 404 if focused_comment.nil?
-
+      focused_comment = query.id(focus_id).first
       preceding = query.id.gt(focused_comment.id)
       @focused_page = (preceding.select_count // App::DEFAULT_PER_PAGE + 1).to_i
     end

@@ -2,10 +2,8 @@ class Admin::Nodes::Delete < AdminAction
   param destination_node_id : Int64?
 
   delete "/admin/nodes/:id" do
-    node = NodeQuery.new.id(id).first?
+    node = NodeQuery.find(id)
     destination : Node? = nil
-
-    return head 404 if node.nil?
 
     if (destination_id = destination_node_id)
       destination = NodeQuery.new.id(destination_id).first?

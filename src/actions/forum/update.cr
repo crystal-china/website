@@ -2,9 +2,8 @@ class Forum::Update < ForumAction
   param content : String = ""
 
   put "/forum/:id" do
-    topic = TopicQuery.new.id(id).first?
+    topic = TopicQuery.find(id)
 
-    return head 404 if topic.nil?
     return head 403 unless topic.user_id == current_user.id || current_user.admin?
 
     UpdateTopic.update(

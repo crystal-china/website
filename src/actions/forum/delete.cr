@@ -1,9 +1,8 @@
 class Forum::Delete < BrowserAction
   delete "/forum/:id" do
-    topic = TopicQuery.new.id(id).first?
+    topic = TopicQuery.find(id)
     me = current_user
 
-    return head 404 if topic.nil?
     return head 403 unless me.admin? || topic.user_id == me.id
 
     return head 409 unless me.admin? || topic.replies_count.zero?
