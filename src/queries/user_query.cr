@@ -1,4 +1,6 @@
 class UserQuery < User::BaseQuery
+  include Avram::SoftDelete::Query
+
   def with_login_name(value : String) : self
     where("login_name_lower = lower(?)", value)
   end

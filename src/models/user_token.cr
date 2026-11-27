@@ -41,7 +41,7 @@ class UserToken
 
     return unless user_id && version
 
-    UserQuery.new.id(user_id).session_version(version).first?
+    UserQuery.new.id(user_id).session_version(version).banned_at.is_nil.only_kept.first?
   rescue e : JWT::Error
     Lucky::Log.dexter.error { {jwt_decode_error: e.message} }
     nil
