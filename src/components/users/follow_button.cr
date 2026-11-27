@@ -5,7 +5,7 @@ class Users::FollowButton < BaseComponent
   def render : Nil
     me = current_user
 
-    return if me.nil? || me.id == user.id
+    return if me.nil? || me.id == user.id || user.soft_deleted?
 
     options = if followed?
                 {hx_delete: Users::Follows::Delete.with(user_id: user.id).path}

@@ -4,7 +4,9 @@ class Users::Follows::Create < BrowserAction
 
     return head 403 if user_id.to_i64? == me.id
 
-    user = UserQuery.find(user_id)
+    user = UserQuery.new.id(user_id).only_kept.first?
+
+    return head 404 if user.nil?
 
     SaveUserFollow.upsert!(followed_user_id: user.id, follower_id: me.id)
 

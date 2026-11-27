@@ -98,7 +98,7 @@ describe "User follows" do
   end
 
   it "shows persisted follow state on profiles without replacing existing owner and administrator actions" do
-    admin_emails = ENV["ADMIN_EMAILS"]?
+    admin_emails = User::SUPER_ADMIN_EMAILS.dup
     author = UserFactory.create
     reader = UserFactory.create
     admin = UserFactory.create
@@ -140,7 +140,7 @@ describe "User follows" do
     followed_icon.parent.not_nil!["class"].should_not contain("bg-blue-50")
     followed_icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("Following")
 
-    ENV["ADMIN_EMAILS"] = admin.email
+    User::SUPER_ADMIN_EMAILS.replace([admin.email])
     response = client.get("/users/#{author.login_name}/profile?backdoor_user_id=#{admin.id}")
     document = XML.parse_html(response.body)
     document.xpath_node("//button[@hx-post='#{path}']").should_not be_nil
@@ -148,9 +148,7 @@ describe "User follows" do
     document.xpath_node("//a[@href='/user_audits?user_id=#{author.id}']").should_not be_nil
   ensure
     if admin_emails
-      ENV["ADMIN_EMAILS"] = admin_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
     end
   end
 
