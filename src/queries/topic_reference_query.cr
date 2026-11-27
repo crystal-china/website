@@ -5,9 +5,7 @@ class TopicReferenceQuery < TopicReference::BaseQuery
       .publicly_visible_comments
       .withdrawn(false)
       .where("comments.id = topic_references.source_comment_id")
-      .query
 
-    visible_comment_query.select("1")
     source_comments_query = Comment::BaseQuery.new.where(
       "EXISTS (#{visible_comment_query.to_prepared_sql})"
     )
