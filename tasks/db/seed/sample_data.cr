@@ -36,13 +36,10 @@ class Db::Seed::SampleData < LuckyTask::Task
       {"user3@163.com", "小红", "xiaohong"},
       {"user4@163.com", "小李", "xiaoli"},
     ].map do |email, nickname, login_name|
-      SignUpUser.create!(
+      create_sample_user(
         email: email,
         nickname: nickname,
-        login_name: login_name,
-        password: "temp1234",
-        password_confirmation: "temp1234",
-        captcha_code: "sample-data"
+        login_name: login_name
       )
     end
 
@@ -157,6 +154,11 @@ class Db::Seed::SampleData < LuckyTask::Task
     doc_root = seed_comment_examples(users, doc_thread, "前言")
     seed_comment_examples(users, topic_thread, "主题")
     seed_long_comment_examples(topic_thread, users[1])
+    seed_user_management_examples(
+      admin: users.first,
+      thread: topic_thread,
+      node: nodes["general"]
+    )
     seed_topic_read_examples(users, topics)
     seed_notifications(users, nodes, topics.first, topics[1], doc_root)
     CreateComment.create!(
@@ -197,7 +199,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
     end
 
-    puts "示例数据已重建，所有账号密码：temp1234。"
+    puts "示例数据已重建，可登录账号密码：temp1234。"
     puts "文档：/docs/index；主题：/forum/#{topics.first.id}；#{topics.last.title.size} 字符长标题：/forum/#{topics.last.id}。"
     puts "场景说明：docs/sample_data.md"
   end
@@ -410,6 +412,73 @@ class Db::Seed::SampleData < LuckyTask::Task
         )
       end
     end
+  end
+
+  # 创建服务端准备的示例账号，直接保存密码哈希，不经过公开注册的邮箱保留规则。
+  private def create_sample_user(*, email : String, nickname : String, login_name : String) : User
+    User::SaveOperation.create!(
+      email: email,
+      nickname: nickname,
+      login_name: login_name,
+      encrypted_password: Authentic.generate_encrypted_password("temp1234")
+    )
+  end
+
+  # 准备普通管理员、封禁和已删除账号，保留其主题和评论，并展示对应的账户事件。
+  private def seed_user_management_examples(*, admin : User, thread : CommentThread, node : Node) : Nil
+    moderator = create_sample_user(
+      email: "moderator@crystal-china.org",
+      nickname: "小周",
+      login_name: "moderator"
+    )
+    banned_user = create_sample_user(
+      email: "banned@crystal-china.org",
+      nickname: "小陈",
+      login_name: "banned_user"
+    )
+    deleted_user = create_sample_user(
+      email: "deleted@crystal-china.org",
+      nickname: "小吴",
+      login_name: "deleted_user"
+    )
+
+    [
+      {moderator, "【普通管理员】我可以管理普通用户和社区内容，但不能管理另一位管理员或修改站点设置。"},
+      {banned_user, "【账号封禁】这是封禁前发表的评论。封禁后评论仍可阅读，但账号不能登录；管理员可以解封。"},
+      {deleted_user, "【账号软删除】删除账号后这条评论和作者姓名仍保留，姓名旁显示删除标记，不再链接到个人主页。"},
+    ].each do |user, content|
+      CreateComment.create!(
+        comment_thread_id: thread.id,
+        user_id: user.id,
+        content: content
+      )
+    end
+
+    [
+      {banned_user, "【封禁账号的主题】一次并发脚本的排查记录", "这是账号被封禁前发表的主题。封禁后主题和作者信息仍保留，其他用户可以继续阅读和回复；作者本人不能登录，管理员可以解封账号。"},
+      {deleted_user, "【已删除账号的主题】整理 Markdown 工具的使用经验", "这是账号被软删除前发表的主题。删除账号不删除主题及其评论，作者姓名旁应显示删除标记，不再链接到个人主页。"},
+    ].each do |user, title, content|
+      CreateTopic.create!(
+        user_id: user.id,
+        node_id: node.id,
+        title: title,
+        content: content
+      )
+    end
+
+    moderator = User::SaveOperation.update!(moderator, role: :admin)
+
+    SaveUserAudit.create!(
+      user_id: moderator.id,
+      actor_id: admin.id,
+      kind: :role_changed,
+      from: "member",
+      to: "admin"
+    )
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: false)
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
+    DeleteUser.run!(user_id: deleted_user.id, actor: moderator)
   end
 
   private def seed_account_events(users : Array(User)) : Nil
