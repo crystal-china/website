@@ -387,6 +387,26 @@ describe "Account management" do
     UserToken.decode_user_id(token).should be_nil
   end
 
+  it "rejects password resets without an existing account" do
+    users_count = UserQuery.new.select_count
+    events_count = UserAuditQuery.new.select_count
+
+    ResetPassword.create(
+      email: "reset-without-account@example.com",
+      login_name: "ResetWithoutAccount",
+      nickname: "Reset without account",
+      password: "new-password",
+      password_confirmation: "new-password"
+    ) do |operation, user|
+      operation.saved?.should be_false
+      operation.errors[:password].should contain(Rosetta.find("validations.account_unavailable").t)
+      user.should be_nil
+    end
+
+    UserQuery.new.select_count.should eq(users_count)
+    UserAuditQuery.new.select_count.should eq(events_count)
+  end
+
   it "also revokes sessions on password reset and common save operations" do
     user = UserFactory.create
     client = account_sign_in(user)

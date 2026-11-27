@@ -6,6 +6,12 @@ class ResetPassword < User::SaveOperation
   attribute password_confirmation : String
 
   before_save do
+    user = record
+
+    if user.nil? || !user.available?
+      password.add_error r("validations.account_unavailable").t
+    end
+
     Authentic.copy_and_encrypt password, to: encrypted_password if password.valid?
   end
 

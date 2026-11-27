@@ -14,7 +14,8 @@ class RequestPasswordReset < Avram::Operation
 
   def validate(user : User?) : Nil
     validate_required email
-    if user.nil?
+
+    if user.nil? || !user.available?
       email.add_error r("validations.email_not_registered").t
     end
   end

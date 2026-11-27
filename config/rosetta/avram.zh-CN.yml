@@ -103,6 +103,7 @@ zh-CN:
     validate_url_format: 必须是以 %{scheme} 开头的合法网址
 
   validations:
+    account_unavailable: 账号不可用
     admin_required: 需要管理员权限
     avatar_url: 必须是一个合法的 http/https 链接
     cannot_follow_self: 不能关注自己
