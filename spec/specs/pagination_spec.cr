@@ -71,8 +71,8 @@ describe Shared::Pagination do
   end
 
   it "reuses pagination on community and trash pages without losing their filters" do
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "pagination-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["pagination-admin@example.com"])
     admin = UserFactory.create &.email("pagination-admin@example.com")
     node = SaveNode.create!(name: "分页测试", slug: "pagination-test", summary: "分页测试", color: "#16a34a", position: 0)
     client = ApiClient.new
@@ -105,9 +105,7 @@ describe Shared::Pagination do
     client.get(next_path).body.should contain("第 2 / 2 页")
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 end

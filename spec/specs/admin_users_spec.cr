@@ -2,15 +2,13 @@ require "../spec_helper"
 
 describe "Admin users" do
   around_each do |example|
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "users-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["users-admin@example.com"])
 
     example.run
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 
@@ -59,7 +57,11 @@ describe "Admin users" do
       edit.xpath_node("./img").not_nil!["alt"].should eq(labels[6])
       row.xpath_node(".//a[@href='#{UserAudits::Index.with(user_id: user.id).path}']").not_nil!.content.should eq(labels[7])
       row.xpath_nodes("./td[last()]/div/a").size.should eq(2)
-      row.xpath_nodes(".//button | .//form").should be_empty
+      row.xpath_nodes(".//button").size.should eq(3)
+      row.xpath_node(".//button[contains(@hx-post, '/role?role=admin')]").should_not be_nil
+      row.xpath_node(".//button[contains(@hx-post, '/ban?banned=true')]").should_not be_nil
+      row.xpath_node(".//button[@hx-delete='/admin/users/#{user.id}']").should_not be_nil
+      row.xpath_nodes(".//form").should be_empty
     end
   end
 

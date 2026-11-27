@@ -2,17 +2,15 @@ require "../spec_helper"
 
 describe "Admin topics" do
   around_each do |example|
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "topics-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["topics-admin@example.com"])
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
     end
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 

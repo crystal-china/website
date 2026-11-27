@@ -53,8 +53,8 @@ describe SetCommentWithdrawal do
   end
 
   it "allows an administrator to withdraw and restore another user's comment" do
-    admin_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "withdrawal-operation-admin@example.com"
+    admin_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["withdrawal-operation-admin@example.com"])
 
     author = UserFactory.create
     admin = UserFactory.create &.email("withdrawal-operation-admin@example.com")
@@ -72,9 +72,7 @@ describe SetCommentWithdrawal do
     end
   ensure
     if admin_emails
-      ENV["ADMIN_EMAILS"] = admin_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
     end
   end
 
