@@ -73,7 +73,7 @@ class Users::ShowPage < MainLayout
                 followed: followed?
               )
 
-              if me.id == user.id || me.admin?
+              if UserPolicy.new(me, user).update?
                 link(
                   r("common.edit_profile").t,
                   to: Users::Edit.with(id: user.id),
