@@ -10,7 +10,6 @@ class Comments::ListMore < BaseComponent
 
     pagination[:comments].results.each do |comment|
       reply_expanded = false
-      focus_id : Int64? = nil
 
       if focus
         # **当前卡片是不是目标评论所属的根评论？**如果是，就自动展开它，才能找到目标子评论。

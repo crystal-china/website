@@ -7,7 +7,6 @@ class Htmx::Comments::Index < CommentAction
 
   get "/htmx/comments" do
     page_number = params.get?(:page).try &.to_i
-    root_comment : Comment? = nil
 
     return head 400 if comment_section_id.nil? == root_id.nil?
 
@@ -18,8 +17,6 @@ class Htmx::Comments::Index < CommentAction
 
       return head 404 unless comment_available?(root_comment)
     end
-
-    focused_comment : Comment? = nil
 
     if (focus_id = comment_id)
       focused_comment = CommentQuery.find(focus_id)

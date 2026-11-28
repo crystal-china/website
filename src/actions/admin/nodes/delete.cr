@@ -3,7 +3,6 @@ class Admin::Nodes::Delete < AdminAction
 
   delete "/admin/nodes/:id" do
     node = NodeQuery.find(id)
-    destination : Node? = nil
 
     if (destination_id = destination_node_id)
       destination = NodeQuery.new.id(destination_id).first?

@@ -140,7 +140,6 @@ module NotificationDelivery
 
     if record.is_a?(Topic)
       topic_id = record.id
-      comment_id = nil
       # 主题被编辑、移动节点、删除，或者正文里包含 @用户
       source_title = record.title
     else

@@ -31,7 +31,6 @@ class Htmx::Comments::Create < CommentAction
     end
 
     pagination = comments_pagination(comment_section_id: section_id, order_by: order_by)
-    topic : Topic? = nil
 
     if (topic_id = comment_section.topic_id)
       topic = TopicQuery.find(topic_id)

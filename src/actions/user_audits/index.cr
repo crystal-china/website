@@ -8,8 +8,6 @@ class UserAudits::Index < BrowserAction
   get "/user_audits" do
     me = current_user
     target_id = user_id
-    selected_kind = nil
-    user : User? = nil
 
     return head 403 if target_id && target_id != me.id && !me.admin?
 

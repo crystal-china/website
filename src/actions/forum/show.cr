@@ -18,7 +18,6 @@ class Forum::Show < ForumAction
     end
 
     view_count = record_view(topic)
-    focused_comment_id : Int64? = nil
 
     # 普通打开已读过的主题时，从第一条未读回复继续；评论链接使用它明确指定的位置。
     if (me = current_user) && params.get?(:comment_id).nil?
