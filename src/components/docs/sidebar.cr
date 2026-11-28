@@ -41,11 +41,11 @@ class Docs::Sidebar < BaseComponent
         DocNavigation.navigation.each do |page|
           children = page.children
 
-          if children.empty?
-            link_title = page.title
-          else
-            link_title = "#{page.title}         ➤"
-          end
+          link_title = if children.empty?
+                         page.title
+                       else
+                         "#{page.title}         ➤"
+                       end
 
           a_attr = {
             href: page.path,

@@ -34,15 +34,15 @@ class SetTopicStatus < Avram::Operation
       end
 
       # 比较当前状态和请求的目标状态：
-      if topic.closed? == closed
-        updated_topic = topic
-      else
-        updated_topic = Topic::SaveOperation.update!(
-          topic,
-          closed_at: closed ? Time.utc : nil,
-          closed_by_id: closed ? actor.id : nil
-        )
-      end
+      updated_topic = if topic.closed? == closed
+                        topic
+                      else
+                        Topic::SaveOperation.update!(
+                          topic,
+                          closed_at: closed ? Time.utc : nil,
+                          closed_by_id: closed ? actor.id : nil
+                        )
+                      end
     end
 
     return nil unless transaction_committed
