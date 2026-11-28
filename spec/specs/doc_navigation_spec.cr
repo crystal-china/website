@@ -62,7 +62,7 @@ describe "Document partial navigation" do
     content.xpath_node(".//*[@id='sidebar']//a[@class='active']").not_nil!["href"].should eq(next_path)
     document.xpath_nodes("//dialog[@id='comment-dialog']").size.should eq(1)
     content.xpath_node(".//footer").should_not be_nil
-    form["data-draft-key"].should eq("#{user.id}:thread:#{child_thread.id}")
+    form["data-draft-key"].should eq("#{user.id}:comment_section:#{child_thread.id}")
     URI.parse(comments["hx-get"]).query_params["comment_section_id"].should eq(child_thread.id.to_s)
     document.xpath_node("//head").not_nil!["hx-head"].should eq("merge")
     document.xpath_node("//head/title").not_nil!.content.should eq("Crystal China - 第二篇文档")
@@ -86,7 +86,7 @@ describe "Document partial navigation" do
     content.content.should contain("第一篇独有正文")
     content.content.should_not contain("第二篇独有正文")
     content.xpath_node(".//*[@id='sidebar']//a[@class='active']").not_nil!["href"].should eq(previous_path)
-    content.xpath_node(".//section[@id='form_with_comments']/form").not_nil!["data-draft-key"].should eq("#{user.id}:thread:#{first_thread.id}")
+    content.xpath_node(".//section[@id='form_with_comments']/form").not_nil!["data-draft-key"].should eq("#{user.id}:comment_section:#{first_thread.id}")
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}#{previous_path}")
     first_doc.view_count.should eq(1)
     child_doc.view_count.should eq(1)

@@ -10,14 +10,14 @@ class Htmx::Comments::Create < CommentAction
     return head 401 if me.nil?
     return head 400 if content.blank?
 
-    thread_id = comment_section_id
+    section_id = comment_section_id
 
-    return head 400 if thread_id.nil?
+    return head 400 if section_id.nil?
 
-    thread = CommentSectionQuery.find(thread_id)
+    comment_section = CommentSectionQuery.find(section_id)
     comment = CreateRootComment.run(
       user_id: me.id,
-      thread: thread,
+      comment_section: comment_section,
       content: content
     ) do |operation, created_comment|
       if (reason = operation.rejection_reason)
@@ -30,10 +30,10 @@ class Htmx::Comments::Create < CommentAction
       created_comment
     end
 
-    pagination = comments_pagination(comment_section_id: thread_id, order_by: order_by)
+    pagination = comments_pagination(comment_section_id: section_id, order_by: order_by)
     topic : Topic? = nil
 
-    if (topic_id = thread.topic_id)
+    if (topic_id = comment_section.topic_id)
       topic = TopicQuery.find(topic_id)
     end
 

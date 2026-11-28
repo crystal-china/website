@@ -143,15 +143,15 @@ class Admin::Comments::IndexPage < AdminLayout
     content.size > PREVIEW_LENGTH ? "#{content[0, PREVIEW_LENGTH]}..." : content
   end
 
-  private def render_source(thread : CommentSection) : Nil
-    if (topic = thread.topic)
+  private def render_source(comment_section : CommentSection) : Nil
+    if (topic = comment_section.topic)
       span r("common.topic").t, class: "mb-1 block text-xs text-gray-500"
       link(
         topic.title,
         to: Forum::Show.with(id: topic.id),
         class: "line-clamp-2 break-words text-[#145591] no-underline hover:underline"
       )
-    elsif (doc = thread.doc)
+    elsif (doc = comment_section.doc)
       title = DocNavigation.pages_by_path[doc.path_index]?.try(&.title) || doc.path_index
 
       span r("common.docs").t, class: "mb-1 block text-xs text-gray-500"

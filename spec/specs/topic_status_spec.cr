@@ -26,7 +26,7 @@ describe "Topic status" do
     topic = create_topic_for_status_changes(author)
     thread = topic.comment_section.not_nil!
 
-    CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing reply")
+    CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing reply")
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
 
     original = topic.reload
@@ -178,7 +178,7 @@ describe "Topic status" do
     author = UserFactory.create
     topic = create_topic_for_status_changes(author)
     thread = topic.comment_section.not_nil!
-    root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Keep this root comment")
+    root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Keep this root comment")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Keep this expanded reply")
     client = ApiClient.new.headers("HX-Request-Type": "partial")
     view_count = topic.reload.view_count
@@ -220,7 +220,7 @@ describe "Topic status" do
         reply_form.xpath_node(".//form | .//textarea").should be_nil
       else
         reply_form.xpath_node(".//*[@data-topic-closed]").should be_nil
-        reply_form.xpath_node(".//form").not_nil!["data-draft-key"].should eq("#{author.id}:thread:#{thread.id}")
+        reply_form.xpath_node(".//form").not_nil!["data-draft-key"].should eq("#{author.id}:comment_section:#{thread.id}")
         reply_form.xpath_node(".//textarea").should_not be_nil
       end
     end
@@ -292,7 +292,7 @@ describe "Topic status" do
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
     thread = topic.comment_section.not_nil!
-    root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Root")
+    root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Root")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Child")
     client = ApiClient.new
 
@@ -329,7 +329,7 @@ describe "Topic status" do
       response.headers["X-Error-Code"].should eq("topic_closed")
     end
 
-    CreateRootComment.run(thread: thread, user_id: author.id, content: "Root") do |operation, result|
+    CreateRootComment.run(comment_section: thread, user_id: author.id, content: "Root") do |operation, result|
       result.should be_nil
       operation.rejection_reason.should eq(CreateRootComment::RejectionReason::TopicClosed)
     end
@@ -358,7 +358,7 @@ describe "Topic status" do
     reader = UserFactory.create
     topic = create_topic_for_status_changes(author)
     thread = topic.comment_section.not_nil!
-    root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing root")
+    root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing root")
     close_path = Forum::UpdateStatus.with(id: topic.id, status: "closed").path
     reopen_path = Forum::UpdateStatus.with(id: topic.id, status: "open").path
     response = ApiClient.new.get("/forum/#{topic.id}?backdoor_user_id=#{author.id}")
@@ -437,7 +437,7 @@ describe "Topic status" do
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
     thread = topic.comment_section.not_nil!
-    comment = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing comment")
+    comment = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing comment")
 
     SetTopicStatus.run!(topic_id: topic.id, actor: admin, status: :closed)
 
@@ -467,7 +467,7 @@ describe "Topic status" do
 
     SetTopicStatus.run!(topic_id: topic.id, actor: author, status: :closed)
 
-    root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Document root")
+    root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Document root")
     reply = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Document reply")
     client = ApiClient.new
 

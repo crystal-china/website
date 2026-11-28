@@ -26,7 +26,7 @@ describe "Local editor drafts" do
     {
       "/forum/new"                          => "#{user.id}:topic:new",
       "/forum/#{topic.id}/edit"             => "#{user.id}:topic:#{topic.id}:edit",
-      "/forum/#{topic.id}"                  => "#{user.id}:thread:#{thread.id}",
+      "/forum/#{topic.id}"                  => "#{user.id}:comment_section:#{thread.id}",
       "/htmx/comments/new?id=#{comment.id}" => "#{user.id}:reply:#{comment.id}",
       "/htmx/comments/edit/#{comment.id}"   => "#{user.id}:comment:#{comment.id}:edit",
     }.each do |path, key|

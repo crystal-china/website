@@ -32,9 +32,9 @@ class Htmx::Comments::Delete < CommentAction
       root_comment = CommentQuery.find(root_id)
     else
       pagination = comments_pagination(comment_section_id: comment.comment_section_id, order_by: order_by)
-      thread = CommentSectionQuery.find(comment.comment_section_id)
+      comment_section = CommentSectionQuery.find(comment.comment_section_id)
 
-      if (topic_id = thread.topic_id)
+      if (topic_id = comment_section.topic_id)
         topic = TopicQuery.find(topic_id)
       end
     end

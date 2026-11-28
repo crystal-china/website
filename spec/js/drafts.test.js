@@ -62,7 +62,7 @@ test("restores title, node and content after repeated reloads without consuming 
 });
 
 test("isolates users, new topics, edits, top-level comments and different reply targets", () => {
-    const keys = ["1:topic:new", "2:topic:new", "1:topic:5:edit", "1:thread:5", "1:reply:5", "1:reply:6", "1:comment:5:edit"];
+    const keys = ["1:topic:new", "2:topic:new", "1:topic:5:edit", "1:comment_section:5", "1:reply:5", "1:reply:6", "1:comment:5:edit"];
     for (const key of keys) {
         const draft = editor(key);
         draft.fields[0].value = key;
@@ -83,7 +83,7 @@ test("remembers deliberately emptied fields and select changes", () => {
 });
 
 test("does not clear drafts for previews, validation failures, expired sessions or failed requests", () => {
-    const draft = editor("1:thread:5");
+    const draft = editor("1:comment_section:5");
     draft.fields[0].value = "Keep this";
     draft.input();
     for (const result of [{}, { ok: false }, { ok: false, saved: "true" }]) {

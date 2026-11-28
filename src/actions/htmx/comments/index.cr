@@ -11,8 +11,8 @@ class Htmx::Comments::Index < CommentAction
 
     return head 400 if comment_section_id.nil? == root_id.nil?
 
-    if (thread_id = comment_section_id)
-      return head 404 unless CommentSectionQuery.find(thread_id).target_visible?
+    if (section_id = comment_section_id)
+      return head 404 unless CommentSectionQuery.find(section_id).target_visible?
     elsif (root_comment_id = root_id)
       root_comment = CommentQuery.find(root_comment_id)
 

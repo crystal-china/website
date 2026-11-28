@@ -175,7 +175,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    comment = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "Original comment").not_nil!
+    comment = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "Original comment").not_nil!
 
     comment = UpdateComment.update!(comment, content: "Added ##{target.id}", actor_id: author.id)
 
@@ -315,7 +315,7 @@ describe "Topic references" do
     TopicReferenceQuery.new.first.topic_id.should eq(own_target.id)
     NotificationQuery.new.any?.should be_false
 
-    comment = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{source.id}").not_nil!
+    comment = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{source.id}").not_nil!
 
     TopicReferenceQuery.new.source_comment_id(comment.id).any?.should be_false
   end
@@ -326,7 +326,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    root = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "##{target.id}").not_nil!
     query = TopicReferenceQuery.new.topic_id(target.id).publicly_visible
     notifications = NotificationQuery.new.user_id(owner.id).kind(Notification::Kind::TopicReferenced).results
@@ -360,7 +360,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node, "##{target.id}")
-    root = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
 
     {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
       response = client.get("/forum/#{target.id}?locale=zh-CN")

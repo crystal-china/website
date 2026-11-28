@@ -115,7 +115,7 @@ describe "Unread node indicators" do
     response.status_code.should eq(200)
     marked_unread_nodes(response.body).should be_empty
 
-    CreateRootComment.run!(thread: first.comment_section.not_nil!, user_id: author.id, content: "New reply")
+    CreateRootComment.run!(comment_section: first.comment_section.not_nil!, user_id: author.id, content: "New reply")
 
     response = client.get("/forum?locale=zh-CN&backdoor_user_id=#{reader.id}")
 

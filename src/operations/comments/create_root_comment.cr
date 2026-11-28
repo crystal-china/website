@@ -1,5 +1,5 @@
 class CreateRootComment < Avram::Operation
-  needs thread : CommentSection
+  needs comment_section : CommentSection
   needs user_id : Int64
   needs content : String
 
@@ -12,13 +12,13 @@ class CreateRootComment < Avram::Operation
 
   # 检查所属主题或文档可访问、主题未关闭后，创建根评论。
   def run : Comment?
-    unless thread.target_visible?
+    unless comment_section.target_visible?
       @rejection_reason = RejectionReason::TargetUnavailable
 
       return nil
     end
 
-    if CommentSectionQuery.new.id(thread.id).belongs_to_closed_topic?
+    if CommentSectionQuery.new.id(comment_section.id).belongs_to_closed_topic?
       @rejection_reason = RejectionReason::TopicClosed
 
       return nil
@@ -26,7 +26,7 @@ class CreateRootComment < Avram::Operation
 
     CreateComment.create!(
       user_id: user_id,
-      comment_section_id: thread.id,
+      comment_section_id: comment_section.id,
       content: content
     )
   end

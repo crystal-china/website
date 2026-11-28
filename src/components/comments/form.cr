@@ -66,9 +66,9 @@ HEREDOC
         end
       else
         # 为 CommentSection 新建顶级评论
-        thread_id = comment_section_id.not_nil!
+        section_id = comment_section_id.not_nil!
         opts = opts.merge(
-          hx_vals: %({"comment_section_id": #{thread_id}}),
+          hx_vals: %({"comment_section_id": #{section_id}}),
         )
       end
     end
@@ -129,8 +129,8 @@ HEREDOC
                # 编辑评论 20：         7:comment:20:edit
                content.blank? ? "reply:#{comment_id}" : "comment:#{comment_id}:edit"
              else
-               # 给评论区 10 发顶级评论：7:thread:10
-               "thread:#{comment_section_id}"
+               # 给评论区 10 发顶级评论：7:comment_section:10
+               "comment_section:#{comment_section_id}"
              end
 
     "#{me.id}:#{target}"

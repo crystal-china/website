@@ -18,7 +18,7 @@ describe "Comment business operations" do
     node = SaveNode.create!(name: "Comments", slug: "comment-business", summary: "Comments", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Comments", content: "Topic")
     thread = topic.comment_section.not_nil!
-    root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "**root**")
+    root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "**root**")
     child = CreateCommentReply.run!(parent: root, user_id: replier.id, content: "child")
     grandchild = CreateCommentReply.run!(parent: child, user_id: replier.id, content: "grandchild")
 
@@ -53,7 +53,7 @@ describe "Comment business operations" do
     Pulsar.test_mode_enabled = true
     Avram::Events::QueryEvent.logged_events.clear
 
-    CreateRootComment.run(thread: thread, user_id: author.id, content: "too late") do |operation, comment|
+    CreateRootComment.run(comment_section: thread, user_id: author.id, content: "too late") do |operation, comment|
       comment.should be_nil
       operation.rejection_reason.should eq(CreateRootComment::RejectionReason::TargetUnavailable)
     end
@@ -96,7 +96,7 @@ describe "Comment business operations" do
 
     DeleteTopic.delete!(topic)
 
-    CreateRootComment.run(thread: thread, user_id: author.id, content: "too late") do |operation, comment|
+    CreateRootComment.run(comment_section: thread, user_id: author.id, content: "too late") do |operation, comment|
       comment.should be_nil
       operation.rejection_reason.should eq(CreateRootComment::RejectionReason::TargetUnavailable)
     end
@@ -168,7 +168,7 @@ describe "Comment business operations" do
     comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "original")
 
     expect_raises(Avram::InvalidOperationError) do
-      CreateRootComment.run!(thread: thread, user_id: author.id, content: " ")
+      CreateRootComment.run!(comment_section: thread, user_id: author.id, content: " ")
     end
 
     expect_raises(Avram::InvalidOperationError) do

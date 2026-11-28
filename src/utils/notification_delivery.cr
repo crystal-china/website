@@ -19,17 +19,17 @@ module NotificationDelivery
   def self.comment_created(comment : Comment, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
     # 接收通知的 user_id => 通知类型
     recipients = user_follow_recipients(comment.user_id, :followed_user_reply)
-    thread = comment.comment_section
+    comment_section = comment.comment_section
 
     # 这里使用哈希合并，为针对同一个人针对同一个 target 的通知去重。
-    if (topic_id = thread.topic_id)
+    if (topic_id = comment_section.topic_id)
       # 关注用户 < 关注主题 < 主题作者 < 直接回复 < 引用 < 明确提及，依次覆盖。
       topic_follower_query(topic_id).each do |follow|
         # （1） 类型为针对主题的关注
         recipients[follow.follower_id] = :followed_topic_reply
       end
       # （2） 主题作者回复覆盖 （1）
-      recipients[thread.topic.not_nil!.user_id] = :topic_reply
+      recipients[comment_section.topic.not_nil!.user_id] = :topic_reply
     end
 
     if (parent_id = comment.parent_id)
@@ -144,16 +144,16 @@ module NotificationDelivery
       # 主题被编辑、移动节点、删除，或者正文里包含 @用户
       source_title = record.title
     else
-      thread = record.comment_section
-      topic_id = thread.topic_id
+      comment_section = record.comment_section
+      topic_id = comment_section.topic_id
       comment_id = record.id
 
       source_title = if topic_id
                        # 回复、编辑、删除主题的评论，也使用主题标题。
-                       thread.topic.not_nil!.title
+                       comment_section.topic.not_nil!.title
                      else
                        # 文档，使用文档的 title 或独立文档的 path
-                       doc = thread.doc.not_nil!
+                       doc = comment_section.doc.not_nil!
                        DocNavigation.pages_by_path[doc.path_index]?.try(&.title) || doc.path_index
                      end
     end

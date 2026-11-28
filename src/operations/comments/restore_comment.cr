@@ -4,11 +4,11 @@ class RestoreComment < Avram::Operation
   # 恢复一条软删除评论，返回恢复后的评论和原删除时间，用于识别删除批次。
   def run : NamedTuple(comment: Comment, deleted_at: Time)?
     deleted_comments_query = CommentQuery.new.only_soft_deleted.id(deleted_comment.id)
-    thread = CommentSectionQuery.find(deleted_comment.comment_section_id)
+    comment_section = CommentSectionQuery.find(deleted_comment.comment_section_id)
     result : NamedTuple(comment: Comment, deleted_at: Time)? = nil
 
     # 已经确定不可恢复时直接返回，不进入加锁流程。
-    return cannot_restore unless thread.target_visible?
+    return cannot_restore unless comment_section.target_visible?
     return cannot_restore if parent_deleted?(deleted_comment)
 
     transaction_committed = AppDatabase.transaction do
@@ -30,7 +30,7 @@ class RestoreComment < Avram::Operation
       locked_deleted_comment = deleted_comments_query.for_update.first
 
       # 等待锁期间，所属内容或父评论可能变得不可访问，恢复前必须重新检查。
-      return cannot_restore unless thread.target_visible?
+      return cannot_restore unless comment_section.target_visible?
       return cannot_restore if parent_deleted?(locked_deleted_comment)
 
       deleted_at = locked_deleted_comment.soft_deleted_at.not_nil!

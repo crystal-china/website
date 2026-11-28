@@ -13,8 +13,8 @@ class ReplyToComment < Comment::SaveOperation
 
       # - 如果父评论没有 root_id, 说明父评论自己就是根评论, 因此使用它的 id
       #   此时父评论就是上面的第二级 root comment
-      thread_root_id = parent_comment.root_id || parent_comment.id
-      root_id.value = thread_root_id
+      root_comment_id = parent_comment.root_id || parent_comment.id
+      root_id.value = root_comment_id
     end
 
     validate_required user_id, content, parent_id, comment_section_id
