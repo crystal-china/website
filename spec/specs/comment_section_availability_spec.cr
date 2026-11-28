@@ -1,5 +1,5 @@
 require "../spec_helper"
-require "../../tasks/db/fix/comment_thread_availability"
+require "../../tasks/db/fix/comment_section_availability"
 
 private def availability_topic(*, author : User) : Topic
   node = SaveNode.create!(name: "评论区状态", slug: "thread-availability", summary: "测试", color: "#16a34a", position: 0)
