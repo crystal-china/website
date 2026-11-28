@@ -32,45 +32,60 @@ class UserAudits::List < BaseComponent
     if audits.empty?
       para r(".empty").t, class: "m-0 px-6 py-10 text-center text-gray-500"
     else
-      ol class: "m-0 list-none divide-y divide-gray-200 p-0" do
-        audits.each do |audit|
-          li class: "flex items-start gap-3 px-5 py-3 text-sm sm:px-6" do
-            if show_account? && (user = audit.user)
-              mount(
-                Shared::Avatar,
-                user: user,
-                classes: "mt-0.5 h-4 w-4 rounded-full text-[10px]"
-              )
-            end
+      render_audit_list
+    end
+  end
 
-            div class: "flex min-w-0 flex-1 items-start justify-between gap-3" do
-              div class: "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1" do
-                if show_account?
-                  render_account(audit.user, audit.user_id)
-                  span class: "metadata-separator"
-                end
+  private def render_audit_list : Nil
+    ol class: "m-0 list-none divide-y divide-gray-200 p-0" do
+      audits.each do |audit|
+        render_audit(audit: audit)
+      end
+    end
+  end
 
-                h2 event_title(audit), class: "m-0 text-sm leading-5 font-medium text-gray-900"
+  private def render_audit(*, audit : UserAudit) : Nil
+    li class: "flex items-start gap-3 px-5 py-3 text-sm sm:px-6" do
+      if show_account? && (user = audit.user)
+        mount(
+          Shared::Avatar,
+          user: user,
+          classes: "mt-0.5 h-4 w-4 rounded-full text-[10px]"
+        )
+      end
 
-                render_event_details(audit)
+      div class: "flex min-w-0 flex-1 items-start justify-between gap-3" do
+        render_event_summary(audit: audit)
 
-                if audit.actor_id.nil? || audit.actor_id != audit.user_id
-                  span class: "text-xs text-gray-500" do
-                    text r(".actor").t
+        local_time(
+          audit.created_at,
+          relative_time(audit.created_at),
+          class: "shrink-0 text-xs leading-5 whitespace-nowrap text-gray-500"
+        )
+      end
+    end
+  end
 
-                    render_account(audit.actor, audit.actor_id)
-                  end
-                end
-              end
+  private def render_event_summary(*, audit : UserAudit) : Nil
+    div class: "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1" do
+      if show_account?
+        render_account(audit.user, audit.user_id)
+        span class: "metadata-separator"
+      end
 
-              local_time(
-                audit.created_at,
-                relative_time(audit.created_at),
-                class: "shrink-0 text-xs leading-5 whitespace-nowrap text-gray-500"
-              )
-            end
-          end
-        end
+      h2 event_title(audit), class: "m-0 text-sm leading-5 font-medium text-gray-900"
+
+      render_event_details(audit)
+      render_actor(audit: audit)
+    end
+  end
+
+  private def render_actor(*, audit : UserAudit) : Nil
+    if audit.actor_id.nil? || audit.actor_id != audit.user_id
+      span class: "text-xs text-gray-500" do
+        text r(".actor").t
+
+        render_account(audit.actor, audit.actor_id)
       end
     end
   end

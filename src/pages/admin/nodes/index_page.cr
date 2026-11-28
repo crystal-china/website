@@ -6,6 +6,11 @@ class Admin::Nodes::IndexPage < AdminLayout
   end
 
   def admin_content : Nil
+    render_new_node_link
+    render_nodes
+  end
+
+  private def render_new_node_link : Nil
     div class: "mb-4 flex justify-end" do
       link(
         r("common.new_node").t,
@@ -13,27 +18,40 @@ class Admin::Nodes::IndexPage < AdminLayout
         class: "form-submit"
       )
     end
+  end
 
+  private def render_nodes : Nil
     div class: "app-panel overflow-hidden" do
       div class: "overflow-x-auto" do
-        table class: "w-full border-collapse text-left text-sm" do
-          thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
-            tr do
-              th r("common.node").t, class: "px-5 py-3"
-              th r("fields.slug").t, class: "px-5 py-3"
-              th r("fields.summary").t, class: "px-5 py-3"
-              th r(".topics_count").t, class: "px-5 py-3 text-right"
-              th r(".order").t, class: "px-5 py-3 text-right"
-              th r(".actions").t, class: "px-5 py-3 text-right"
-            end
-          end
+        render_nodes_table
+      end
+    end
+  end
 
-          tbody class: "divide-y divide-gray-200" do
-            nodes.each do |node|
-              render_node_row(node)
-            end
-          end
-        end
+  private def render_nodes_table : Nil
+    table class: "w-full border-collapse text-left text-sm" do
+      render_nodes_header
+      render_node_rows
+    end
+  end
+
+  private def render_nodes_header : Nil
+    thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
+      tr do
+        th r("common.node").t, class: "px-5 py-3"
+        th r("fields.slug").t, class: "px-5 py-3"
+        th r("fields.summary").t, class: "px-5 py-3"
+        th r(".topics_count").t, class: "px-5 py-3 text-right"
+        th r(".order").t, class: "px-5 py-3 text-right"
+        th r(".actions").t, class: "px-5 py-3 text-right"
+      end
+    end
+  end
+
+  private def render_node_rows : Nil
+    tbody class: "divide-y divide-gray-200" do
+      nodes.each do |node|
+        render_node_row(node)
       end
     end
   end

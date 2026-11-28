@@ -44,23 +44,34 @@ class Admin::Users::IndexPage < AdminLayout
   private def render_users : Nil
     div class: "app-panel overflow-hidden" do
       div class: "overflow-x-auto" do
-        table class: "w-full border-collapse text-left text-sm" do
-          thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
-            tr do
-              th r("common.users").t, class: "px-5 py-3"
-              th r("fields.email").t, class: "px-5 py-3"
-              th r(".registered_at").t, class: "px-5 py-3 whitespace-nowrap"
-              th r("common.last_active").t, class: "px-5 py-3 whitespace-nowrap"
-              th r(".actions").t, class: "px-5 py-3 text-right"
-            end
-          end
+        render_users_table
+      end
+    end
+  end
 
-          tbody class: "divide-y divide-gray-200" do
-            users.each do |user|
-              mount Admin::Users::Row, user: user
-            end
-          end
-        end
+  private def render_users_table : Nil
+    table class: "w-full border-collapse text-left text-sm" do
+      render_users_header
+      render_user_rows
+    end
+  end
+
+  private def render_users_header : Nil
+    thead class: "bg-gray-50 text-xs font-semibold tracking-wide text-gray-600 uppercase" do
+      tr do
+        th r("common.users").t, class: "px-5 py-3"
+        th r("fields.email").t, class: "px-5 py-3"
+        th r(".registered_at").t, class: "px-5 py-3 whitespace-nowrap"
+        th r("common.last_active").t, class: "px-5 py-3 whitespace-nowrap"
+        th r(".actions").t, class: "px-5 py-3 text-right"
+      end
+    end
+  end
+
+  private def render_user_rows : Nil
+    tbody class: "divide-y divide-gray-200" do
+      users.each do |user|
+        mount Admin::Users::Row, user: user
       end
     end
   end
