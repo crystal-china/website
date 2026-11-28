@@ -14,6 +14,9 @@ class CreateUsers::V00000000000001 < Avram::Migrator::Migration::V1
       add profile : JSON::Any, default: JSON.parse("{}")
       add email : String, unique: true, case_sensitive: false
       add encrypted_password : String?
+      add role : Int32, default: User::Role::Member.value
+      add banned_at : Time?
+      add soft_deleted_at : Time?
       # 密码修改或移除时轮换；浏览器会话及 API 令牌必须匹配当前版本。
       add session_version : String, default: "0"
       add last_active_at : Time?, index: true

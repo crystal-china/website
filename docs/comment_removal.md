@@ -61,9 +61,9 @@
 
 主题删除和后台恢复入口在事务内先锁评论区，再修改 Topic，与现有评论计数更新的“评论区 → Topic”顺序一致。`DeleteTopic` 自己包住完整删除事务，后台恢复复用原有事务；不在高频评论写入上新增加锁 trigger，也不为任意 SQL 写入统一加锁。
 
-迁移 `20261127120000_add_comment_thread_target_availability.cr` 新增字段、trigger 并回填已有评论区；已有环境先执行 `bin/tasks db.migrate`，再启动新版应用。不需要另外回填，也没有新增布尔字段索引。
+字段和两个 trigger 已合并进评论区的初始建表 migration，空库无需回填，也没有新增布尔字段索引。已有数据库须先使用压缩前的版本执行 `20261127120000_add_comment_thread_target_availability.cr`，完成字段、trigger 创建及回填，再切换当前版本；已执行的数据库保留现有结构和迁移记录即可。
 
-手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_thread_availability` 重建。task 和 migration 共用 `Db::CommentThreadHelpers.rebuild_comment_thread_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
+手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_thread_availability` 重建。task 使用 `Db::CommentThreadHelpers.rebuild_comment_thread_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
 
 ## 撤回和恢复
 

@@ -32,34 +32,29 @@ private def wait_for_availability_lock(*, query_pattern : String) : Nil
 end
 
 describe "Comment thread availability" do
-  it "backfills existing threads, synchronizes source state and rolls back" do
+  it "creates threads with cached availability, synchronizes source state and rolls back" do
     AppDatabase.transaction do
       AppDatabase.exec "CREATE SCHEMA comment_thread_availability_spec"
       AppDatabase.exec "SET LOCAL search_path TO comment_thread_availability_spec"
       AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, soft_deleted_at timestamptz)"
       AppDatabase.exec "CREATE TABLE docs (id bigint PRIMARY KEY, content text)"
-      AppDatabase.exec <<-SQL
-        CREATE TABLE comment_threads (
-          id bigint PRIMARY KEY,
-          topic_id bigint UNIQUE REFERENCES topics(id),
-          doc_id bigint UNIQUE REFERENCES docs(id),
-          floor_counter integer NOT NULL DEFAULT 0,
-          updated_at timestamptz NOT NULL DEFAULT now(),
-          CHECK ((topic_id IS NULL) <> (doc_id IS NULL))
-        )
-        SQL
       AppDatabase.exec "INSERT INTO topics VALUES (1, NULL), (2, now())"
       AppDatabase.exec "INSERT INTO docs VALUES (3, '正文'), (4, NULL), (5, '')"
-      AppDatabase.exec "INSERT INTO comment_threads (id, topic_id, doc_id) VALUES (1, 1, NULL), (2, 2, NULL), (3, NULL, 3), (4, NULL, 4), (5, NULL, 5)"
-
-      updated_at = AppDatabase.query_all("SELECT updated_at FROM comment_threads ORDER BY id", as: Time)
-      migration = AddCommentThreadTargetAvailability::V20261127120000.new
+      migration = CreateCommentThreads::V20260908095000.new
 
       migration.migrate
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
 
+      AppDatabase.exec <<-SQL
+        INSERT INTO comment_threads (id, topic_id, doc_id, target_available, created_at, updated_at)
+        VALUES (1, 1, NULL, true, now(), now()), (2, 2, NULL, DEFAULT, now(), now()),
+               (3, NULL, 3, true, now(), now()), (4, NULL, 4, DEFAULT, now(), now()),
+               (5, NULL, 5, true, now(), now())
+        SQL
+
+      updated_at = AppDatabase.query_all("SELECT updated_at FROM comment_threads ORDER BY id", as: Time)
+
       AppDatabase.query_all("SELECT target_available FROM comment_threads ORDER BY id", as: Bool).should eq([true, false, true, false, true])
-      AppDatabase.query_all("SELECT updated_at FROM comment_threads ORDER BY id", as: Time).should eq(updated_at)
 
       AppDatabase.exec "UPDATE topics SET soft_deleted_at = now() WHERE id = 1"
       AppDatabase.exec "UPDATE topics SET soft_deleted_at = NULL WHERE id = 2"
@@ -74,9 +69,9 @@ describe "Comment thread availability" do
       migration.rollback
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
 
-      AppDatabase.query_one("SELECT count(*) FROM pg_attribute WHERE attrelid = 'comment_threads'::regclass AND attname = 'target_available' AND NOT attisdropped", as: Int64).should eq(0)
+      AppDatabase.query_one("SELECT to_regclass('comment_thread_availability_spec.comment_threads')::text", as: String?).should be_nil
       AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'comment_thread_availability_spec'::regnamespace", as: Int64).should eq(0)
-      AppDatabase.query_one("SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('topics'::regclass, 'docs'::regclass, 'comment_threads'::regclass) AND NOT tgisinternal", as: Int64).should eq(0)
+      AppDatabase.query_one("SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('topics'::regclass, 'docs'::regclass) AND NOT tgisinternal", as: Int64).should eq(0)
 
       AppDatabase.rollback
     end
