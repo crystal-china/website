@@ -29,7 +29,7 @@ module NotificationDelivery
         recipients[follow.follower_id] = :followed_topic_reply
       end
       # （2） 主题作者回复覆盖 （1）
-      recipients[TopicQuery.find(topic_id).user_id] = :topic_reply
+      recipients[thread.topic.not_nil!.user_id] = :topic_reply
     end
 
     if (parent_id = comment.parent_id)
@@ -150,7 +150,7 @@ module NotificationDelivery
 
       source_title = if topic_id
                        # 回复、编辑、删除主题的评论，也使用主题标题。
-                       TopicQuery.find(topic_id).title
+                       thread.topic.not_nil!.title
                      else
                        # 文档，使用文档的 title 或独立文档的 path
                        doc = thread.doc.not_nil!

@@ -34,7 +34,7 @@ describe "Management notifications" do
     NotificationQuery.find(reply_notification.id).read_at.should_not be_nil
   end
 
-  it "loads the comment section once for new topic comments, their notifications and the sender's read position" do
+  it "loads the comment section and topic once for new topic comments, their notifications and the sender's read position" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
@@ -55,7 +55,10 @@ describe "Management notifications" do
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topics") }.should eq(1)
       queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should be_true
+      comment.comment_section.topic_preloaded?.should be_true
+      comment.comment_section.topic.not_nil!.id.should eq(topic.id)
       notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
 
       notification.kind.should eq(kind == :root ? Notification::Kind::TopicReply : Notification::Kind::CommentReply)
@@ -90,6 +93,7 @@ describe "Management notifications" do
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should eq(1)
+      queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topics") }.should be_true
       comment.comment_section.doc_preloaded?.should be_true
       comment.comment_section.doc.not_nil!.id.should eq(doc.id)
       notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
@@ -161,6 +165,7 @@ describe "Management notifications" do
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should eq(thread.doc_id ? 1 : 0)
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topics") }.should eq(thread.topic_id ? 1 : 0)
       updated.comment_section_preloaded?.should be_true
       notifications = NotificationQuery.new.for_target(updated).id.asc_order.results
 
@@ -240,6 +245,7 @@ describe "Management notifications" do
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
     queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should be_true
+    queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topics") }.should be_true
     NotificationQuery.new.any?.should be_false
     comment.vote_counts.👍.should eq(1)
     comment.withdrawn?.should be_false
