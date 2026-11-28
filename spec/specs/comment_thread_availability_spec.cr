@@ -31,16 +31,16 @@ private def wait_for_availability_lock(*, query_pattern : String) : Nil
   end
 end
 
-describe "Comment thread availability" do
-  it "creates threads with cached availability, synchronizes source state and rolls back" do
+describe "Comment section availability" do
+  it "creates the historical schema with cached availability, synchronizes source state and rolls back" do
     AppDatabase.transaction do
-      AppDatabase.exec "CREATE SCHEMA comment_thread_availability_spec"
-      AppDatabase.exec "SET LOCAL search_path TO comment_thread_availability_spec"
+      AppDatabase.exec "CREATE SCHEMA comment_section_availability_spec"
+      AppDatabase.exec "SET LOCAL search_path TO comment_section_availability_spec"
       AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, soft_deleted_at timestamptz)"
       AppDatabase.exec "CREATE TABLE docs (id bigint PRIMARY KEY, content text)"
       AppDatabase.exec "INSERT INTO topics VALUES (1, NULL), (2, now())"
       AppDatabase.exec "INSERT INTO docs VALUES (3, '正文'), (4, NULL), (5, '')"
-      migration = CreateCommentThreads::V20260908095000.new
+      migration = CreateCommentSections::V20260908095000.new
 
       migration.migrate
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
@@ -69,8 +69,8 @@ describe "Comment thread availability" do
       migration.rollback
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
 
-      AppDatabase.query_one("SELECT to_regclass('comment_thread_availability_spec.comment_threads')::text", as: String?).should be_nil
-      AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'comment_thread_availability_spec'::regnamespace", as: Int64).should eq(0)
+      AppDatabase.query_one("SELECT to_regclass('comment_section_availability_spec.comment_threads')::text", as: String?).should be_nil
+      AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'comment_section_availability_spec'::regnamespace", as: Int64).should eq(0)
       AppDatabase.query_one("SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('topics'::regclass, 'docs'::regclass) AND NOT tgisinternal", as: Int64).should eq(0)
 
       AppDatabase.rollback
@@ -80,10 +80,10 @@ describe "Comment thread availability" do
   it "keeps topic availability separate from comment deletion, withdrawal and topic closure" do
     author = UserFactory.create
     topic = availability_topic(author: author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "子评论")
-    deleted_root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "独立删除")
+    deleted_root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "独立删除")
 
     thread.target_available?.should be_true
     SetCommentWithdrawal.run!(comment_id: root.id, actor: author, withdrawn: true)
@@ -118,9 +118,9 @@ describe "Comment thread availability" do
   it "tracks NULL and empty document content through document saves and synchronization" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/availability", content: "")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "保留评论")
-    deleted = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "删除评论")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "保留评论")
+    deleted = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "删除评论")
 
     DeleteComment.delete!(deleted)
     thread.target_available?.should be_true
@@ -146,15 +146,15 @@ describe "Comment thread availability" do
 
     missing_doc = SaveDoc.create!(path_index: "/docs/availability-missing", content: nil)
 
-    CommentThreadQuery.new.doc_id(missing_doc.id).first.target_available?.should be_false
+    CommentSectionQuery.new.doc_id(missing_doc.id).first.target_available?.should be_false
   end
 
   it "rolls back cached availability with topic and document changes" do
     author = UserFactory.create
     topic = availability_topic(author: author)
     doc = SaveDoc.create!(path_index: "/docs/availability-rollback", content: "正文")
-    topic_thread = CommentThreadQuery.new.topic_id(topic.id).first
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
+    topic_thread = CommentSectionQuery.new.topic_id(topic.id).first
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
 
     AppDatabase.transaction do
       DeleteTopic.delete!(topic)
@@ -176,11 +176,11 @@ describe "Comment thread availability" do
     topic = availability_topic(author: author)
     doc = SaveDoc.create!(path_index: "/docs/availability-rebuild", content: "正文")
     missing_doc = SaveDoc.create!(path_index: "/docs/availability-rebuild-missing", content: nil)
-    topic_thread = CommentThreadQuery.new.topic_id(topic.id).first
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    missing_thread = CommentThreadQuery.new.doc_id(missing_doc.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "保留正文")
-    deleted = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "已删除正文")
+    topic_thread = CommentSectionQuery.new.topic_id(topic.id).first
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    missing_thread = CommentSectionQuery.new.doc_id(missing_doc.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "保留正文")
+    deleted = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "已删除正文")
 
     DeleteComment.delete!(deleted)
     DeleteTopic.delete!(topic)
@@ -189,9 +189,9 @@ describe "Comment thread availability" do
     notifications_count = NotificationQuery.new.select_count
 
     # 模拟手动 SQL 误改缓存，验证重建只修复这个字段。
-    AppDatabase.exec "UPDATE comment_threads SET target_available = NOT target_available"
+    AppDatabase.exec "UPDATE comment_sections SET target_available = NOT target_available"
 
-    2.times { Db::Fix::CommentThreadAvailability.new.call }
+    2.times { Db::Fix::CommentSectionAvailability.new.call }
 
     threads.map { |thread| thread.reload.target_available? }.should eq([false, true, false])
 
@@ -212,15 +212,15 @@ describe "Comment thread availability" do
   it "serializes comment counters and topic deletion without reversing their lock order" do
     author = UserFactory.create
     topic = availability_topic(author: author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     comment_result = Channel(Exception?).new(1)
     deletion_result = Channel(Exception?).new(1)
 
     AppDatabase.transaction do
-      CommentThreadQuery.new.id(thread.id).for_update.first
+      CommentSectionQuery.new.id(thread.id).for_update.first
 
       spawn do
-        CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "并发评论")
+        CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "并发评论")
         comment_result.send(nil)
       rescue error
         comment_result.send(error)
@@ -235,7 +235,7 @@ describe "Comment thread availability" do
         deletion_result.send(error)
       end
 
-      wait_for_availability_lock(query_pattern: "%SELECT%FROM%comment_threads%FOR UPDATE%")
+      wait_for_availability_lock(query_pattern: "%SELECT%FROM%comment_sections%FOR UPDATE%")
     end
 
     comment_result.receive.should be_nil

@@ -1,6 +1,6 @@
 class Comments::Show < CommentAction
   get "/comments/:id" do
-    comment = CommentQuery.new.id(id).preload_comment_thread(&.preload_doc).first?
+    comment = CommentQuery.new.id(id).preload_comment_section(&.preload_doc).first?
 
     if comment.nil? || !comment_available?(comment)
       return html_with_status(
@@ -10,7 +10,7 @@ class Comments::Show < CommentAction
       )
     end
 
-    thread = comment.comment_thread
+    thread = comment.comment_section
     path = if (topic_id = thread.topic_id)
              Forum::Show.with(id: topic_id).path
            else

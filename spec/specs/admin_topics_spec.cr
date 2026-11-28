@@ -33,9 +33,9 @@ describe "Admin topics" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Metadata", slug: "metadata", summary: "Topics", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Managed topic", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
 
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Reply")
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Reply")
     AppDatabase.exec("UPDATE topics SET view_count = 12 WHERE id = $1", topic.id)
 
     {
@@ -192,8 +192,8 @@ describe "Admin topics" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Deletion", slug: "deletion", summary: "Topics", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Delete target", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Reply")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Reply")
     response = ApiClient.new.headers("HX-Request-Type": "full").delete(
       "/admin/topics/#{topic.id}?backdoor_user_id=#{admin.id}",
       q: "Delete target",

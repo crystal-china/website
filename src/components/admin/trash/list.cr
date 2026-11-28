@@ -33,7 +33,7 @@ class Admin::Trash::List < BaseComponent
       div class: "app-panel divide-y divide-gray-200 overflow-hidden" do
         comments.each do |comment|
           focus = focused_comment
-          focused_id = if focus && focus.comment_thread_id == comment.comment_thread_id && focus.soft_deleted_at == comment.soft_deleted_at
+          focused_id = if focus && focus.comment_section_id == comment.comment_section_id && focus.soft_deleted_at == comment.soft_deleted_at
                          focus.id
                        end
 

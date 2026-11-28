@@ -71,13 +71,13 @@ describe "Notification targets" do
     )
     comment = CreateComment.create!(
       user_id: author.id,
-      comment_thread_id: topic.comment_thread!.not_nil!.id,
+      comment_section_id: topic.comment_section!.not_nil!.id,
       content: "@#{recipient.login_name} 评论提及"
     )
     doc = SaveDoc.create!(path_index: "/docs/notification-targets", content: "文档")
     doc_comment = CreateComment.create!(
       user_id: author.id,
-      comment_thread_id: doc.comment_thread!.not_nil!.id,
+      comment_section_id: doc.comment_section!.not_nil!.id,
       content: "@#{recipient.login_name} 文档评论提及"
     )
     topic_notification = NotificationQuery.new.user_id(recipient.id).for_target(topic).first

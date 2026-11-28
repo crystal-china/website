@@ -17,8 +17,8 @@ zh-CN:
     color: 颜色
     comment: 备注
     comment_id: 评论
-    comment_thread_id: 评论区
-    comment_thread_id_or_parent_id: 评论区与父评论
+    comment_section_id: 评论区
+    comment_section_id_or_parent_id: 评论区与父评论
     contact_email: 联系邮箱
     content: 正文
     content_digest: 正文摘要校验值

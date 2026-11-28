@@ -139,10 +139,10 @@ describe "Topic follows" do
     follower = UserFactory.create
     replier = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: replier.id)
-    root = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "根回复")
+    root = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "根回复")
     child = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "子回复")
     grandchild = ReplyToComment.create!(user_id: replier.id, parent_id: child.id, content: "更深一层回复")
 
@@ -164,13 +164,13 @@ describe "Topic follows" do
     follower = UserFactory.create
     replier = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
-    root = CreateComment.create!(user_id: follower.id, comment_thread_id: thread.id, content: "我的回复")
+    root = CreateComment.create!(user_id: follower.id, comment_section_id: thread.id, content: "我的回复")
     reply = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "直接回复")
     mentioned = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "@#{follower.login_name} 请看这里")
     follower = UpdateUser.update!(follower, mention_notifications_enabled: false)
-    opted_out = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "@#{follower.login_name} 仍可收到关注通知")
+    opted_out = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "@#{follower.login_name} 仍可收到关注通知")
 
     notifications = NotificationQuery.new.user_id(follower.id).id.asc_order.results
     notifications.map(&.url).should eq([reply, mentioned, opted_out].map { |comment| "/comments/#{comment.id}" })
@@ -187,19 +187,19 @@ describe "Topic follows" do
     follower = UserFactory.create
     replier = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     path = "/forum/#{topic.id}/follow?backdoor_user_id=#{follower.id}"
     client = ApiClient.new
-    CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "关注前的回复")
+    CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "关注前的回复")
 
     client.post(path)
     NotificationQuery.new.user_id(follower.id).any?.should be_false
-    first = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "关注后的回复")
+    first = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "关注后的回复")
     client.delete(path)
-    CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "取消关注后的回复")
+    CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "取消关注后的回复")
     client.post(path)
     NotificationQuery.new.user_id(follower.id).select_count.should eq(1)
-    second = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "再次关注后的回复")
+    second = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "再次关注后的回复")
 
     NotificationQuery.new.user_id(follower.id).id.asc_order.map(&.url).should eq([first, second].map { |comment| "/comments/#{comment.id}" })
   end
@@ -209,9 +209,9 @@ describe "Topic follows" do
     follower = UserFactory.create
     replier = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
-    comment = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "新回复")
+    comment = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "新回复")
 
     2.times { NotificationDelivery.comment_created(comment, [] of String) }
     NotificationQuery.new.user_id(follower.id).select_count.should eq(1)
@@ -227,9 +227,9 @@ describe "Topic follows" do
     author = UserFactory.create
     follower = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "原回复")
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "原回复")
     topic = UpdateTopic.update!(topic, content: "编辑主题", actor_id: author.id)
     root = UpdateComment.update!(root, content: "编辑回复", actor_id: author.id)
     DeleteComment.delete!(root, actor_id: author.id)
@@ -237,12 +237,12 @@ describe "Topic follows" do
     DeleteTopic.delete!(topic, actor_id: author.id)
     topic = TopicQuery.new.only_soft_deleted.id(topic.id).first.restore
     doc = SaveDoc.create!(path_index: "/docs/follow-test", content: "文档")
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "文档评论")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "文档评论")
 
     NotificationQuery.new.user_id(follower.id).select_count.should eq(1)
     TopicFollowQuery.new.topic_id(topic.id).follower_id(follower.id).any?.should be_true
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "恢复后的新回复")
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "恢复后的新回复")
     NotificationQuery.new.user_id(follower.id).select_count.should eq(2)
   end
 
@@ -250,11 +250,11 @@ describe "Topic follows" do
     author = UserFactory.create
     follower = UserFactory.create
     topic = follow_test_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
 
     AppDatabase.transaction do
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "需要回滚的回复")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "需要回滚的回复")
       NotificationQuery.new.user_id(follower.id).select_count.should eq(1)
       AppDatabase.rollback
     end

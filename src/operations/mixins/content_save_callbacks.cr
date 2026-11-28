@@ -23,7 +23,7 @@ module ContentSaveCallbacks
     return if new_record? && ids.empty?
 
     if record.is_a?(Comment)
-      record = CommentQuery.preload_comment_thread(record)
+      record = CommentQuery.preload_comment_section(record)
     end
 
     @newly_referenced_topics = TopicReferences.sync(

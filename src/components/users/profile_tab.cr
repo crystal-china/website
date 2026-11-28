@@ -67,7 +67,7 @@ class Users::ProfileTab < BaseComponent
               case entry
               when Comment
                 render_entry(
-                  entry.comment_thread.topic.not_nil!,
+                  entry.comment_section.topic.not_nil!,
                   entry.created_at,
                   reply: entry
                 )

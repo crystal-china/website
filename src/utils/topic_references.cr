@@ -3,7 +3,7 @@ module TopicReferences
   def self.sync(source : Topic | Comment, topic_ids : Set(Int64)) : Array(Topic)
     source_topic_id = source.is_a?(Topic) ? source.id : nil
     source_comment_id = source.is_a?(Comment) ? source.id : nil
-    own_topic_id = source.is_a?(Topic) ? source.id : source.comment_thread.topic_id
+    own_topic_id = source.is_a?(Topic) ? source.id : source.comment_section.topic_id
 
     targets = if topic_ids.empty?
                 [] of Topic

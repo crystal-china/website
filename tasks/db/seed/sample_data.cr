@@ -148,8 +148,8 @@ class Db::Seed::SampleData < LuckyTask::Task
     markdown_path = MarkdownFile.resolve("index") || raise "Missing Markdown for /docs/index"
     doc = DocContent.sync("/docs/index", File.read(markdown_path))
     doc = SaveDoc.update!(doc, created_at: now - 8.days)
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    topic_thread = CommentThreadQuery.new.topic_id(topics.first.id).first
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    topic_thread = CommentSectionQuery.new.topic_id(topics.first.id).first
 
     doc_root = seed_comment_examples(users, doc_thread, "前言")
     seed_comment_examples(users, topic_thread, "主题")
@@ -162,7 +162,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     seed_topic_read_examples(users, topics)
     seed_notifications(users, nodes, topics.first, topics[1], doc_root)
     CreateComment.create!(
-      comment_thread_id: topic_thread.id,
+      comment_section_id: topic_thread.id,
       user_id: users[1].id,
       content: "【作者整理】感谢大家的补充。我会把配置读取、校验和报告输出拆成三个步骤，并保留文件缺失、格式错误与字段类型错误的示例。撤回的建议不再作为结论，但下面的纠正仍保留供读者参考；这条最新回复也方便检查主题置顶、最后回复人和活跃时间。"
     )
@@ -233,10 +233,10 @@ class Db::Seed::SampleData < LuckyTask::Task
       end
     end
 
-    thread = CommentThreadQuery.new.topic_id(topics[6].id).first
+    thread = CommentSectionQuery.new.topic_id(topics[6].id).first
 
     CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: users.first.id,
       content: "【已读后有新回复】小明已经打开过这个主题，之后我补充了这条回复。它应重新显示未读蓝点，也进入近七天未读列表；原主题虽然十天前创建，但最后活跃时间由这条新回复更新。"
     )
@@ -251,12 +251,12 @@ class Db::Seed::SampleData < LuckyTask::Task
   ) : Nil
     admin, user, replier, reader = users.first(4)
     topic_title = topic.title
-    topic_thread_id = CommentThreadQuery.new.topic_id(topic.id).first.id
-    followed_thread_id = CommentThreadQuery.new.topic_id(followed_topic.id).first.id
+    topic_thread_id = CommentSectionQuery.new.topic_id(topic.id).first.id
+    followed_thread_id = CommentSectionQuery.new.topic_id(followed_topic.id).first.id
     doc_first_reply = CommentQuery.new.parent_id(doc_root.id).id.asc_order.first
-    topic_first_reply = CommentQuery.new.comment_thread_id(topic_thread_id).parent_id.is_not_nil.id.asc_order.first
+    topic_first_reply = CommentQuery.new.comment_section_id(topic_thread_id).parent_id.is_not_nil.id.asc_order.first
     topic_reader_reply = CommentQuery.new
-      .comment_thread_id(topic_thread_id)
+      .comment_section_id(topic_thread_id)
       .user_id(reader.id)
       .parent_id.is_not_nil
       .id.asc_order.first
@@ -281,7 +281,7 @@ class Db::Seed::SampleData < LuckyTask::Task
         )
       else
         CreateComment.create!(
-          comment_thread_id: topic_thread_id,
+          comment_section_id: topic_thread_id,
           user_id: replier.id,
           content: reply_content
         )
@@ -302,7 +302,7 @@ class Db::Seed::SampleData < LuckyTask::Task
         )
       else
         mention = CreateComment.create!(
-          comment_thread_id: doc_root.comment_thread_id,
+          comment_section_id: doc_root.comment_section_id,
           user_id: replier.id,
           content: "@#{user.login_name} 关于「#{title}」，可以先给出一段最小可运行示例，再附上预期输出和实际结果，其他读者会更容易复现。"
         )
@@ -328,9 +328,9 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
 
       if index.zero?
-        deleted_thread_id = CommentThreadQuery.new.topic_id(deleted_topic.id).first.id
+        deleted_thread_id = CommentSectionQuery.new.topic_id(deleted_topic.id).first.id
         kept_root = CreateComment.create!(
-          comment_thread_id: deleted_thread_id,
+          comment_section_id: deleted_thread_id,
           user_id: user.id,
           content: "主题删除后，这条评论只因所属主题不可见而隐藏，并没有被单独删除。管理员可以从主题回收站预览它；恢复主题后它会重新可见。"
         )
@@ -357,7 +357,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       DeleteComment.delete!(deleted_comment, actor_id: admin.id)
 
       CreateComment.create!(
-        comment_thread_id: followed_thread_id,
+        comment_section_id: followed_thread_id,
         user_id: replier.id,
         content: "我在练习「#{title}」时，也遇到了 Channel 消费者退出后的收尾问题。小明关注了这个主题，但不是作者，也没有被直接回复或提及，因此应收到关注主题的新回复通知。"
       )
@@ -368,7 +368,7 @@ class Db::Seed::SampleData < LuckyTask::Task
         content: "我会在这篇主题里持续记录「#{title}」的实现过程，包括可运行示例、测试结果和最终取舍。小明关注了我，因此应收到关注用户发表主题的通知。"
       )
       CreateComment.create!(
-        comment_thread_id: doc_root.comment_thread_id,
+        comment_section_id: doc_root.comment_section_id,
         user_id: replier.id,
         content: "我把「#{title}」的实践经验补充到了文档讨论中。这不是直接回复或提及，关注我的用户仍能收到这条动态通知。"
       )
@@ -383,13 +383,13 @@ class Db::Seed::SampleData < LuckyTask::Task
         )
       when 1
         CreateComment.create!(
-          comment_thread_id: followed_thread_id,
+          comment_section_id: followed_thread_id,
           user_id: replier.id,
           content: "【主题评论引用】关于消费者退出后的收尾，我参考了 ##{topic.id} 的配置练习。第一篇主题应显示来自本条评论的引用；小明同时关注本主题和我的账号，但本次只收到优先级更高的引用通知。"
         )
       else
         CreateComment.create!(
-          comment_thread_id: doc_root.comment_thread_id,
+          comment_section_id: doc_root.comment_section_id,
           user_id: replier.id,
           content: "【文档评论引用】前言里的练习可以结合 ##{topic.id} 一起阅读。第一篇主题应显示来自本条评论的引用；点击引用记录或通知，都应回到前言的这条评论。"
         )
@@ -425,7 +425,7 @@ class Db::Seed::SampleData < LuckyTask::Task
   end
 
   # 准备普通管理员、封禁和已删除账号，保留其主题和评论，并展示对应的账户事件。
-  private def seed_user_management_examples(*, admin : User, thread : CommentThread, node : Node) : Nil
+  private def seed_user_management_examples(*, admin : User, thread : CommentSection, node : Node) : Nil
     moderator = create_sample_user(
       email: "moderator@crystal-china.org",
       nickname: "小周",
@@ -448,7 +448,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       {deleted_user, "【账号软删除】删除账号后这条评论和作者姓名仍保留，姓名旁显示删除标记，不再链接到个人主页。"},
     ].each do |user, content|
       CreateComment.create!(
-        comment_thread_id: thread.id,
+        comment_section_id: thread.id,
         user_id: user.id,
         content: content
       )
@@ -556,11 +556,11 @@ class Db::Seed::SampleData < LuckyTask::Task
     )
   end
 
-  private def seed_comment_examples(users : Array(User), thread : CommentThread, source : String) : Comment
+  private def seed_comment_examples(users : Array(User), thread : CommentSection, source : String) : Comment
     admin, author, replier, reader = users.first(4)
     at = Time.utc - 3.days
     root = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       created_at: at,
       content: <<-MARKDOWN
@@ -635,12 +635,12 @@ class Db::Seed::SampleData < LuckyTask::Task
     seed_comment_votes(root, users)
 
     CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【可以删除，也可以撤回】我准备把这份配置练习整理成一个独立目录，包含有效配置、错误配置和运行命令。这条还没有任何回复，小明应同时看到删除与撤回按钮；其他普通用户不应看到这些操作。"
     )
     withdrawn_root = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【已撤回的根评论】我最初认为所有配置错误都应该自动填默认值，后来发现这会掩盖输入问题，所以先撤回这段建议。原文仍然保留，恢复后应重新出现，下面的讨论不能因此消失。"
     )
@@ -652,7 +652,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     Comment::SaveOperation.update!(withdrawn_root, withdrawn: true)
 
     withdrawal_branch = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【子评论撤回演示】这一支讨论异常处理的边界。可以先展开，再撤回或恢复中间的评论，检查回复列表是否保持展开，以及加减号、分支线和其他操作图标的位置。"
     )
@@ -670,7 +670,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     Comment::SaveOperation.update!(withdrawn_child, withdrawn: true)
 
     delete_ready = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【回复已删除，父评论可删除】我曾在这里询问示例的文件编码，唯一的直接回复后来由作者删除了。现在没有可见后代，所以我的删除按钮应该重新出现，而不是继续被历史记录阻止。"
     )
@@ -682,7 +682,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     DeleteComment.delete!(removed_reply, actor_id: replier.id)
 
     deleted_root = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【整支级联删除】这一支重复讨论了已经修正的配置格式，管理员将根评论和后代一起删除。恢复时应先恢复根评论，再恢复子评论，不能越过父评论。"
     )
@@ -705,7 +705,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     DeleteComment.delete!(deleted_root, actor_id: admin.id, delete_descendants: true)
 
     branch_root = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【只删除中间分支】这一支同时讨论输入校验和报告格式。管理员只移除了错误的输入校验分支，根评论与另一条讨论报告格式的回复仍然保留。"
     )
@@ -727,7 +727,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     DeleteComment.delete!(deleted_branch, actor_id: admin.id, delete_descendants: true)
 
     restored_root = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【部分恢复】这一支曾经被整支删除，现在已经按顺序恢复了根评论和子评论，孙评论还在回收站。恢复操作不能重排楼层，也不能重新发送回复通知。"
     )
@@ -746,13 +746,13 @@ class Db::Seed::SampleData < LuckyTask::Task
     RestoreComment.run!(deleted_comment: restored_child)
 
     withdrawn_leaf = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【撤回但没有回复】我先撤回这份尚未验证的优化建议。因为没有任何回复，作者仍可直接删除；也可以恢复正文，不需要先打开编辑框。"
     )
     Comment::SaveOperation.update!(withdrawn_leaf, withdrawn: true)
     CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: <<-MARKDOWN
       【提及与 Markdown】这份配置练习希望请 @#{admin.login_name}、@#{replier.login_name}、@#{reader.login_name}、@#{users[4].login_name}、@#{users[5].login_name} 一起检查。第六个不同用户 @#{author.login_name} 超过五人上限，应保留为普通文字。
@@ -763,7 +763,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       MARKDOWN
     )
     edited = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【作者编辑】建议先分别测试有效配置、文件不存在、JSON 无效和字段类型错误，再决定是否抽取统一的错误对象。"
     )
@@ -773,7 +773,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       actor_id: author.id
     )
     restored_leaf = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: "【删除后已恢复】这条没有回复的评论曾由作者删除，现在已经恢复。正文、HTML 和楼层都应保留；普通作者现在仍可再次删除或撤回它。"
     )
@@ -792,7 +792,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     root
   end
 
-  private def seed_long_comment_examples(thread : CommentThread, author : User) : Nil
+  private def seed_long_comment_examples(thread : CommentSection, author : User) : Nil
     content = <<-MARKDOWN
     我把配置检查脚本拆成了几个独立步骤，先保证每一步的输入输出明确，再考虑增加功能。
 
@@ -829,12 +829,12 @@ class Db::Seed::SampleData < LuckyTask::Task
     MARKDOWN
 
     CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: content
     )
     deleted_comment = CreateComment.create!(
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       user_id: author.id,
       content: content
     )

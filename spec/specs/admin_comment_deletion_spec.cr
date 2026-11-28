@@ -16,8 +16,8 @@ describe "Administrator comment deletion" do
   it "rejects non-cascading deletion using current counts rather than the caller's stale record" do
     author = UserFactory.create
     doc = DocContent.sync("/docs/delete-operation-guard", "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "grandchild")
     notifications_count = NotificationQuery.new.select_count
@@ -39,11 +39,11 @@ describe "Administrator comment deletion" do
     NotificationQuery.new.select_count.should eq(notifications_count)
   end
 
-  it "filters public comments using only their own deletion state and comment thread availability" do
+  it "filters public comments using only their own deletion state and comment section availability" do
     sql = CommentQuery.new.publicly_visible_comments.to_sql.first.as(String)
 
     sql.should_not match(/JOIN\s+"?comments"?\b/i)
-    sql.should contain("comment_threads")
+    sql.should contain("comment_sections")
     sql.should_not match(/JOIN\s+"?topics"?\b/i)
     sql.should_not match(/JOIN\s+"?docs"?\b/i)
     sql.should contain("target_available")
@@ -58,9 +58,9 @@ describe "Administrator comment deletion" do
       reader = UserFactory.create
       node = SaveNode.create!(name: "级联删除", slug: "cascade-delete", summary: "测试", color: "#16a34a", position: 0)
       topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "级联删除", content: "主题正文")
-      thread = CommentThreadQuery.new.topic_id(topic.id).first
-      other_root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "other root")
-      root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "cascade root")
+      thread = CommentSectionQuery.new.topic_id(topic.id).first
+      other_root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "other root")
+      root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "cascade root")
       sibling = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "sibling")
       child = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "cascade child")
       grandchild = ReplyToComment.create!(user_id: reader.id, parent_id: child.id, content: "cascade grandchild")
@@ -69,7 +69,7 @@ describe "Administrator comment deletion" do
       affected = target_kind == "root" ? [target, sibling, child, grandchild, great_grandchild] : [target, grandchild, great_grandchild]
       remaining = target_kind == "root" ? [other_root] : [other_root, root, sibling]
       last_remaining = remaining.last
-      list_param = target_kind == "root" ? "comment_thread_id=#{thread.id}" : "root_id=#{root.id}"
+      list_param = target_kind == "root" ? "comment_section_id=#{thread.id}" : "root_id=#{root.id}"
       client = ApiClient.new
       response = client.get("/htmx/comments?#{list_param}&backdoor_user_id=#{admin.id}")
       delete_button = XML.parse_html(response.body).xpath_node("//button[@hx-delete='/htmx/comments/#{target.id}']").not_nil!
@@ -130,8 +130,8 @@ describe "Administrator comment deletion" do
     admin = UserFactory.create &.email("cascade-admin@example.com")
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/cascade-existing-deletions", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     target = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "target")
     deleted_child = ReplyToComment.create!(user_id: author.id, parent_id: target.id, content: "previously deleted")
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: deleted_child.id, content: "live descendant")
@@ -181,8 +181,8 @@ describe "Administrator comment deletion" do
     author = UserFactory.create
     node = SaveNode.create!(name: "级联回滚", slug: "cascade-rollback", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "级联回滚", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     notifications_count = NotificationQuery.new.select_count
 

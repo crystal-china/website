@@ -175,7 +175,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    comment = CreateRootComment.run!(thread: source.comment_thread.not_nil!, user_id: author.id, content: "Original comment").not_nil!
+    comment = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "Original comment").not_nil!
 
     comment = UpdateComment.update!(comment, content: "Added ##{target.id}", actor_id: author.id)
 
@@ -188,7 +188,7 @@ describe "Topic references" do
     TopicReferenceQuery.new.source_comment_id(comment.id).any?.should be_false
 
     doc = SaveDoc.create!(path_index: "/docs/reference-test", content: "Document")
-    document_comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "##{target.id}")
+    document_comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "##{target.id}")
 
     document_comment.content_html.not_nil!.should contain("href=\"/forum/#{target.id}\"")
     reference = TopicReferenceQuery.new.source_comment_id(document_comment.id).first
@@ -207,7 +207,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(author, node)
     source = reference_topic(author, node)
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: source.comment_thread.not_nil!.id, content: "Comment")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: source.comment_section.not_nil!.id, content: "Comment")
 
     [{nil, nil}, {source.id, comment.id}].each do |source_topic_id, source_comment_id|
       AppDatabase.exec "SAVEPOINT invalid_reference_source"
@@ -238,7 +238,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     doc = SaveDoc.create!(path_index: "/docs/reference-visibility", content: "Document body")
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "##{target.id}")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "##{target.id}")
     query = TopicReferenceQuery.new.topic_id(target.id).publicly_visible
 
     query.select_count.should eq(1)
@@ -289,7 +289,7 @@ describe "Topic references" do
     doc = SaveDoc.create!(path_index: "/docs/reference-mention", content: "Document body")
     comment = CreateComment.create!(
       user_id: author.id,
-      comment_thread_id: doc.comment_thread!.not_nil!.id,
+      comment_section_id: doc.comment_section!.not_nil!.id,
       content: "##{target.id} @#{owner.login_name}"
     )
     notifications = NotificationQuery.new.user_id(owner.id).for_target(comment).results
@@ -315,7 +315,7 @@ describe "Topic references" do
     TopicReferenceQuery.new.first.topic_id.should eq(own_target.id)
     NotificationQuery.new.any?.should be_false
 
-    comment = CreateRootComment.run!(thread: source.comment_thread.not_nil!, user_id: author.id, content: "##{source.id}").not_nil!
+    comment = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{source.id}").not_nil!
 
     TopicReferenceQuery.new.source_comment_id(comment.id).any?.should be_false
   end
@@ -326,7 +326,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    root = CreateRootComment.run!(thread: source.comment_thread.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "##{target.id}").not_nil!
     query = TopicReferenceQuery.new.topic_id(target.id).publicly_visible
     notifications = NotificationQuery.new.user_id(owner.id).kind(Notification::Kind::TopicReferenced).results
@@ -360,7 +360,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node, "##{target.id}")
-    root = CreateRootComment.run!(thread: source.comment_thread.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(thread: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
 
     {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
       response = client.get("/forum/#{target.id}?locale=zh-CN")
@@ -434,15 +434,15 @@ describe "Topic references" do
     end
   end
 
-  it "preloads comment threads once per rebuild batch instead of loading each comment's thread" do
+  it "preloads comment sections once per rebuild batch instead of loading each comment's section" do
     author = UserFactory.create
     owner = UserFactory.create
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    thread = source.comment_thread.not_nil!
+    thread = source.comment_section.not_nil!
     comments = Array.new(3) do
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Old comment")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Old comment")
     end
 
     CommentQuery.new.id.in(comments.map(&.id)).update(content: "##{target.id}")
@@ -457,7 +457,7 @@ describe "Topic references" do
 
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
-    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_threads") }.should eq(1)
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
     TopicReferenceQuery.new.topic_id(target.id).select_count.should eq(3)
     NotificationQuery.new.user_id(owner.id).any?.should be_false
   ensure

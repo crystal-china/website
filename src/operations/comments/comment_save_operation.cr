@@ -5,7 +5,7 @@ class Comment::SaveOperation
   # 正文编辑和投票不重算统计。
   after_save do |comment|
     if !new_record? && soft_deleted_at.changed?
-      TopicActivity.refresh comment.comment_thread!
+      TopicActivity.refresh comment.comment_section!
     end
   end
 end

@@ -33,8 +33,8 @@ describe "Comment deletion and withdrawal" do
     author = UserFactory.create
     other = UserFactory.create
     doc = DocContent.sync("/docs/withdraw-comment", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "private original body")
     reply = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "reply")
     notifications_count = NotificationQuery.new.select_count
@@ -95,7 +95,7 @@ describe "Comment deletion and withdrawal" do
       NotificationQuery.new.select_count.should eq(notifications_count)
 
       client.post("/htmx/comments/#{child.id}?backdoor_user_id=#{author.id}", content: " ").status_code.should eq(400)
-      client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_thread_id: thread.id, content: " ").status_code.should eq(400)
+      client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_section_id: thread.id, content: " ").status_code.should eq(400)
       UpdateComment.update(withdrawn, content: "") do |operation, _|
         operation.saved?.should be_false
         operation.content.errors.should_not be_empty
@@ -130,8 +130,8 @@ describe "Comment deletion and withdrawal" do
     admin = UserFactory.create &.email("comment-admin@example.com")
     node = SaveNode.create!(name: "撤回测试", slug: "withdraw", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "撤回测试", content: "topic")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "original")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "original")
     reply = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "reply")
     activity = TopicQuery.find(topic.id)
     notifications_count = NotificationQuery.new.select_count
@@ -153,7 +153,7 @@ describe "Comment deletion and withdrawal" do
       document.xpath_node("//article | //div[@id='comment-#{root.id}-replies-list']").should be_nil
       document.xpath_node("//div[@id='comment-#{root.id}-replies-toggle'] | //*[@hx-preserve]").should be_nil
 
-      response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{admin.id}")
+      response = client.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{admin.id}")
       XML.parse_html(response.body).xpath_node("//button[@hx-post='/htmx/comments/#{root.id}/restore']").should_not be_nil
       client.post("/htmx/comments/#{root.id}/restore?backdoor_user_id=#{admin.id}").status_code.should eq(200)
       CommentQuery.find(root.id).withdrawn?.should be_false
@@ -175,7 +175,7 @@ describe "Comment deletion and withdrawal" do
     rebuilt_activity.last_reply_user_id.should eq(activity.last_reply_user_id)
     2.times { Db::Rebuild::ContentHtml.new.call }
     CommentQuery.find(root.id).content_html.should eq(root.content_html)
-    response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}")
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}")
     response.body.should contain("此评论内容已撤回")
     document = XML.parse_html(response.body)
     document.xpath_node("//article[@id='comment-#{root.id}']/div[@id='comment-#{root.id}-body'][@class='comment-withdrawn']").should_not be_nil
@@ -199,11 +199,11 @@ describe "Comment deletion and withdrawal" do
   it "replaces the whole replies section when the first reply is created and the last reply is deleted" do
     author = UserFactory.create
     doc = DocContent.sync("/docs/replies-toggle", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     client = ApiClient.new
 
-    response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{author.id}")
+    response = client.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
     document = XML.parse_html(response.body)
 
     document.xpath_node("//div[@id='comment-#{root.id}-replies-toggle'][@class='hidden']").should_not be_nil
@@ -269,8 +269,8 @@ describe "Comment deletion and withdrawal" do
   it "locates withdrawn roots and replies on later pages without exposing their original bodies" do
     author = UserFactory.create
     doc = DocContent.sync("/docs/withdraw-focus", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "hidden root body")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "hidden root body")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "hidden child body")
     notification = SaveNotification.create!(
       user_id: author.id,
@@ -281,14 +281,14 @@ describe "Comment deletion and withdrawal" do
       excerpt: "Historical excerpt"
     )
     11.times do
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "newer root")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "newer root")
       ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "newer reply")
     end
     Comment::SaveOperation.update!(root, withdrawn: true)
     Comment::SaveOperation.update!(child, withdrawn: true)
     client = ApiClient.new
 
-    response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&comment_id=#{root.id}")
+    response = client.get("/htmx/comments?comment_section_id=#{thread.id}&comment_id=#{root.id}")
     document = XML.parse_html(response.body)
     card = document.xpath_node("//article[@id='comment-#{root.id}']").not_nil!
     card["script"].should contain("comment-focused")
@@ -296,7 +296,7 @@ describe "Comment deletion and withdrawal" do
     document.xpath_nodes("//article[@script]").size.should eq(1)
     response.body.should_not contain("hidden root body")
 
-    response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&comment_id=#{child.id}")
+    response = client.get("/htmx/comments?comment_section_id=#{thread.id}&comment_id=#{child.id}")
     document = XML.parse_html(response.body)
     document.xpath_node("//div[@id='comment-#{root.id}-replies-list'][@hx-trigger='load']").not_nil!["hx-get"].should contain("comment_id=#{child.id}")
     document.xpath_node("//button[@flow-id='comment-#{root.id}-collapse_replies'][not(@hidden)]").should_not be_nil
@@ -321,8 +321,8 @@ describe "Comment deletion and withdrawal" do
   it "allows deleting a child and then its root after its entire descendant branch is deleted" do
     author = UserFactory.create
     doc = DocContent.sync("/docs/removal-counters", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "A")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "A")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "B")
     middle = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "C")
     descendant = ReplyToComment.create!(user_id: author.id, parent_id: middle.id, content: "D")
@@ -345,8 +345,8 @@ describe "Comment deletion and withdrawal" do
   it "serializes replies and deletion so a deleted parent cannot acquire a new reply" do
     author = UserFactory.create
     doc = DocContent.sync("/docs/removal-locks", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     parent = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "parent")
     results = Channel(HTTP::Client::Response | Exception).new(1)
 

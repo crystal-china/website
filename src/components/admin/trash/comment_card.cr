@@ -69,7 +69,7 @@ HYPER
   end
 
   private def render_content : Nil
-    thread = comment.comment_thread
+    thread = comment.comment_section
     source = thread.topic_id ? r(".topic_id").t(id: thread.topic_id.to_s) : r(".doc_id").t(id: thread.doc_id.to_s)
 
     div class: "min-w-0 flex-1" do

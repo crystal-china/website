@@ -3,7 +3,7 @@ class Db::Rebuild::TopicReferences < LuckyTask::Task
 
   def call : Nil
     rebuild(TopicQuery.new.with_soft_deleted)
-    rebuild(CommentQuery.new.with_soft_deleted.preload_comment_thread)
+    rebuild(CommentQuery.new.with_soft_deleted.preload_comment_section)
   end
 
   private def rebuild(query) : Nil

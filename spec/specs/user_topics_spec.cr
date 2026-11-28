@@ -5,9 +5,9 @@ private def user_topics_node : Node
 end
 
 private def user_topics_reply(topic : Topic, user : User, at : Time) : Comment
-  thread = CommentThreadQuery.new.topic_id(topic.id).first
+  thread = CommentSectionQuery.new.topic_id(topic.id).first
 
-  CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "参与讨论", created_at: at)
+  CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "参与讨论", created_at: at)
 end
 
 private def profile_topic_titles(document : XML::Node) : Array(String)
@@ -49,12 +49,12 @@ describe "User profile topics" do
     nested = ReplyToComment.create!(user_id: user.id, parent_id: middle.id, content: "本人深层回复", created_at: at + 1.day)
     Comment::SaveOperation.update!(middle, withdrawn: true)
     earlier = user_topics_reply(second, user, at)
-    second_thread = CommentThreadQuery.new.topic_id(second.id).first
-    latest = CreateComment.create!(user_id: user.id, comment_thread_id: second_thread.id, content: "<script>alert('test')</script> 这是最后一条回复", created_at: at + 2.days)
+    second_thread = CommentSectionQuery.new.topic_id(second.id).first
+    latest = CreateComment.create!(user_id: user.id, comment_section_id: second_thread.id, content: "<script>alert('test')</script> 这是最后一条回复", created_at: at + 2.days)
     user_topics_reply(first, other, at + 3.days)
     doc = DocContent.sync("/docs/index", "文档")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "文档评论")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "文档评论")
     response = ApiClient.new.get(Users::Show.with(login_name: user.login_name, show_replies: true).path)
     document = XML.parse_html(response.body)
 

@@ -11,7 +11,7 @@ class Admin::Trash::RestoreComment < AdminAction
 
       remaining_comments = CommentQuery.new
         .only_soft_deleted
-        .comment_thread_id(result[:comment].comment_thread_id)
+        .comment_section_id(result[:comment].comment_section_id)
         .soft_deleted_at(result[:deleted_at])
 
       flash.success = r(".comment_restored").t

@@ -1,6 +1,7 @@
-class CreateCommentThreads::V20260908095000 < Avram::Migrator::Migration::V1
+class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(CommentThread) do
+    # 保留历史表名，后续 RenameCommentThreadsToCommentSections 统一处理已有库和空库。
+    create :comment_threads do
       primary_key id : Int64
       add_belongs_to doc : Doc?, on_delete: :cascade, unique: true
       add_belongs_to topic : Topic?, on_delete: :cascade, unique: true
@@ -26,7 +27,7 @@ class CreateCommentThreads::V20260908095000 < Avram::Migrator::Migration::V1
     drop_trigger table_for(Topic), "sync_topic_comment_thread_availability_after_update"
     drop_function "sync_topic_comment_thread_availability"
 
-    drop table_for(CommentThread)
+    drop :comment_threads
   end
 
   # 主题删除或恢复时，只同步其评论区，不改动评论本身的删除状态。

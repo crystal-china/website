@@ -17,17 +17,17 @@ describe "Deleted topic preview" do
     author = UserFactory.create
     node = SaveNode.create!(name: "预览测试", slug: "trash-preview", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "已删除主题预览", content: "**topic preview body**")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "**root preview body**")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "**root preview body**")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "visible child preview")
     deleted_child = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "**deleted reply preview**")
-    withdrawn = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "withdrawn original body")
+    withdrawn = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "withdrawn original body")
 
     DeleteComment.delete!(deleted_child)
     Comment::SaveOperation.update!(withdrawn, withdrawn: true)
 
     extras = Array.new(17) do |index|
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "extra preview #{index}")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "extra preview #{index}")
     end
 
     DeleteTopic.delete!(topic)
@@ -80,7 +80,7 @@ describe "Deleted topic preview" do
     NotificationQuery.new.select_count.should eq(notifications_count)
     CommentQuery.new.publicly_visible_comments.any?.should be_false
 
-    {"/forum/#{topic.id}", "/comments/#{child.id}", "/htmx/comments?comment_thread_id=#{thread.id}"}.each do |public_path|
+    {"/forum/#{topic.id}", "/comments/#{child.id}", "/htmx/comments?comment_section_id=#{thread.id}"}.each do |public_path|
       separator = public_path.includes?('?') ? '&' : '?'
 
       client.get("#{public_path}#{separator}backdoor_user_id=#{admin.id}").status_code.should eq(404)

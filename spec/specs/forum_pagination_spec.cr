@@ -12,8 +12,8 @@ describe "Community pagination" do
     CreateTopic.create!(user_id: author.id, node_id: other_node.id, title: "其他节点主题", content: "其他节点正文")
     deleted_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "已删除的分页主题", content: "不应显示")
     DeleteTopic.delete!(deleted_topic)
-    thread = CommentThreadQuery.new.topic_id(topics.last.id).first
-    CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "最后回复")
+    thread = CommentSectionQuery.new.topic_id(topics.last.id).first
+    CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "最后回复")
     UpdateTopic.update!(topics.last, content: "更新正文以显示编辑时间")
 
     {"/forum" => 2, "/forum?node=#{node.slug}" => 1}.each do |path, last_page_count|
@@ -81,8 +81,8 @@ describe "Community pagination" do
     node = SaveNode.create!(name: "列表布局", slug: "forum-list-layout", summary: "布局测试", color: "#16a34a", position: 0)
     unanswered_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "没有回复", content: "正文")
     replied_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "已有回复", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(replied_topic.id).first
-    reply = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "最后一条回复")
+    thread = CommentSectionQuery.new.topic_id(replied_topic.id).first
+    reply = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "最后一条回复")
 
     {"zh-CN" => {"最后由", "发布于"}, "en" => {"Last reply by", "Posted"}}.each do |locale, labels|
       {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|

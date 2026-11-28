@@ -2,7 +2,7 @@ class Comments::Form < BaseComponent
   needs content : String = ""
   needs html_id : String = "tab"
   needs order_by : String? = nil
-  needs comment_thread_id : Int64? = nil
+  needs comment_section_id : Int64? = nil
   needs comment_id : Int64?
   needs target_comment_id : Int64? = nil
 
@@ -65,10 +65,10 @@ HEREDOC
           )
         end
       else
-        # 为 CommentThread 新建顶级评论
-        thread_id = comment_thread_id.not_nil!
+        # 为 CommentSection 新建顶级评论
+        thread_id = comment_section_id.not_nil!
         opts = opts.merge(
-          hx_vals: %({"comment_thread_id": #{thread_id}}),
+          hx_vals: %({"comment_section_id": #{thread_id}}),
         )
       end
     end
@@ -130,7 +130,7 @@ HEREDOC
                content.blank? ? "reply:#{comment_id}" : "comment:#{comment_id}:edit"
              else
                # 给评论区 10 发顶级评论：7:thread:10
-               "thread:#{comment_thread_id}"
+               "thread:#{comment_section_id}"
              end
 
     "#{me.id}:#{target}"

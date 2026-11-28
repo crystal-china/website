@@ -7,7 +7,7 @@ describe "Topic activity" do
     node = SaveNode.create!(name: "活跃测试", slug: "topic-activity", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "旧主题", content: "内容")
     newer_topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "新主题", content: "内容")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root_at = newer_topic.created_at + 1.minute
     child_at = root_at + 1.minute
     grandchild_at = child_at + 1.minute
@@ -20,7 +20,7 @@ describe "Topic activity" do
     topic.last_reply_id.should be_nil
     TopicQuery.new.last_active_at.desc_order.id.desc_order.first.id.should eq(newer_topic.id)
 
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根评论", created_at: root_at)
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根评论", created_at: root_at)
     child = ReplyToComment.create!(user_id: replier.id, parent_id: root.id, content: "子评论", created_at: child_at)
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "后代评论", created_at: grandchild_at)
 
@@ -69,14 +69,14 @@ describe "Topic activity" do
     # 不经过 SaveOperation 的插入也更新统计；最后新增的回复直接更新作者和时间。
     # 创建时间较早也不能让这条刚新增的回复被忽略。
     AppDatabase.exec <<-SQL, root.id
-      INSERT INTO comments (comment_thread_id, user_id, content, vote_counts, created_at)
-      SELECT comment_thread_id, user_id, '较早的回复', vote_counts, created_at
+      INSERT INTO comments (comment_section_id, user_id, content, vote_counts, created_at)
+      SELECT comment_section_id, user_id, '较早的回复', vote_counts, created_at
       FROM comments WHERE id = $1
       SQL
     activity.call.should eq({3, author.id, root_at})
 
     # 重算、删除和恢复也按 ID 选择最后回复，与新增时的 trigger 保持一致。
-    last_reply = CommentQuery.new.comment_thread_id(thread.id).id.desc_order.first
+    last_reply = CommentQuery.new.comment_section_id(thread.id).id.desc_order.first
 
     TopicActivity.refresh(thread)
     activity.call.should eq({3, author.id, root_at})

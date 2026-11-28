@@ -3,8 +3,8 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     create table_for(Comment) do
       primary_key id : Int64
 
-      # 评论所属的唯一评论区。Doc 和 Topic 均通过 CommentThread 共用 comments 表。
-      add_belongs_to comment_thread : CommentThread, on_delete: :cascade
+      # 历史外键名与表名由后续 RenameCommentThreadsToCommentSections 统一更新。
+      add_belongs_to comment_thread : CommentSection, references: :comment_threads, on_delete: :cascade
 
       # 直接回复的评论；顶级评论为 NULL。
       add_belongs_to parent : Comment?, on_delete: :cascade
@@ -22,7 +22,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       add edited_at : Time?
       add soft_deleted_at : Time?, index: true
 
-      # 当前作用域内的显示楼层：顶级评论按 CommentThread 编号，子评论按 root 分支编号。
+      # 当前作用域内的显示楼层：顶级评论按 CommentSection 编号，子评论按 root 分支编号。
       # assign_comment_floor BEFORE INSERT trigger 自动分配该值。
       add floor : Int32
 

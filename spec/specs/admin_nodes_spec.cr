@@ -224,8 +224,8 @@ describe "Admin node saves" do
     end
     topics[-1] = DeleteTopic.delete!(topics.last)
     existing = CreateTopic.create!(user_id: admin.id, node_id: destination.id, title: "原有主题", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topics.first.id).first
-    comment = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "保留评论")
+    thread = CommentSectionQuery.new.topic_id(topics.first.id).first
+    comment = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "保留评论")
     topics[0] = topics.first.reload
     notifications_count = NotificationQuery.new.select_count
     space_count = Space::BaseQuery.find(Space::DEFAULT_ID).topics_count
@@ -243,7 +243,7 @@ describe "Admin node saves" do
     destination.reload.topics_count.should eq(3)
     TopicQuery.find(existing.id).node_id.should eq(destination.id)
     CommentQuery.find(comment.id).content.should eq("保留评论")
-    CommentThreadQuery.find(thread.id).topic_id.should eq(topics.first.id)
+    CommentSectionQuery.find(thread.id).topic_id.should eq(topics.first.id)
     NotificationQuery.new.select_count.should eq(notifications_count)
     Space::BaseQuery.find(Space::DEFAULT_ID).topics_count.should eq(space_count)
     admin.reload.topics_count.should eq(user_count)

@@ -7,7 +7,7 @@ class Admin::Trash::ShowComment < AdminAction
 
     anchor = CommentQuery.new
       .only_soft_deleted
-      .comment_thread_id(comment.comment_thread_id)
+      .comment_section_id(comment.comment_section_id)
       .soft_deleted_at(comment.soft_deleted_at.not_nil!)
       .id.desc_order
       .first

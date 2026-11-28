@@ -113,7 +113,7 @@ class Admin::Comments::IndexPage < AdminLayout
       end
 
       td class: "max-w-xs px-5 py-4" do
-        render_source(comment.comment_thread)
+        render_source(comment.comment_section)
       end
 
       td class: "px-5 py-4 whitespace-nowrap text-gray-600" do
@@ -143,7 +143,7 @@ class Admin::Comments::IndexPage < AdminLayout
     content.size > PREVIEW_LENGTH ? "#{content[0, PREVIEW_LENGTH]}..." : content
   end
 
-  private def render_source(thread : CommentThread) : Nil
+  private def render_source(thread : CommentSection) : Nil
     if (topic = thread.topic)
       span r("common.topic").t, class: "mb-1 block text-xs text-gray-500"
       link(

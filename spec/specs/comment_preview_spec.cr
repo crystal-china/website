@@ -64,9 +64,9 @@ describe Shared::CommentPreview do
   it "places the expand control in the existing comment header" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-preview", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "中" * 161)
-    response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "中" * 161)
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}")
     document = XML.parse_html(response.body)
     summary = document.xpath_node("//details/summary").not_nil!
 

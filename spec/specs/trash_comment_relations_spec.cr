@@ -13,17 +13,17 @@ describe "Trash comment relations" do
     end
   end
 
-  it "links only deleted parents outside the batch and groups exact deletion times within the same comment thread" do
+  it "links only deleted parents outside the batch and groups exact deletion times within the same comment section" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-relations", content: "正文")
     other_doc = SaveDoc.create!(path_index: "/docs/trash-other-thread", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    other_thread = CommentThreadQuery.new.doc_id(other_doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    other_thread = CommentSectionQuery.new.doc_id(other_doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: admin.id, parent_id: child.id, content: "grandchild")
     old_child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "previous deletion")
-    other = CreateComment.create!(user_id: admin.id, comment_thread_id: other_thread.id, content: "other thread")
+    other = CreateComment.create!(user_id: admin.id, comment_section_id: other_thread.id, content: "other thread")
     at = Time.utc(2026, 10, 26, 12, 0, 0, nanosecond: 123456000)
 
     Timecop.freeze(at - 1.microsecond) { DeleteComment.delete!(old_child) }
@@ -111,8 +111,8 @@ describe "Trash comment relations" do
   it "updates restore results without navigating or replacing the list" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-restore-flash", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "child")
 
     DeleteComment.delete!(root, delete_descendants: true)
@@ -156,8 +156,8 @@ describe "Trash comment relations" do
   it "only removes the whole batch after every member has been restored" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-restore-siblings", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "root")
     first_child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "first child")
     last_child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "last child")
 
@@ -183,15 +183,15 @@ describe "Trash comment relations" do
   it "finds batch peers outside the current page or keyword matches and hides the link for the last deleted member" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-batch-peers", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "search target")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "search target")
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "remaining member")
     at = Time.utc
 
     Timecop.freeze(at) { DeleteComment.delete!(root, delete_descendants: true) }
 
     20.times do |index|
-      comment = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "separate deletion #{index}")
+      comment = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "separate deletion #{index}")
 
       Timecop.freeze(at + (index + 1).seconds) { DeleteComment.delete!(comment) }
     end
@@ -225,8 +225,8 @@ describe "Trash comment relations" do
   it "paginates a deletion batch and locates ancestors on their correct global trash page" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-batch-pages", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "root")
     replies = Array.new(21) do |index|
       ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "reply #{index}")
     end
@@ -236,7 +236,7 @@ describe "Trash comment relations" do
     deleted_at = root.reload.soft_deleted_at.not_nil!
 
     20.times do |index|
-      comment = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "another batch #{index}")
+      comment = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "another batch #{index}")
 
       Timecop.freeze(deleted_at + (index + 1).seconds) { DeleteComment.delete!(comment) }
     end
@@ -311,8 +311,8 @@ describe "Trash comment relations" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     user = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/trash-kept-ancestor", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "root")
     path = Admin::Trash::ShowComment.with(id: root.id).path
     response = ApiClient.new.get("#{path}?backdoor_user_id=#{admin.id}")
 
@@ -337,8 +337,8 @@ describe "Trash comment relations" do
     admin = UserFactory.create &.email("trash-relations-admin@example.com")
     user = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/trash-translations", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "child")
 
     DeleteComment.delete!(root, delete_descendants: true)

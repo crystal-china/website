@@ -55,7 +55,7 @@ class Users::Show < BrowserAction
       .publicly_visible_topic_comments
       .created_at.desc_order
       .id.desc_order
-      .preload_comment_thread(&.preload_topic(&.preload_node))
+      .preload_comment_section(&.preload_topic(&.preload_node))
 
     pages, comments = paginate(query, per_page: App::DEFAULT_PER_PAGE)
 

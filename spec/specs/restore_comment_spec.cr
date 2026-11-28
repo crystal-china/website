@@ -8,11 +8,11 @@ describe RestoreComment do
       content: "正文"
     )
 
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
 
     root = CreateComment.create!(
       user_id: user.id,
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       content: "根评论"
     )
 
@@ -82,18 +82,18 @@ describe RestoreComment do
       content: "正文"
     )
 
-    topic_thread = CommentThreadQuery.new.topic_id(topic.id).first
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
+    topic_thread = CommentSectionQuery.new.topic_id(topic.id).first
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
 
     topic_comment = CreateComment.create!(
       user_id: user.id,
-      comment_thread_id: topic_thread.id,
+      comment_section_id: topic_thread.id,
       content: "主题评论"
     )
 
     doc_comment = CreateComment.create!(
       user_id: user.id,
-      comment_thread_id: doc_thread.id,
+      comment_section_id: doc_thread.id,
       content: "文档评论"
     )
 

@@ -10,7 +10,7 @@ class Topic < BaseModel
     belongs_to node : Node
     belongs_to last_reply_user : User?
     belongs_to closed_by : User?
-    has_one comment_thread : CommentThread?
+    has_one comment_section : CommentSection?
     has_many topic_follows : TopicFollow
 
     column title : String

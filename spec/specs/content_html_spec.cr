@@ -20,8 +20,8 @@ describe "Stored content HTML" do
     user = UserFactory.create
     source = %(**hello** @a_b_c中文 <img src="image.png" onerror="alert(1)">)
     topic = html_topic(user, source)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: source)
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: source)
 
     assert_stored_html(topic, source)
     assert_stored_html(comment, source)
@@ -43,8 +43,8 @@ describe "Stored content HTML" do
   it "writes paired HTML even when a stale comment's new Markdown produces the same HTML" do
     user = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/stored-html")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    original = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "**hello**")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    original = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**hello**")
     expected_html = original.content_html
 
     UpdateComment.update!(original, content: "goodbye")
@@ -58,8 +58,8 @@ describe "Stored content HTML" do
   it "regenerates HTML on body edits but not on title changes, votes, deletion or restoration" do
     user = UserFactory.create
     topic = html_topic(user)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "**hello**")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**hello**")
     html = comment.content_html
 
     topic = UpdateTopic.update!(topic, title: "Changed title")
@@ -105,27 +105,27 @@ describe "Stored content HTML" do
   it "reads stored HTML in topic pages, comment cards and RSS, with a legacy NULL fallback" do
     user = UserFactory.create
     topic = html_topic(user)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "**hello**")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**hello**")
 
     # Different stored bodies prove that these reads do not render the Markdown again.
     TopicQuery.new.id(topic.id).update(content_html: "<p>cached topic body</p>")
     CommentQuery.new.id(comment.id).update(content_html: "<p>cached comment body</p>")
     ApiClient.new.get("/forum/#{topic.id}").body.should contain("cached topic body")
-    ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}").body.should contain("cached comment body")
+    ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}").body.should contain("cached comment body")
     ApiClient.new.headers("Accept": "application/rss+xml").get("/forum/feed.xml").body.should contain("cached topic body")
 
     TopicQuery.new.id(topic.id).update(content_html: nil)
     CommentQuery.new.id(comment.id).update(content_html: nil)
     ApiClient.new.get("/forum/#{topic.id}").body.should contain("<strong>hello</strong>")
-    ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}").body.should contain("<strong>hello</strong>")
+    ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}").body.should contain("<strong>hello</strong>")
   end
 
   it "rebuilds outdated HTML, including deleted records, without changing timestamps, notifications or counters" do
     user = UserFactory.create
     topic = html_topic(user)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "**root**")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**root**")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "**child**")
     DeleteComment.delete!(child)
     DeleteTopic.delete!(topic)

@@ -23,7 +23,7 @@ class Forum::TopicClosedOrReopened < BaseComponent
       mount(
         Forum::ReplyForm,
         topic: topic,
-        comment_thread_id: topic.comment_thread.not_nil!.id
+        comment_section_id: topic.comment_section.not_nil!.id
       )
     end
 

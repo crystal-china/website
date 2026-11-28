@@ -4,7 +4,7 @@ class RestoreComment < Avram::Operation
   # 恢复一条软删除评论，返回恢复后的评论和原删除时间，用于识别删除批次。
   def run : NamedTuple(comment: Comment, deleted_at: Time)?
     deleted_comments_query = CommentQuery.new.only_soft_deleted.id(deleted_comment.id)
-    thread = CommentThreadQuery.find(deleted_comment.comment_thread_id)
+    thread = CommentSectionQuery.find(deleted_comment.comment_section_id)
     result : NamedTuple(comment: Comment, deleted_at: Time)? = nil
 
     # 已经确定不可恢复时直接返回，不进入加锁流程。

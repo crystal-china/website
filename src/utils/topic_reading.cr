@@ -31,7 +31,7 @@ module TopicReading
     return unless reading && reading.last_read_reply_id < last_reply_id
 
     CommentQuery.new
-      .join_comment_thread(CommentThreadQuery.new.topic_id(topic.id))
+      .join_comment_section(CommentSectionQuery.new.topic_id(topic.id))
       .id.gt(reading.last_read_reply_id)
       .id.lte(last_reply_id)
       .id.asc_order

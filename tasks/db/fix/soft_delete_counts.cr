@@ -23,8 +23,8 @@ class Db::Fix::SoftDeleteCounts < LuckyTask::Task
 
       rebuild_counter_for(
         source_table: "comments",
-        source_foreign_key: "comment_thread_id",
-        target_table: "comment_threads",
+        source_foreign_key: "comment_section_id",
+        target_table: "comment_sections",
         target_counter_column: "root_comments_count",
         soft_delete_column: "soft_deleted_at",
         when: "parent_id IS NULL"

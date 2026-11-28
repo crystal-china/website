@@ -14,8 +14,8 @@ class Db::CleanMissingDocs < LuckyTask::Task
       path = doc.path_index
       next if path.starts_with?("/docs/") && MarkdownFile.resolve(path.sub(%r{\A/docs/}, ""))
 
-      thread = CommentThreadQuery.new.doc_id(doc.id).first?
-      comments = thread ? CommentQuery.new.comment_thread_id(thread.id).select_count : 0
+      thread = CommentSectionQuery.new.doc_id(doc.id).first?
+      comments = thread ? CommentQuery.new.comment_section_id(thread.id).select_count : 0
       votes = VoteQuery.new.doc_id(doc.id).select_count
       floor_counter = thread.try(&.floor_counter) || 0
 
@@ -36,12 +36,12 @@ class Db::CleanMissingDocs < LuckyTask::Task
     AppDatabase.transaction do
       candidates.each do |id|
         doc = DocQuery.new.id(id).for_update.first
-        thread = CommentThreadQuery.new.doc_id(id).for_update.first?
+        thread = CommentSectionQuery.new.doc_id(id).for_update.first?
         changed = "#{doc.path_index} changed during cleanup; nothing was deleted"
 
         if thread
           raise changed if thread.floor_counter > 0
-          raise changed if CommentQuery.new.comment_thread_id(thread.id).select_count > 0
+          raise changed if CommentQuery.new.comment_section_id(thread.id).select_count > 0
         end
         raise changed if VoteQuery.new.doc_id(id).select_count > 0
         raise changed if doc.path_index.starts_with?("/docs/") && MarkdownFile.resolve(doc.path_index.sub(%r{\A/docs/}, ""))

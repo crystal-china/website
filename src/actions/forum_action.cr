@@ -51,7 +51,7 @@ abstract class ForumAction < BrowserAction
     current_user : User? = self.current_user,
   ) : Lucky::Response
     topic = TopicQuery.preload_last_reply_user(topic)
-    comment_thread = CommentThreadQuery.new.topic_id(topic.id).first
+    comment_section = CommentSectionQuery.new.topic_id(topic.id).first
     can_delete_topic = false
     topic_followed = false
     author_followed = false
@@ -104,7 +104,7 @@ abstract class ForumAction < BrowserAction
       Forum::ShowPage,
       topic: topic,
       view_count: view_count,
-      comment_thread: comment_thread,
+      comment_section: comment_section,
       focused_comment_id: focused_comment_id,
       can_delete_topic: can_delete_topic,
       topic_followed: topic_followed,

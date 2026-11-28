@@ -19,7 +19,7 @@ module NotificationDelivery
   def self.comment_created(comment : Comment, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
     # 接收通知的 user_id => 通知类型
     recipients = user_follow_recipients(comment.user_id, :followed_user_reply)
-    thread = comment.comment_thread!
+    thread = comment.comment_section!
 
     # 这里使用哈希合并，为针对同一个人针对同一个 target 的通知去重。
     if (topic_id = thread.topic_id)
@@ -130,7 +130,7 @@ module NotificationDelivery
       # 主题被编辑、移动节点、删除，或者正文里包含 @用户
       source_title = record.title
     else
-      thread = record.comment_thread!
+      thread = record.comment_section!
       topic_id = thread.topic_id
       comment_id = record.id
 

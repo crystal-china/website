@@ -6,7 +6,7 @@ abstract class DocLayout < MainLayout
   needs formatter : Tartrazine::Formatter
   needs doc : Doc
   needs view_count : Int32
-  needs comment_thread : CommentThread
+  needs comment_section : CommentSection
   needs markdown_path : String
   needs markdown_source : String
 
@@ -133,10 +133,10 @@ abstract class DocLayout < MainLayout
           # 只是一个占位符，会被 htmx 请求覆盖
           mount(
             ::Comments::Form,
-            comment_thread_id: comment_thread.id
+            comment_section_id: comment_section.id
           )
 
-          render_comments_placeholder(comment_thread_id: comment_thread.id)
+          render_comments_placeholder(comment_section_id: comment_section.id)
         end
       end
 

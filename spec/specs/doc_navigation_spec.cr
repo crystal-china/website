@@ -45,7 +45,7 @@ describe "Document partial navigation" do
     document = XML.parse_html(response.body)
     content = document.xpath_node("//div[@id='doc-content']").not_nil!
     child_doc = DocQuery.new.path_index(next_path).first
-    child_thread = CommentThreadQuery.new.doc_id(child_doc.id).first
+    child_thread = CommentSectionQuery.new.doc_id(child_doc.id).first
     form = content.xpath_node(".//section[@id='form_with_comments']/form").not_nil!
     comments = content.xpath_node(".//div[@id='comments']").not_nil!
     previous_path = content.xpath_node(".//article/nav//a[@href='/docs/index']").not_nil!["href"]
@@ -63,7 +63,7 @@ describe "Document partial navigation" do
     document.xpath_nodes("//dialog[@id='comment-dialog']").size.should eq(1)
     content.xpath_node(".//footer").should_not be_nil
     form["data-draft-key"].should eq("#{user.id}:thread:#{child_thread.id}")
-    URI.parse(comments["hx-get"]).query_params["comment_thread_id"].should eq(child_thread.id.to_s)
+    URI.parse(comments["hx-get"]).query_params["comment_section_id"].should eq(child_thread.id.to_s)
     document.xpath_node("//head").not_nil!["hx-head"].should eq("merge")
     document.xpath_node("//head/title").not_nil!.content.should eq("Crystal China - 第二篇文档")
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq(canonical_url)
@@ -79,7 +79,7 @@ describe "Document partial navigation" do
     document = XML.parse_html(response.body)
     content = document.xpath_node("//div[@id='doc-content']").not_nil!
     first_doc = DocQuery.new.path_index(previous_path).first
-    first_thread = CommentThreadQuery.new.doc_id(first_doc.id).first
+    first_thread = CommentSectionQuery.new.doc_id(first_doc.id).first
 
     response.status_code.should eq(200)
     content.xpath_node(".//h1[@class='doc-page-title']").not_nil!.content.should eq("第一篇文档")

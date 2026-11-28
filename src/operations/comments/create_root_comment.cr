@@ -1,5 +1,5 @@
 class CreateRootComment < Avram::Operation
-  needs thread : CommentThread
+  needs thread : CommentSection
   needs user_id : Int64
   needs content : String
 
@@ -18,7 +18,7 @@ class CreateRootComment < Avram::Operation
       return nil
     end
 
-    if CommentThreadQuery.new.id(thread.id).belongs_to_closed_topic?
+    if CommentSectionQuery.new.id(thread.id).belongs_to_closed_topic?
       @rejection_reason = RejectionReason::TopicClosed
 
       return nil
@@ -26,7 +26,7 @@ class CreateRootComment < Avram::Operation
 
     CreateComment.create!(
       user_id: user_id,
-      comment_thread_id: thread.id,
+      comment_section_id: thread.id,
       content: content
     )
   end

@@ -7,12 +7,12 @@ class Admin::Trash::PreviewTopic < AdminAction
       .id(id)
       .preload_user
       .preload_node
-      .preload_comment_thread
+      .preload_comment_section
       .first
 
     query = CommentQuery.new
       .with_soft_deleted
-      .comment_thread_id(topic.comment_thread.not_nil!.id)
+      .comment_section_id(topic.comment_section.not_nil!.id)
       .id.asc_order
       .preload_user
 

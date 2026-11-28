@@ -3,7 +3,7 @@ class Forum::ShowPage < ForumLayout
 
   needs topic : Topic
   needs view_count : Int32
-  needs comment_thread : CommentThread
+  needs comment_section : CommentSection
   needs can_delete_topic : Bool
   needs topic_followed : Bool
   needs author_followed : Bool
@@ -134,14 +134,14 @@ HYPER
         class: "mt-10 space-y-6 [&:has([data-topic-closed])_[data-comment-reply]]:hidden"
       ) do
         render_comments_placeholder(
-          comment_thread_id: comment_thread.id,
+          comment_section_id: comment_section.id,
           focused_comment_id: focused_comment_id
         )
 
         mount(
           Forum::ReplyForm,
           topic: topic,
-          comment_thread_id: comment_thread.id
+          comment_section_id: comment_section.id
         )
       end
     end

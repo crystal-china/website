@@ -4,13 +4,13 @@ describe "Comment replies toolbar" do
   it "keeps the toggle, count, and sort together without changing the main toolbar or load-more responses" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/replies-toolbar", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     replies = Array.new(12) do |index|
       ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "reply #{index}")
     end
 
-    response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}")
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}")
     document = XML.parse_html(response.body)
     toggle = document.xpath_node("//div[@id='comment-#{root.id}-replies-toggle']").not_nil!
     expand = toggle.xpath_node("./button[not(@hidden)]").not_nil!

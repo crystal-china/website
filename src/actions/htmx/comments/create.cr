@@ -1,8 +1,8 @@
-# 给主题或文档的 CommentThread 新建顶级评论，成功后刷新主评论区。
+# 给主题或文档的 CommentSection 新建顶级评论，成功后刷新主评论区。
 class Htmx::Comments::Create < CommentAction
   param content : String = ""
   param order_by : String = "desc"
-  param comment_thread_id : Int64?
+  param comment_section_id : Int64?
 
   post "/htmx/comments" do
     me = current_user
@@ -10,11 +10,11 @@ class Htmx::Comments::Create < CommentAction
     return head 401 if me.nil?
     return head 400 if content.blank?
 
-    thread_id = comment_thread_id
+    thread_id = comment_section_id
 
     return head 400 if thread_id.nil?
 
-    thread = CommentThreadQuery.find(thread_id)
+    thread = CommentSectionQuery.find(thread_id)
     comment = CreateRootComment.run(
       user_id: me.id,
       thread: thread,
@@ -30,7 +30,7 @@ class Htmx::Comments::Create < CommentAction
       created_comment
     end
 
-    pagination = comments_pagination(comment_thread_id: thread_id, order_by: order_by)
+    pagination = comments_pagination(comment_section_id: thread_id, order_by: order_by)
     topic : Topic? = nil
 
     if (topic_id = thread.topic_id)

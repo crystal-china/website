@@ -1,6 +1,6 @@
 class Htmx::Comments::Index < CommentAction
   param order_by : String = "desc"
-  param comment_thread_id : Int64?
+  param comment_section_id : Int64?
   param root_id : Int64?
   param comment_id : Int64?
   @focused_page : Int32?
@@ -9,10 +9,10 @@ class Htmx::Comments::Index < CommentAction
     page_number = params.get?(:page).try &.to_i
     root_comment : Comment? = nil
 
-    return head 400 if comment_thread_id.nil? == root_id.nil?
+    return head 400 if comment_section_id.nil? == root_id.nil?
 
-    if (thread_id = comment_thread_id)
-      return head 404 unless CommentThreadQuery.find(thread_id).target_visible?
+    if (thread_id = comment_section_id)
+      return head 404 unless CommentSectionQuery.find(thread_id).target_visible?
     elsif (root_comment_id = root_id)
       root_comment = CommentQuery.find(root_comment_id)
 
@@ -25,7 +25,7 @@ class Htmx::Comments::Index < CommentAction
       focused_comment = CommentQuery.find(focus_id)
 
       return head 404 unless comment_available?(focused_comment)
-      return head 404 if comment_thread_id && focused_comment.comment_thread_id != comment_thread_id
+      return head 404 if comment_section_id && focused_comment.comment_section_id != comment_section_id
       return head 404 if root_id && focused_comment.root_id != root_id
 
       # 如果是打开在 root_comment 下隐藏的子评论，请求会执行两次，两次分别进入不同的分支。
@@ -33,9 +33,9 @@ class Htmx::Comments::Index < CommentAction
       # 第二次：anchor = 子评论123 preceding = 根评论100下面的所有子评论
       #
       # 即：找外层的根评论，再找内层的目标子评论。如果目标本身就是根评论，只需要第一次请求
-      if comment_thread_id
+      if comment_section_id
         anchor = focused_comment.root_id ? CommentQuery.find(focused_comment.root_id.not_nil!) : focused_comment
-        preceding = CommentQuery.new.comment_thread_id(comment_thread_id.not_nil!).parent_id.is_nil
+        preceding = CommentQuery.new.comment_section_id(comment_section_id.not_nil!).parent_id.is_nil
       else
         anchor = focused_comment
         preceding = CommentQuery.new.root_id(root_id.not_nil!)
@@ -47,7 +47,7 @@ class Htmx::Comments::Index < CommentAction
     end
 
     pagination = comments_pagination(
-      comment_thread_id: comment_thread_id,
+      comment_section_id: comment_section_id,
       root_id: root_id,
       order_by: order_by
     )
@@ -72,12 +72,12 @@ class Htmx::Comments::Index < CommentAction
           pagination: pagination
         )
       else
-        # 普通主评论区首次加载、切换排序, ?comment_thread_id=10
+        # 普通主评论区首次加载、切换排序, ?comment_section_id=10
         render_comment_list(pagination, nil)
       end
     else
       # 通知定位，可以是主评论区定位，也可以是子回复区定位
-      # - 定位所属根评论 ?comment_thread_id=10&comment_id=113
+      # - 定位所属根评论 ?comment_section_id=10&comment_id=113
       # - 定位具体子评论 ?root_id=100&comment_id=113
       render_comment_list(pagination, focused_comment)
     end

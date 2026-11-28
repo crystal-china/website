@@ -12,7 +12,7 @@ class Admin::Comments::Index < AdminAction
       .publicly_visible_comments
       .id.desc_order
       .preload_user
-      .preload_comment_thread(&.preload_topic.preload_doc)
+      .preload_comment_section(&.preload_topic.preload_doc)
 
     query = query.where("comments.content ILIKE ?", "%#{SqlLike.escape(keyword)}%") if keyword.present?
     query = query.join_user(UserQuery.new.with_login_name(author_login_name)) if author_login_name.present?

@@ -19,7 +19,7 @@ class Comment < BaseModel
   end
 
   table do
-    belongs_to comment_thread : CommentThread
+    belongs_to comment_section : CommentSection
     belongs_to parent : Comment?
     belongs_to root : Comment?
     belongs_to user : User

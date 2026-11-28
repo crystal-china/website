@@ -118,8 +118,8 @@ describe "Followed topics list" do
     [older, newer].each do |topic|
       SaveTopicFollow.create!(topic_id: topic.id, follower_id: user.id)
     end
-    thread = CommentThreadQuery.new.topic_id(older.id).first
-    CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "推动主题活跃时间", created_at: newer.created_at + 1.minute)
+    thread = CommentSectionQuery.new.topic_id(older.id).first
+    CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "推动主题活跃时间", created_at: newer.created_at + 1.minute)
     response = ApiClient.new.get("/forum?following=true&backdoor_user_id=#{user.id}")
     document = XML.parse_html(response.body)
     articles = document.xpath_nodes("//section[@id='forum-topics']//article")

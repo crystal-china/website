@@ -1,7 +1,7 @@
 @[Rosetta::Translatable::Config(prefix: "forum.show_page")]
 class Forum::ReplyForm < BaseComponent
   needs topic : Topic
-  needs comment_thread_id : Int64
+  needs comment_section_id : Int64
 
   def render : Nil
     div id: "topic-#{topic.id}-reply-form" do
@@ -17,7 +17,7 @@ class Forum::ReplyForm < BaseComponent
       else
         mount(
           Comments::Form,
-          comment_thread_id: comment_thread_id
+          comment_section_id: comment_section_id
         )
       end
     end

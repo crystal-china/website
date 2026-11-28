@@ -179,8 +179,8 @@ describe "Internationalization" do
   it "includes mention guidance in the editor placeholder without a separate footer" do
     user = UserFactory.create
     doc = DocContent.sync("/docs/editor-placeholder", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "root")
 
     {"zh-CN" => "最多提及 5 人", "en" => "Mention up to 5 users"}.each do |locale, limit|
       response = ApiClient.new.get("/htmx/comments/new?id=#{comment.id}&locale=#{locale}&backdoor_user_id=#{user.id}")
@@ -244,7 +244,7 @@ describe "Internationalization" do
       comments: CommentQuery.new,
       page:     nil,
       count:    0_i64,
-      url:      "/htmx/comments?comment_thread_id=1",
+      url:      "/htmx/comments?comment_section_id=1",
       order_by: "desc",
     }
 

@@ -27,13 +27,13 @@ describe "Admin comments" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Sources", slug: "sources", summary: "Comments", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Comment source topic", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Root comment")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Root comment")
     long_content = "长" * 90
     reply = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: long_content)
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "Document comment")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "Document comment")
 
     SetCommentWithdrawal.run!(comment_id: reply.id, actor: author, withdrawn: true)
 
@@ -78,12 +78,12 @@ describe "Admin comments" do
     admin = UserFactory.create &.email("comments-admin@example.com")
     node = SaveNode.create!(name: "Location", slug: "location", summary: "Comments", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: admin.id, node_id: node.id, title: "Location topic", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Root")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Root")
     reply = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Reply")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: admin.id, comment_thread_id: doc_thread.id, content: "Document comment")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: admin.id, comment_section_id: doc_thread.id, content: "Document comment")
 
     {root => "/forum/#{topic.id}", reply => "/forum/#{topic.id}", doc_comment => doc.path_index}.each do |comment, source|
       response = ApiClient.new.get("/comments/#{comment.id}?backdoor_user_id=#{admin.id}")
@@ -99,13 +99,13 @@ describe "Admin comments" do
     other_author = UserFactory.create
     node = SaveNode.create!(name: "Search", slug: "search", summary: "Comments", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Source", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    topic_comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Needle in a topic")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    topic_comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Needle in a topic")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "NEEDLE in a document")
-    wrong_author = CreateComment.create!(user_id: other_author.id, comment_thread_id: thread.id, content: "Needle by another author")
-    wrong_keyword = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "Unrelated")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "NEEDLE in a document")
+    wrong_author = CreateComment.create!(user_id: other_author.id, comment_section_id: thread.id, content: "Needle by another author")
+    wrong_keyword = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Unrelated")
     response = ApiClient.new.get("/admin/comments?q=%20needle%20&login_name=%20COMMENTAUTHOR%20&backdoor_user_id=#{admin.id}")
     document = XML.parse_html(response.body)
 
@@ -130,17 +130,17 @@ describe "Admin comments" do
     admin = UserFactory.create &.email("comments-admin@example.com")
     node = SaveNode.create!(name: "Visibility", slug: "visibility", summary: "Comments", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: admin.id, node_id: node.id, title: "Visible source", content: "Body")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    visible = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Visible")
-    deleted = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Deleted")
-    deleted_root = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Deleted root")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    visible = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Visible")
+    deleted = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Deleted")
+    deleted_root = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Deleted root")
     deleted_reply = ReplyToComment.create!(user_id: admin.id, parent_id: deleted_root.id, content: "Deleted reply")
     deleted_topic = CreateTopic.create!(user_id: admin.id, node_id: node.id, title: "Deleted source", content: "Body")
-    deleted_thread = CommentThreadQuery.new.topic_id(deleted_topic.id).first
-    topic_comment = CreateComment.create!(user_id: admin.id, comment_thread_id: deleted_thread.id, content: "Hidden with topic")
+    deleted_thread = CommentSectionQuery.new.topic_id(deleted_topic.id).first
+    topic_comment = CreateComment.create!(user_id: admin.id, comment_section_id: deleted_thread.id, content: "Hidden with topic")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: admin.id, comment_thread_id: doc_thread.id, content: "Hidden with document")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: admin.id, comment_section_id: doc_thread.id, content: "Hidden with document")
 
     DeleteComment.delete!(deleted)
     DeleteComment.delete!(deleted_root, delete_descendants: true)
@@ -161,10 +161,10 @@ describe "Admin comments" do
   it "escapes preview HTML and treats LIKE wildcard characters and backslashes as literal search text" do
     admin = UserFactory.create &.email("comments-admin@example.com")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    literal = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "<script>alert(1)</script> 100%_ back\\slash")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    literal = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "<script>alert(1)</script> 100%_ back\\slash")
 
-    CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "100XA backslash")
+    CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "100XA backslash")
 
     {"%", "_", "\\"}.each do |keyword|
       response = ApiClient.new.get("/admin/comments?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
@@ -180,9 +180,9 @@ describe "Admin comments" do
   it "paginates newest comments first and preserves keyword and author filters" do
     admin = UserFactory.create &.email("comments-admin@example.com")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
     comments = Array.new(App::DEFAULT_PER_PAGE + 1) do |index|
-      CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Paged comment #{index}")
+      CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Paged comment #{index}")
     end
     response = ApiClient.new.get("/admin/comments?q=Paged%20comment&login_name=#{admin.login_name}&backdoor_user_id=#{admin.id}")
     document = XML.parse_html(response.body)

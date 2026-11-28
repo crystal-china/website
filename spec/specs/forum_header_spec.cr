@@ -6,8 +6,8 @@ describe "Forum topic header" do
     reader = UserFactory.create
     node = SaveNode.create!(name: "标题导航", slug: "topic-title-link", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "点击标题回到开头", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "定位评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "定位评论")
     topic_path = Forum::Show.with(id: topic.id, node: node.slug, following: true, only_show_unread: true).path
 
     {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
@@ -29,7 +29,7 @@ describe "Forum topic header" do
       comments_path = document.xpath_node("//div[@id='comments']").not_nil!["hx-get"]
       query = URI.parse(comments_path).query_params
 
-      query["comment_thread_id"].should eq(thread.id.to_s)
+      query["comment_section_id"].should eq(thread.id.to_s)
       query["comment_id"].should eq(comment.id.to_s)
     end
   end
@@ -124,13 +124,13 @@ describe "Forum topic header" do
     replier = UserFactory.create
     node = SaveNode.create!(name: "最后回复", slug: "last-reply-header", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "详情页最后回复", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     last_reply_path = "//article/header/div/p/span[time][2]"
     response = ApiClient.new.get("/forum/#{topic.id}")
 
     XML.parse_html(response.body).xpath_node(last_reply_path).should be_nil
 
-    reply = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "新的回复")
+    reply = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "新的回复")
 
     {"zh-CN" => {"最后由", "发布于"}, "en" => {"Last reply by", "Posted"}}.each do |locale, labels|
       {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|

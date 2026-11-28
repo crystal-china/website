@@ -1,7 +1,7 @@
-class CommentThread < BaseModel
+class CommentSection < BaseModel
   # 查询该评论区所属的主题或文档当前是否允许公开访问。
   def target_visible? : Bool
-    CommentThreadQuery.new.id(id).target_available(true).any?
+    CommentSectionQuery.new.id(id).target_available(true).any?
   end
 
   table do

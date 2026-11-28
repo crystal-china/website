@@ -20,8 +20,8 @@ describe "Management notifications" do
   it "allows a later mention after a reply, but deduplicates repeated mentions" do
     author = UserFactory.create
     responder = UserFactory.create
-    thread = CommentThreadQuery.new.topic_id(notification_topic(author).id).first
-    comment = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: "普通回复")
+    thread = CommentSectionQuery.new.topic_id(notification_topic(author).id).first
+    comment = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "普通回复")
     reply_notification = NotificationQuery.new.user_id(author.id).first
     SaveNotification.update!(reply_notification, read_at: Time.utc)
 
@@ -93,8 +93,8 @@ describe "Management notifications" do
     admin = UserFactory.create &.email("notification-admin@example.com")
     mentioned = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/management-notifications", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "原评论")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "原评论")
 
     comment = UpdateComment.update!(comment, content: "@#{mentioned.login_name} 管理员补充", actor_id: admin.id)
     comment = UpdateComment.update!(comment, content: "再次补充", actor_id: admin.id)
@@ -113,8 +113,8 @@ describe "Management notifications" do
     author = UserFactory.create
     admin = UserFactory.create &.email("notification-admin@example.com")
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "被删除的评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "被删除的评论")
 
     DeleteComment.delete!(comment, actor_id: admin.id)
     comment = CommentQuery.new.only_soft_deleted.id(comment.id).first.restore
@@ -147,8 +147,8 @@ describe "Management notifications" do
     admin = UserFactory.create &.email("notification-admin@example.com")
     outsider = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "原评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "原评论")
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       response = ApiClient.new.put("/forum/#{topic.id}?backdoor_user_id=#{outsider.id}", topic: {title: "非法修改"}, content: "非法修改")
@@ -179,8 +179,8 @@ describe "Management notifications" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: "普通回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "普通回复")
     NotificationQuery.new.delete
 
     2.times { NotificationDelivery.comment_created(comment, [] of String) }
@@ -201,9 +201,9 @@ describe "Management notifications" do
     admin = UserFactory.create &.email("notification-admin@example.com")
     followers = Array.new(5) { UserFactory.create }
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     followers.each { |follower| SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id) }
-    comment = CreateComment.create!(user_id: replier.id, comment_thread_id: thread.id, content: "新回复")
+    comment = CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "新回复")
     first_notification = NotificationQuery.new.user_id(followers.first.id).first
     SaveNotification.update!(first_notification, read_at: Time.utc)
     NotificationQuery.new.user_id(followers.last.id).delete
@@ -270,15 +270,15 @@ describe "Mention notification preferences" do
     mentioned = UserFactory.create
     editor = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "@#{mentioned.login_name} 原有提及")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "@#{mentioned.login_name} 原有提及")
     historical = NotificationQuery.new.user_id(mentioned.id).first
 
     mentioned = UpdateUser.update!(mentioned, mention_notifications_enabled: false)
     topic = UpdateTopic.update!(topic, content: "@#{mentioned.login_name} 主题提及", actor_id: author.id)
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "@#{mentioned.login_name} 新评论提及")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "@#{mentioned.login_name} 新评论提及")
     UpdateComment.update!(comment, content: "@#{mentioned.login_name} 他人编辑提及", actor_id: editor.id)
-    CreateComment.create!(user_id: mentioned.id, comment_thread_id: thread.id, content: "@#{mentioned.login_name} 提及自己")
+    CreateComment.create!(user_id: mentioned.id, comment_section_id: thread.id, content: "@#{mentioned.login_name} 提及自己")
     NotificationQuery.new.user_id(mentioned.id).select_count.should eq(1)
     NotificationQuery.find(historical.id).excerpt.should eq("@#{mentioned.login_name} 原有提及")
 
@@ -291,11 +291,11 @@ describe "Mention notification preferences" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根评论")
     UpdateUser.update!(author, mention_notifications_enabled: false)
 
-    top = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: "@#{author.login_name} 普通主题回复")
+    top = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "@#{author.login_name} 普通主题回复")
     child = ReplyToComment.create!(user_id: responder.id, parent_id: root.id, content: "@#{author.login_name} 直接回复")
     NotificationQuery.new.user_id(author.id).for_target(top).first.kind.should eq(Notification::Kind::TopicReply)
     NotificationQuery.new.user_id(author.id).for_target(child).first.kind.should eq(Notification::Kind::CommentReply)
@@ -454,7 +454,7 @@ describe "Notifications" do
     user = UserFactory.create
     other = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/notification-status", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
     client = ApiClient.new.headers("HX-Current-URL": "http://localhost/notifications", "HX-Request-Type": "partial")
     path = "/htmx/online_users?backdoor_user_id=#{user.id}"
 
@@ -466,7 +466,7 @@ describe "Notifications" do
       response.body.should_not contain("条未读通知")
       response.body.should contain(%(aria-controls="notifications-dialog"))
 
-      response = client.post("/htmx/comments?backdoor_user_id=#{user.id}", comment_thread_id: thread.id, content: "@#{user.login_name} 提交后更新通知")
+      response = client.post("/htmx/comments?backdoor_user_id=#{user.id}", comment_section_id: thread.id, content: "@#{user.login_name} 提交后更新通知")
       response.status_code.should eq(200)
       response.body.should_not contain(%(hx-target="#notification-status"))
       NotificationQuery.new.user_id(user.id).read_at.is_nil.select_count.should eq(1)
@@ -515,8 +515,8 @@ describe "Notifications" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "自己的主题")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "自己的主题")
     NotificationQuery.new.select_count.should eq(0)
 
     child = ReplyToComment.create!(user_id: responder.id, parent_id: root.id, content: "回复作者")
@@ -536,8 +536,8 @@ describe "Notifications" do
   it "allows explicit self-mentions but does not notify ordinary self-replies" do
     author = UserFactory.create &.login_name("xiaoming")
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "自己的主题")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "自己的主题")
     ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "回复自己")
     NotificationQuery.new.select_count.should eq(0)
 
@@ -558,14 +558,14 @@ describe "Notifications" do
     author = UserFactory.create
     parent_author = UserFactory.create
     responder = UserFactory.create
-    thread = CommentThreadQuery.new.topic_id(notification_topic(author).id).first
-    root = CreateComment.create!(user_id: parent_author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(notification_topic(author).id).first
+    root = CreateComment.create!(user_id: parent_author.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: responder.id, parent_id: root.id, content: "子评论")
     NotificationQuery.new.for_target(child).results.map(&.user_id).sort!.should eq([author.id, parent_author.id].sort)
 
     doc = SaveDoc.create!(path_index: "/docs/notifications", content: "文档正文")
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_root = CreateComment.create!(user_id: parent_author.id, comment_thread_id: doc_thread.id, content: "文档评论")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_root = CreateComment.create!(user_id: parent_author.id, comment_section_id: doc_thread.id, content: "文档评论")
     NotificationQuery.new.for_target(doc_root).any?.should be_false
     doc_child = ReplyToComment.create!(user_id: responder.id, parent_id: doc_root.id, content: "文档子评论")
     notification = NotificationQuery.new.for_target(doc_child).first
@@ -584,8 +584,8 @@ describe "Notifications" do
     mentioned = UserFactory.create &.login_name("xiaoming")
     added = UserFactory.create &.login_name("new_friend")
     code_user = UserFactory.create &.login_name("example_user")
-    thread = CommentThreadQuery.new.topic_id(notification_topic(author).id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: <<-MARKDOWN)
+    thread = CommentSectionQuery.new.topic_id(notification_topic(author).id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: <<-MARKDOWN)
       请@xiaoming，看看这个例子。`@example_user` 并不是提及。
 
       ```crystal
@@ -703,11 +703,11 @@ describe "Notifications" do
     author = UserFactory.create
     mentioned = UserFactory.create &.login_name("zw963")
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
 
     (1..4).each do |count|
       source = "谢谢 #{"\\" * count}@#{mentioned.login_name}。"
-      comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: source)
+      comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: source)
       new_topic = CreateTopic.create!(user_id: author.id, node_id: topic.node_id, title: "转义提及测试", content: source)
 
       NotificationQuery.new.user_id(mentioned.id).for_target(comment).kind(Notification::Kind::Mention).any?.should eq(count.even?)
@@ -730,8 +730,8 @@ describe "Notifications" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "私有根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "私有根评论")
     child = ReplyToComment.create!(user_id: responder.id, parent_id: root.id, content: "隐藏正文不能泄露")
     DeleteComment.delete!(root, delete_descendants: true)
 
@@ -769,8 +769,8 @@ describe "Notifications" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: "历史通知摘要")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "历史通知摘要")
     notification = NotificationQuery.new.for_target(comment).first
 
     CommentQuery.new.id(comment.id).delete
@@ -795,9 +795,9 @@ describe "Notifications" do
     author = UserFactory.create
     responder = UserFactory.create
     topic = notification_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     content = %(<script>alert("snapshot")</script>) + "中文摘要" * 40
-    comment = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: content)
+    comment = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: content)
     notification = NotificationQuery.new.for_target(comment).first
 
     notification.actor_id.should eq(responder.id)
@@ -830,8 +830,8 @@ describe "Notifications" do
   it "scopes read operations to the recipient and does not mark a list read automatically" do
     author = UserFactory.create
     responder = UserFactory.create
-    thread = CommentThreadQuery.new.topic_id(notification_topic(author).id).first
-    comment = CreateComment.create!(user_id: responder.id, comment_thread_id: thread.id, content: "回复")
+    thread = CommentSectionQuery.new.topic_id(notification_topic(author).id).first
+    comment = CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "回复")
     notification = NotificationQuery.new.for_target(comment).first
     ApiClient.new.get("/notifications?backdoor_user_id=#{author.id}").status_code.should eq(200)
     NotificationQuery.find(notification.id).read_at.should be_nil
@@ -861,15 +861,15 @@ describe "Notifications" do
   it "locates root and child comments beyond the first page" do
     author = UserFactory.create
     responder = UserFactory.create
-    thread = CommentThreadQuery.new.topic_id(notification_topic(author).id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "要定位的根评论")
+    thread = CommentSectionQuery.new.topic_id(notification_topic(author).id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "要定位的根评论")
     child = ReplyToComment.create!(user_id: responder.id, parent_id: root.id, content: "要定位的子评论")
     (App::SMALL_PER_PAGE + 1).times do |index|
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "较新根评论#{index}")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "较新根评论#{index}")
       ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "较新子评论#{index}")
     end
 
-    {"comment_thread_id=#{thread.id}", "root_id=#{root.id}"}.each do |target|
+    {"comment_section_id=#{thread.id}", "root_id=#{root.id}"}.each do |target|
       {"asc", "desc"}.each do |order|
         response = ApiClient.new.get("/htmx/comments?#{target}&order_by=#{order}")
 
@@ -878,7 +878,7 @@ describe "Notifications" do
       end
     end
 
-    root_response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}&comment_id=#{child.id}")
+    root_response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}&comment_id=#{child.id}")
     root_response.status_code.should eq(200)
     root_response.body.should contain("要定位的根评论")
     root_response.body.should contain("正在定位评论")

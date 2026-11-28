@@ -11,12 +11,12 @@ class Admin::Trash::BatchComments < AdminAction
     batch_deleted_at = Time.parse_rfc3339(deleted_at)
     query = CommentQuery.new
       .only_soft_deleted
-      .comment_thread_id(anchor.comment_thread_id)
+      .comment_section_id(anchor.comment_section_id)
       .soft_deleted_at(batch_deleted_at)
       .id.not.eq(anchor.id)
       .id.desc_order
       .preload_user
-      .preload_comment_thread
+      .preload_comment_section
       .preload_parent
 
     if (focus_id = comment_id) && params.get?(:page).nil?

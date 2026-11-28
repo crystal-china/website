@@ -398,8 +398,8 @@ describe "User follows" do
     user_follower = UserFactory.create
     mentioned = UserFactory.create
     topic = user_follow_topic(owner)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: parent_author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: parent_author.id, comment_section_id: thread.id, content: "根评论")
 
     [owner, parent_author, topic_follower, user_follower, mentioned].each do |user|
       SaveUserFollow.create!(followed_user_id: author.id, follower_id: user.id)
@@ -422,8 +422,8 @@ describe "User follows" do
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "更深回复")
     NotificationQuery.new.user_id(user_follower.id).for_target(grandchild).first.kind.should eq(Notification::Kind::FollowedUserReply)
     doc = SaveDoc.create!(path_index: "/docs/user-follows", content: "文档")
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "文档评论")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "文档评论")
     NotificationQuery.new.user_id(user_follower.id).for_target(doc_comment).first.source_title.should eq(doc.path_index)
     NotificationQuery.new.user_id(author.id).any?.should be_false
     ApiClient.new.get("/notifications?backdoor_user_id=#{user_follower.id}").body.should contain("发表了评论")
@@ -462,8 +462,8 @@ describe "User follows" do
     SaveUserFollow.create!(followed_user_id: author.id, follower_id: follower.id)
     SaveUserFollow.create!(followed_user_id: editor.id, follower_id: follower.id)
     topic = user_follow_topic(author)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "原评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "原评论")
     topic = UpdateTopic.update!(topic, content: "作者编辑", actor_id: author.id)
     topic = UpdateTopic.update!(topic, content: "管理员编辑", actor_id: editor.id)
     comment = UpdateComment.update!(comment, content: "管理员编辑评论", actor_id: editor.id)

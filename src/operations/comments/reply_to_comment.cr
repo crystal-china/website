@@ -9,7 +9,7 @@ class ReplyToComment < Comment::SaveOperation
 
       parent_id.value.try do |parent_id|
         parent_comment = CommentQuery.find(parent_id)
-        comment_thread_id.value = parent_comment.comment_thread_id
+        comment_section_id.value = parent_comment.comment_section_id
         #  - 如果父评论已经知道它属于哪个根评论, 用父评论的 root_id
         #    即：至少是第三级评论，第一级 doc，第二级 root comment, 第三级才是父评论
 
@@ -20,7 +20,7 @@ class ReplyToComment < Comment::SaveOperation
       end
     end
 
-    validate_required user_id, content, parent_id, comment_thread_id
+    validate_required user_id, content, parent_id, comment_section_id
   end
 
   after_save notify_comment_created, if: :new_record?

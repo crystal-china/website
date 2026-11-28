@@ -21,7 +21,7 @@ class CreateCommentReply < Avram::Operation
       return nil
     end
 
-    if CommentThreadQuery.new.id(parent.comment_thread_id).belongs_to_closed_topic?
+    if CommentSectionQuery.new.id(parent.comment_section_id).belongs_to_closed_topic?
       @rejection_reason = RejectionReason::TopicClosed
 
       return nil

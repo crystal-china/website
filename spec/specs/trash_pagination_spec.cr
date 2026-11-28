@@ -3,10 +3,10 @@ require "../spec_helper"
 private def seed_deleted_trash(user : User, kind : String) : Array(Int64)
   if kind == "comments"
     doc = SaveDoc.create!(path_index: "/docs/trash-pagination", content: "回收站分页测试")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
 
     Array.new(21) do |index|
-      comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "回收站评论 #{index}")
+      comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "回收站评论 #{index}")
       DeleteComment.delete!(comment, actor_id: user.id)
       comment.id
     end
@@ -171,13 +171,13 @@ describe "Trash pagination" do
   it "filters deleted comment content and treats LIKE wildcards as literal characters" do
     admin = UserFactory.create &.email("trash-pagination-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/trash-search", content: "搜索测试")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    matching = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "Crystal 100% a_b C:\\temp")
-    unrelated = CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: "普通评论")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    matching = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "Crystal 100% a_b C:\\temp")
+    unrelated = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "普通评论")
 
     DeleteComment.delete!(matching)
     DeleteComment.delete!(unrelated)
-    CreateComment.create!(user_id: admin.id, comment_thread_id: thread.id, content: matching.content)
+    CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: matching.content)
 
     {"crystal", "%", "_", "\\", "missing"}.each do |keyword|
       path = Admin::Trash::Index.with(q: keyword).path

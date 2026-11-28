@@ -16,8 +16,8 @@ describe "Soft deletion" do
     user = UserFactory.create
     admin = UserFactory.create &.email("soft-delete-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/soft-delete-spec", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: user.id, parent_id: child.id, content: "grandchild")
 
@@ -74,8 +74,8 @@ describe "Soft deletion" do
     author = UserFactory.create
     node = SaveNode.create!(name: "恢复顺序", slug: "restore-parent-first", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "恢复顺序", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "子评论")
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "孙评论")
 
@@ -142,23 +142,23 @@ describe "Soft deletion" do
     Avram::Events::QueryEvent.logged_events.clear
   end
 
-  it "hides and restores topics without deleting their comment threads" do
+  it "hides and restores topics without deleting their comment sections" do
     user = UserFactory.create
     admin = UserFactory.create &.email("soft-delete-admin@example.com")
     node = SaveNode.create!(name: "测试", slug: "soft-delete-test", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "可恢复主题", content: "内容")
-    thread_id = CommentThreadQuery.new.topic_id(topic.id).first.id
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread_id, content: "保留评论")
+    thread_id = CommentSectionQuery.new.topic_id(topic.id).first.id
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread_id, content: "保留评论")
 
     DeleteTopic.delete!(topic)
 
     TopicQuery.new.id(topic.id).first?.should be_nil
     TopicQuery.new.only_soft_deleted.id(topic.id).first.id.should eq(topic.id)
-    CommentThreadQuery.find(thread_id).target_visible?.should be_false
+    CommentSectionQuery.find(thread_id).target_visible?.should be_false
     CommentQuery.find(comment.id).content.should eq("保留评论")
     CommentQuery.new.publicly_visible_comments.any?.should be_false
     ApiClient.new.get("/forum/#{topic.id}").status_code.should eq(404)
-    ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread_id}").status_code.should eq(404)
+    ApiClient.new.get("/htmx/comments?comment_section_id=#{thread_id}").status_code.should eq(404)
     ApiClient.new.get("/admin/trash?kind=topics&backdoor_user_id=#{user.id}").status_code.should eq(404)
     {"en" => "Deleted", "zh-CN" => "删除于"}.each do |locale, label|
       response = ApiClient.new.get("/admin/trash?kind=topics&locale=#{locale}&backdoor_user_id=#{admin.id}")
@@ -173,7 +173,7 @@ describe "Soft deletion" do
     TopicQuery.new.only_soft_deleted.id(topic.id).first.restore
 
     TopicQuery.find(topic.id).id.should eq(topic.id)
-    CommentThreadQuery.find(thread_id).target_visible?.should be_true
+    CommentSectionQuery.find(thread_id).target_visible?.should be_true
     CommentQuery.new.publicly_visible_comments.first.id.should eq(comment.id)
   end
 
@@ -182,10 +182,10 @@ describe "Soft deletion" do
     author = UserFactory.create
     node = SaveNode.create!(name: "恢复主题优先", slug: "restore-topic-first", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "先恢复主题", content: "正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "存在的根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "存在的根评论")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "删除的子评论")
-    other_root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "删除的根评论")
+    other_root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "删除的根评论")
 
     DeleteComment.delete!(child)
     DeleteComment.delete!(other_root)
@@ -229,19 +229,19 @@ describe "Soft deletion" do
     other = UserFactory.create
     admin = UserFactory.create &.email("soft-delete-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/delete-child-counts", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: other.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: other.id, parent_id: child.id, content: "grandchild")
-    leaf = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "leaf")
+    leaf = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "leaf")
     client = ApiClient.new
-    response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{author.id}")
+    response = client.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
     document = XML.parse_html(response.body)
 
     document.xpath_node("//button[@hx-delete='/htmx/comments/#{root.id}']").should be_nil
     document.xpath_node("//button[@hx-post='/htmx/comments/#{root.id}/withdraw']").should_not be_nil
     document.xpath_node("//button[@hx-delete='/htmx/comments/#{leaf.id}']").should_not be_nil
-    response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{admin.id}")
+    response = client.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{admin.id}")
     XML.parse_html(response.body).xpath_node("//button[@hx-post='/htmx/comments/#{root.id}/withdraw']").should_not be_nil
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
@@ -254,7 +254,7 @@ describe "Soft deletion" do
       client.delete("/htmx/comments/#{child.id}?backdoor_user_id=#{other.id}").status_code.should eq(200)
       CommentQuery.find(root.id).descendants_count.should eq(0)
 
-      response = client.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{author.id}")
+      response = client.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
       XML.parse_html(response.body).xpath_node("//button[@hx-delete='/htmx/comments/#{root.id}']").should_not be_nil
       client.delete("/htmx/comments/#{leaf.id}?backdoor_user_id=#{author.id}").status_code.should eq(200)
       client.delete("/htmx/comments/#{root.id}?backdoor_user_id=#{author.id}").status_code.should eq(200)
@@ -265,13 +265,13 @@ describe "Soft deletion" do
   it "renders authors' delete buttons without querying each comment's children" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/delete-button-queries", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    10.times { CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "comment") }
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    10.times { CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "comment") }
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
     Avram::Events::QueryEvent.logged_events.clear
 
-    response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{author.id}")
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
     response.status_code.should eq(200)
@@ -292,7 +292,7 @@ describe "Soft deletion" do
 
   it "keeps newly synced empty Markdown documents visible" do
     doc = DocContent.sync("/docs/empty-document", "")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
 
     DocQuery.find(doc.id).content.should eq("")
     thread.target_visible?.should be_true
@@ -331,8 +331,8 @@ describe "Soft deletion" do
     user = UserFactory.create
     admin = UserFactory.create &.email("soft-delete-admin@example.com")
     doc = DocContent.sync("/docs/missing-document", "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "保留的子评论")
     auth = "backdoor_user_id=#{user.id}"
     client = ApiClient.new
@@ -343,12 +343,12 @@ describe "Soft deletion" do
 
       thread.target_visible?.should be_false
       CommentQuery.new.publicly_visible_comments.any?.should be_false
-      client.get("/htmx/comments?comment_thread_id=#{thread.id}").status_code.should eq(404)
+      client.get("/htmx/comments?comment_section_id=#{thread.id}").status_code.should eq(404)
       client.get("/htmx/comments?root_id=#{root.id}").status_code.should eq(404)
       client.get("/comments/#{child.id}").status_code.should eq(404)
       client.get("/htmx/comments/new?id=#{child.id}&#{auth}").status_code.should eq(404)
       client.get("/htmx/comments/edit/#{child.id}?#{auth}").status_code.should eq(404)
-      client.post("/htmx/comments?#{auth}", comment_thread_id: thread.id, content: "不能新增").status_code.should eq(404)
+      client.post("/htmx/comments?#{auth}", comment_section_id: thread.id, content: "不能新增").status_code.should eq(404)
       client.post("/htmx/comments/#{child.id}/replies?#{auth}", content: "不能回复").status_code.should eq(404)
       client.post("/htmx/comments/#{child.id}?#{auth}", content: "不能编辑").status_code.should eq(404)
       client.delete("/htmx/comments/#{child.id}?#{auth}").status_code.should eq(404)
@@ -394,8 +394,8 @@ describe "Soft deletion" do
     user = UserFactory.create
     node = SaveNode.create!(name: "可见性测试", slug: "comment-visibility", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "评论可见性", content: "内容")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "子评论")
     auth = "backdoor_user_id=#{user.id}"
     client = ApiClient.new

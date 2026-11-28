@@ -6,7 +6,7 @@ class DeleteTopic < Topic::DeleteOperation
     deleted = false
 
     transaction_committed = AppDatabase.transaction do
-      CommentThreadQuery.new.topic_id(record.id).for_update.first?
+      CommentSectionQuery.new.topic_id(record.id).for_update.first?
 
       deleted = super
 

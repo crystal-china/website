@@ -11,7 +11,7 @@ abstract class CommentAction < BrowserAction
   end
 
   def comments_pagination(
-    comment_thread_id : Int64? = nil,
+    comment_section_id : Int64? = nil,
     root_id : Int64? = nil,
     order_by : String = "desc",
   ) : NamedTuple(
@@ -23,12 +23,12 @@ abstract class CommentAction < BrowserAction
   )
     return {count: 0, comments: CommentQuery.new.none, page: nil, url: "", order_by: "desc"} unless order_by.in?("desc", "asc")
 
-    raise ArgumentError.new("comment_thread_id 和 root_id 必须且只能提供一个") if comment_thread_id.nil? == root_id.nil?
+    raise ArgumentError.new("comment_section_id 和 root_id 必须且只能提供一个") if comment_section_id.nil? == root_id.nil?
 
-    if comment_thread_id
-      q = CommentQuery.new.comment_thread_id(comment_thread_id).parent_id.is_nil
-      url = "/htmx/comments?comment_thread_id=#{comment_thread_id}"
-      item_count = CommentThreadQuery.find(comment_thread_id).root_comments_count
+    if comment_section_id
+      q = CommentQuery.new.comment_section_id(comment_section_id).parent_id.is_nil
+      url = "/htmx/comments?comment_section_id=#{comment_section_id}"
+      item_count = CommentSectionQuery.find(comment_section_id).root_comments_count
     else
       root_id = root_id.not_nil!
       q = CommentQuery.new.root_id(root_id)

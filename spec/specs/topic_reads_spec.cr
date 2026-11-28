@@ -141,13 +141,13 @@ describe "Topic reads" do
   it "resumes at the first unread kept reply on full and partial pages before marking the topic read" do
     author = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    old_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "上次已读")
-    deleted_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "已删除的新回复")
-    first_unread = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "第一条未读")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    old_reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "上次已读")
+    deleted_reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "已删除的新回复")
+    first_unread = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "第一条未读")
 
     App::SMALL_PER_PAGE.times do
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后的新回复")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "之后的新回复")
     end
 
     DeleteComment.delete!(deleted_reply)
@@ -169,7 +169,7 @@ describe "Topic reads" do
 
       response.status_code.should eq(200)
       placeholder["hx-trigger"].should eq("load")
-      query["comment_thread_id"].should eq(thread.id.to_s)
+      query["comment_section_id"].should eq(thread.id.to_s)
       query["comment_id"].should eq(first_unread.id.to_s)
       TopicReadQuery.new.user_id(reader.id).topic_id(topic.id).first.last_read_reply_id.should eq(topic.last_reply_id)
 
@@ -194,13 +194,13 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "旧根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "旧根评论")
     first_unread = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "第一条未读子评论")
 
     App::SMALL_PER_PAGE.times do
       ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "之后的子评论")
-      CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后的根评论")
+      CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "之后的根评论")
     end
 
     TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: root.id)
@@ -231,9 +231,9 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
 
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "已有回复")
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "已有回复")
 
     {"", "?backdoor_user_id=#{reader.id}", "?backdoor_user_id=#{reader.id}"}.each do |query|
       response = ApiClient.new.get("/forum/#{topic.id}#{query}")
@@ -248,14 +248,14 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     client = ApiClient.new
     path = "/forum/#{topic.id}?backdoor_user_id=#{reader.id}"
 
     client.get(path).status_code.should eq(200)
     TopicReadQuery.new.user_id(reader.id).topic_id(topic.id).first.last_read_reply_id.should eq(0)
 
-    reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "第一条回复")
+    reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "第一条回复")
     response = client.get(path)
     comments_path = XML.parse_html(response.body).xpath_node("//div[@id='comments']").not_nil!["hx-get"]
 
@@ -267,9 +267,9 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    old_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "链接指定的旧回复")
-    new_reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "新回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    old_reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "链接指定的旧回复")
+    new_reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "新回复")
 
     TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: old_reply.id)
 
@@ -287,17 +287,17 @@ describe "Topic reads" do
     node = topic_read_node
     topic = topic_read_topic(author, node)
     another_topic = topic_read_topic(author, node, "其他主题")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    another_thread = CommentThreadQuery.new.topic_id(another_topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    another_thread = CommentSectionQuery.new.topic_id(another_topic.id).first
 
     TopicReading.mark_as_read(topic_id: topic.id, user_id: reader.id, last_reply_id: nil)
 
-    CreateComment.create!(user_id: author.id, comment_thread_id: another_thread.id, content: "其他主题的新回复")
+    CreateComment.create!(user_id: author.id, comment_section_id: another_thread.id, content: "其他主题的新回复")
 
-    reply = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "本次主题快照内的回复")
+    reply = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "本次主题快照内的回复")
     snapshot = topic.reload
 
-    CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "之后新增的回复")
+    CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "之后新增的回复")
     TopicReading.first_unread_reply_id(user_id: reader.id, topic: snapshot).should eq(reply.id)
     DeleteComment.delete!(reply)
     TopicReading.first_unread_reply_id(user_id: reader.id, topic: snapshot).should be_nil
@@ -307,9 +307,9 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
 
-    CreateComment.create!(user_id: reader.id, comment_thread_id: thread.id, content: "作者尚未读过的回复")
+    CreateComment.create!(user_id: reader.id, comment_section_id: thread.id, content: "作者尚未读过的回复")
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       response = ApiClient.new.put(
@@ -332,12 +332,12 @@ describe "Topic reads" do
     node = topic_read_node
     topic = topic_read_topic(author, node)
     another_topic = topic_read_topic(author, node, "另一个主题")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根回复")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "子回复")
     doc = SaveDoc.create!(path_index: "/docs/read-notifications", content: "文档")
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    doc_comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc_thread.id, content: "文档评论")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    doc_comment = CreateComment.create!(user_id: author.id, comment_section_id: doc_thread.id, content: "文档评论")
     related = [
       topic_read_notification(reader, author, topic_id: topic.id),
       topic_read_notification(reader, author, topic_id: topic.id, comment_id: root.id),
@@ -371,8 +371,8 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "旧回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "旧回复")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "之后新增的回复")
     topic_notice = topic_read_notification(reader, author, topic_id: topic.id)
     old_notice = topic_read_notification(reader, author, topic_id: topic.id, comment_id: root.id)
@@ -397,8 +397,8 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "@#{reader.login_name} 回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "@#{reader.login_name} 回复")
     notification = NotificationQuery.new.user_id(reader.id).for_target(root).first
     topic_notice = topic_read_notification(reader, author, topic_id: topic.id)
     client = ApiClient.new
@@ -435,12 +435,12 @@ describe "Topic reads" do
     reader = UserFactory.create
     sender = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     path = "/forum/#{topic.id}?backdoor_user_id=#{reader.id}"
     client = ApiClient.new
 
     client.get(path)
-    root = CreateComment.create!(user_id: sender.id, comment_thread_id: thread.id, content: "根回复")
+    root = CreateComment.create!(user_id: sender.id, comment_section_id: thread.id, content: "根回复")
     topic.reload.last_reply_id.should eq(root.id)
     TopicQuery.new.unread_by(reader.id).id(topic.id).any?.should be_true
     TopicQuery.new.unread_by(sender.id).id(topic.id).any?.should be_false
@@ -482,8 +482,8 @@ describe "Topic reads" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "回复")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "回复")
     client = ApiClient.new
 
     client.get("/forum/#{topic.id}?backdoor_user_id=#{reader.id}")
@@ -503,8 +503,8 @@ describe "Topic reads" do
     read.reload.last_read_at.should eq(last_read_at)
     count = TopicReadQuery.new.select_count
     doc = SaveDoc.create!(path_index: "/docs/topic-read-test", content: "文档正文")
-    doc_thread = CommentThreadQuery.new.doc_id(doc.id).first
-    CreateComment.create!(user_id: reader.id, comment_thread_id: doc_thread.id, content: "文档评论")
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    CreateComment.create!(user_id: reader.id, comment_section_id: doc_thread.id, content: "文档评论")
     TopicReadQuery.new.select_count.should eq(count)
   end
 

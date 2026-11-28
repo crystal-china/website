@@ -28,7 +28,7 @@ class Forum::UpdateStatus < ForumAction
     end
 
     # 为前台评论输入区预加载评论区；由于响应共用，后台请求也会执行这一步。
-    topic = TopicQuery.preload_comment_thread(topic)
+    topic = TopicQuery.preload_comment_section(topic)
     flash.success = topic.closed? ? r("common.topic_closed").t : r("common.topic_reopened").t
 
     component(

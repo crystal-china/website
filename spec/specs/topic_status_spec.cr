@@ -24,7 +24,7 @@ describe "Topic status" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
 
     CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing reply")
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
@@ -177,7 +177,7 @@ describe "Topic status" do
   it "updates only status controls and the reply form without reloading existing comments" do
     author = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
     root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Keep this root comment")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Keep this expanded reply")
     client = ApiClient.new.headers("HX-Request-Type": "partial")
@@ -291,7 +291,7 @@ describe "Topic status" do
     author = UserFactory.create
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
     root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Root")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Child")
     client = ApiClient.new
@@ -306,7 +306,7 @@ describe "Topic status" do
     {author, admin}.each do |actor|
       response = client.post(
         "/htmx/comments?backdoor_user_id=#{actor.id}",
-        comment_thread_id: thread.id,
+        comment_section_id: thread.id,
         content: "Unsaved root draft"
       )
 
@@ -347,7 +347,7 @@ describe "Topic status" do
 
     SetTopicStatus.run!(topic_id: topic.id, actor: admin, status: :open)
 
-    client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_thread_id: thread.id, content: "New root").status_code.should eq(200)
+    client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_section_id: thread.id, content: "New root").status_code.should eq(200)
     client.post("/htmx/comments/#{child.id}/replies?backdoor_user_id=#{author.id}", content: "New reply").status_code.should eq(200)
     CommentQuery.new.select_count.should eq(4)
   end
@@ -357,7 +357,7 @@ describe "Topic status" do
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     reader = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
     root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing root")
     close_path = Forum::UpdateStatus.with(id: topic.id, status: "closed").path
     reopen_path = Forum::UpdateStatus.with(id: topic.id, status: "open").path
@@ -401,7 +401,7 @@ describe "Topic status" do
       item.content.should contain(labels[0])
     end
 
-    response = ApiClient.new.get("/htmx/comments?comment_thread_id=#{thread.id}&backdoor_user_id=#{author.id}")
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
     document = XML.parse_html(response.body)
 
     response.status_code.should eq(200)
@@ -436,7 +436,7 @@ describe "Topic status" do
     author = UserFactory.create
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
     comment = CreateRootComment.run!(thread: thread, user_id: author.id, content: "Existing comment")
 
     SetTopicStatus.run!(topic_id: topic.id, actor: admin, status: :closed)
@@ -463,7 +463,7 @@ describe "Topic status" do
     author = UserFactory.create
     topic = create_topic_for_status_changes(author)
     doc = SaveDoc.create!(path_index: "/docs/status-document", content: "Document")
-    thread = doc.comment_thread!.not_nil!
+    thread = doc.comment_section!.not_nil!
 
     SetTopicStatus.run!(topic_id: topic.id, actor: author, status: :closed)
 
@@ -473,7 +473,7 @@ describe "Topic status" do
 
     reply.parent_id.should eq(root.id)
     client.get("/htmx/comments/new?id=#{reply.id}&backdoor_user_id=#{author.id}").status_code.should eq(200)
-    client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_thread_id: thread.id, content: "Another root").status_code.should eq(200)
+    client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_section_id: thread.id, content: "Another root").status_code.should eq(200)
     client.post("/htmx/comments/#{reply.id}/replies?backdoor_user_id=#{author.id}", content: "Nested reply").status_code.should eq(200)
     thread.reload.root_comments_count.should eq(2)
     root.reload.descendants_count.should eq(2)

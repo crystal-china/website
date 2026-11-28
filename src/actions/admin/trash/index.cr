@@ -18,7 +18,7 @@ class Admin::Trash::Index < AdminAction
         .soft_deleted_at.desc_order
         .id.desc_order
         .preload_user
-        .preload_comment_thread
+        .preload_comment_section
         .preload_parent
 
       pages, comments_query = paginate(comments_query, per_page: App::DEFAULT_PER_PAGE)
@@ -82,14 +82,14 @@ class Admin::Trash::Index < AdminAction
     # value 是数值
     batch_counts = CommentQuery.new
       .only_soft_deleted
-      .comment_thread_id.in(comments.map(&.comment_thread_id).uniq!)
+      .comment_section_id.in(comments.map(&.comment_section_id).uniq!)
       .soft_deleted_at.in(comments.map(&.soft_deleted_at.not_nil!).uniq!)
-      .group(&.comment_thread_id)
+      .group(&.comment_section_id)
       .group(&.soft_deleted_at)
       .group_count
 
     comments.each do |comment|
-      batch = [comment.comment_thread_id, comment.soft_deleted_at.not_nil!]
+      batch = [comment.comment_section_id, comment.soft_deleted_at.not_nil!]
 
       # 只将 value 超过一个的 comment id 加入 Set
       ids << comment.id if batch_counts.fetch(batch, 0_i64) > 1

@@ -79,12 +79,12 @@ describe Shared::UserName do
   it "uses stacked names and vertically centered headers for root comments and replies" do
     user = UserFactory.create &.nickname("小明").login_name("xiaoming")
     doc = SaveDoc.create!(path_index: "/docs/comment-header", content: "正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "root")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "child")
 
     {
-      root  => "/htmx/comments?comment_thread_id=#{thread.id}",
+      root  => "/htmx/comments?comment_section_id=#{thread.id}",
       child => "/htmx/comments?root_id=#{root.id}",
     }.each do |comment, path|
       response = ApiClient.new.get(path)

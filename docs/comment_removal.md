@@ -30,7 +30,7 @@
 
 例如 ID 为 806 → 807 → 808 的链式回复一起删除后，外层入口是 808，展开后依次显示 807、806；应先恢复最下面的 806，再恢复 807，最后恢复入口 808。
 
-公开查询不再 self JOIN 根评论：默认过滤当前评论的软删除状态，再 JOIN `comment_threads.target_available = true` 的评论区，不继续 JOIN Topic 或 Doc。
+公开查询不再 self JOIN 根评论：默认过滤当前评论的软删除状态，再 JOIN `comment_sections.target_available = true` 的评论区，不继续 JOIN Topic 或 Doc。
 这依赖删除和恢复维持一个约束：已删除的评论下面不能留下未删除的后代。
 `DeleteComment` 在未开启级联删除时，会重新读取计数并拒绝删除仍有回复的评论，避免内部 task 使用旧对象绕过限制。
 管理员级联删除和恢复入口仍沿用根评论优先的加锁顺序。
@@ -44,7 +44,7 @@
 
 ## 评论区来源状态
 
-`comment_threads.target_available` 缓存所属内容是否允许公开访问，创建时由应用赋初值，后续来源状态变化由两个数据库 trigger 同步，不接受表单赋值：
+`comment_sections.target_available` 缓存所属内容是否允许公开访问，创建时由应用赋初值，后续来源状态变化由两个数据库 trigger 同步，不接受表单赋值：
 
 | 所属内容 | 状态 |
 | --- | --- |
@@ -57,13 +57,15 @@
 
 评论自己的删除状态仍由 `comments.soft_deleted_at` 判断。删除、恢复或撤回某条评论不改变整个评论区的来源状态；关闭 Topic 也不会隐藏评论区。例如评论 A 未删除、B 已删除，删除所属 Topic 后两者都不可公开访问；恢复 Topic 后只有 A 重新可见，B 仍然留在回收站。原有根评论数、子评论数和主题回复数的含义不变。
 
-`CommentThreadQuery` 直接使用 `target_available(true)`，没有额外的 `publicly_visible` 包装。`CommentThread#target_visible?` 保留实时单表查询，供回复、恢复等业务入口检查当前状态；已加载对象的 `target_available?` 则是加载时的字段值。
+`CommentSectionQuery` 直接使用 `target_available(true)`，没有额外的 `publicly_visible` 包装。`CommentSection#target_visible?` 保留实时单表查询，供回复、恢复等业务入口检查当前状态；已加载对象的 `target_available?` 则是加载时的字段值。
 
 主题删除和后台恢复入口在事务内先锁评论区，再修改 Topic，与现有评论计数更新的“评论区 → Topic”顺序一致。`DeleteTopic` 自己包住完整删除事务，后台恢复复用原有事务；不在高频评论写入上新增加锁 trigger，也不为任意 SQL 写入统一加锁。
 
 字段和两个 trigger 已合并进评论区的初始建表 migration，空库无需回填，也没有新增布尔字段索引。已有数据库须先使用压缩前的版本执行 `20261127120000_add_comment_thread_target_availability.cr`，完成字段、trigger 创建及回填，再切换当前版本；已执行的数据库保留现有结构和迁移记录即可。
 
-手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_thread_availability` 重建。task 使用 `Db::CommentThreadHelpers.rebuild_comment_thread_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
+`20261128120000_rename_comment_threads_to_comment_sections.cr` 将历史表名、外键列及相关数据库对象统一改为 `comment_sections`／`comment_section_id`，保留数据和 ID。新环境也会先建立历史结构，再执行这条迁移。部署时先停止旧版应用，运行 `bin/tasks db.migrate`，再启动新版应用；rollback 恢复旧名称后应配合旧版应用使用。
+
+手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_section_availability` 重建。task 使用 `Db::CommentSectionHelpers.rebuild_comment_section_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
 
 ## 撤回和恢复
 
@@ -108,7 +110,7 @@
 
 ## 分页计数与部署
 
-主评论区使用 `comment_threads.root_comments_count`，只统计未软删除的根评论；根评论下的子分页使用已有的 `comments.descendants_count`。撤回不改变数量。trigger 在新增、软删除、恢复和物理删除时维护计数，普通分页不再调用 Avram 自动执行 COUNT 的 `paginate`。
+主评论区使用 `comment_sections.root_comments_count`，只统计未软删除的根评论；根评论下的子分页使用已有的 `comments.descendants_count`。撤回不改变数量。trigger 在新增、软删除、恢复和物理删除时维护计数，普通分页不再调用 Avram 自动执行 COUNT 的 `paginate`。
 
 主评论区、子回复分页和通知定位页码计算都直接引用 `App::SMALL_PER_PAGE`，当前为每页 10 条。回收站外层、同批成员和主题预览使用 `App::DEFAULT_PER_PAGE`，当前为每页 20 条；统一修改位置在 `src/app.cr`。
 

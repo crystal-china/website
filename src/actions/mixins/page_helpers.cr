@@ -74,12 +74,12 @@ module PageHelpers
 
   private def render_comments_placeholder(
     *,
-    comment_thread_id : Int64,
+    comment_section_id : Int64,
     focused_comment_id : Int64? = nil,
   ) : Nil
     focus_id = context.request.query_params["comment_id"]?.try(&.to_i64?) || focused_comment_id
     trigger = focus_id ? "load" : (context.request.headers["Referer"]? ? "revealed" : "load")
-    path = Htmx::Comments::Index.with(comment_thread_id: comment_thread_id, comment_id: focus_id).path
+    path = Htmx::Comments::Index.with(comment_section_id: comment_section_id, comment_id: focus_id).path
 
     div(
       role: "feed",

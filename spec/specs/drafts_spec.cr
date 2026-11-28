@@ -19,8 +19,8 @@ describe "Local editor drafts" do
     user = UserFactory.create
     node = SaveNode.create!(name: "草稿节点", slug: "drafts", summary: "草稿测试", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "草稿主题", content: "已保存正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    comment = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "已保存评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "已保存评论")
     client = drafts_client(user)
 
     {
@@ -133,13 +133,13 @@ describe "Local editor drafts" do
     user = UserFactory.create
     node = SaveNode.create!(name: "表单节点", slug: "comment-forms", summary: "表单测试", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "评论表单", content: "主题正文")
-    thread = CommentThreadQuery.new.topic_id(topic.id).first
-    root = CreateComment.create!(user_id: user.id, comment_thread_id: thread.id, content: "根评论")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "子评论")
     client = drafts_client(user)
 
     {
-      "/forum/#{topic.id}"                             => {"tab", "#comments", "/htmx/comments", {comment_thread_id: thread.id}.to_json},
+      "/forum/#{topic.id}"                             => {"tab", "#comments", "/htmx/comments", {comment_section_id: thread.id}.to_json},
       "/htmx/comments/new?id=#{child.id}&order_by=asc" => {"comment", "#comment-#{root.id}-replies", "/htmx/comments/#{child.id}/replies", nil},
       "/htmx/comments/edit/#{root.id}?order_by=desc"   => {"comment", "#comment-#{root.id}-content", "/htmx/comments/#{root.id}", nil},
     }.each do |path, (html_id, target, action_path, values)|
@@ -197,12 +197,12 @@ describe "Local editor drafts" do
   it "confirms root replies, child replies and comment edits but not rejected or preview requests" do
     user = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/draft-test", content: "文档正文")
-    thread = CommentThreadQuery.new.doc_id(doc.id).first
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
     client = drafts_client(user)
-    response = client.post("/htmx/comments", comment_thread_id: thread.id, content: "顶级评论")
+    response = client.post("/htmx/comments", comment_section_id: thread.id, content: "顶级评论")
     response.status_code.should eq(200)
     response.headers["X-Draft-Saved"].should eq("true")
-    comment = CommentQuery.new.comment_thread_id(thread.id).first
+    comment = CommentQuery.new.comment_section_id(thread.id).first
 
     response = client.post("/htmx/comments/#{comment.id}/replies", content: "子评论")
     response.status_code.should eq(200)
@@ -212,7 +212,7 @@ describe "Local editor drafts" do
     response.headers["X-Draft-Saved"].should eq("true")
     CommentQuery.find(comment.id).content.should eq("编辑评论")
 
-    response = ApiClient.new.post("/htmx/comments", comment_thread_id: thread.id, content: "未登录评论")
+    response = ApiClient.new.post("/htmx/comments", comment_section_id: thread.id, content: "未登录评论")
     response.status_code.should eq(401)
     response.headers["X-Draft-Saved"]?.should be_nil
     response = ApiClient.new.post("/htmx/comments/#{comment.id}/replies", content: "未登录回复")
@@ -222,7 +222,7 @@ describe "Local editor drafts" do
     response.status_code.should eq(401)
     response.headers["X-Draft-Saved"]?.should be_nil
 
-    response = client.post("/htmx/comments", comment_thread_id: thread.id, content: "")
+    response = client.post("/htmx/comments", comment_section_id: thread.id, content: "")
     response.status_code.should eq(400)
     response.headers["X-Draft-Saved"]?.should be_nil
     response = client.post("/htmx/comments/#{comment.id}/replies", content: "")

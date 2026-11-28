@@ -1,6 +1,6 @@
 class CreateTopic < Topic::SaveOperation
   permit_columns user_id, node_id, title, content
-  after_save create_comment_thread, if: :new_record?
+  after_save create_comment_section, if: :new_record?
 
   before_save do
     # 当前站点的主题统一归入默认 Space，不接受客户端指定其他 Space。
@@ -21,8 +21,8 @@ class CreateTopic < Topic::SaveOperation
     end
   end
 
-  private def create_comment_thread(topic : Topic) : Nil
-    SaveCommentThread.create!(
+  private def create_comment_section(topic : Topic) : Nil
+    SaveCommentSection.create!(
       topic_id: topic.id,
       target_available: true
     )

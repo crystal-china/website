@@ -17,15 +17,15 @@ describe "Comment business operations" do
     replier = UserFactory.create
     node = SaveNode.create!(name: "Comments", slug: "comment-business", summary: "Comments", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Comments", content: "Topic")
-    thread = topic.comment_thread.not_nil!
+    thread = topic.comment_section.not_nil!
     root = CreateRootComment.run!(thread: thread, user_id: author.id, content: "**root**")
     child = CreateCommentReply.run!(parent: root, user_id: replier.id, content: "child")
     grandchild = CreateCommentReply.run!(parent: child, user_id: replier.id, content: "grandchild")
 
     root.content_html.should eq("<p><strong>root</strong></p>\n")
     root.vote_counts.👍.should eq(0)
-    {child.parent_id, child.root_id, child.comment_thread_id}.should eq({root.id, root.id, thread.id})
-    {grandchild.parent_id, grandchild.root_id, grandchild.comment_thread_id}.should eq({child.id, root.id, thread.id})
+    {child.parent_id, child.root_id, child.comment_section_id}.should eq({root.id, root.id, thread.id})
+    {grandchild.parent_id, grandchild.root_id, grandchild.comment_section_id}.should eq({child.id, root.id, thread.id})
     root.reload.children_count.should eq(1)
     root.reload.descendants_count.should eq(2)
     thread.reload.root_comments_count.should eq(1)
@@ -42,8 +42,8 @@ describe "Comment business operations" do
   it "rejects creation, replies, editing and deletion before locking when a document becomes unavailable" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-business-unavailable", content: "Document")
-    thread = doc.comment_thread!.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = doc.comment_section!.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     notifications_count = NotificationQuery.new.select_count
 
@@ -91,8 +91,8 @@ describe "Comment business operations" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Deleted", slug: "comment-business-deleted", summary: "Deleted", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Deleted", content: "Topic")
-    thread = topic.comment_thread.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = topic.comment_section.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
 
     DeleteTopic.delete!(topic)
 
@@ -114,7 +114,7 @@ describe "Comment business operations" do
     author = UserFactory.create
     admin = UserFactory.create &.email("comment-business-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/comment-business-edit", content: "Document")
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "root")
+    root = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
 
     edited_root = EditComment.run!(comment: root, actor: author, content: "**edited root**")
@@ -138,7 +138,7 @@ describe "Comment business operations" do
     other = UserFactory.create
     admin = UserFactory.create &.email("comment-business-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/comment-business-forbidden", content: "Document")
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "original")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "original")
     notifications_count = NotificationQuery.new.select_count
 
     EditComment.run(comment: comment, actor: other, content: "forbidden") do |operation, result|
@@ -164,8 +164,8 @@ describe "Comment business operations" do
   it "keeps required-content validation when called without an HTTP action" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-business-validation", content: "Document")
-    thread = doc.comment_thread!.not_nil!
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "original")
+    thread = doc.comment_section!.not_nil!
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "original")
 
     expect_raises(Avram::InvalidOperationError) do
       CreateRootComment.run!(thread: thread, user_id: author.id, content: " ")
@@ -188,7 +188,7 @@ describe "Comment business operations" do
     author = UserFactory.create
     other = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-business-fast-rejection", content: "Document")
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "original")
+    root = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "original")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     withdrawn_root = SetCommentWithdrawal.run!(comment_id: root.id, actor: author, withdrawn: true)
     test_mode = Pulsar.test_mode_enabled?
@@ -231,8 +231,8 @@ describe "Comment business operations" do
     author = UserFactory.create
     other = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-business-delete", content: "Document")
-    thread = doc.comment_thread!.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = doc.comment_section!.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "grandchild")
 
@@ -267,8 +267,8 @@ describe "Comment business operations" do
     author = UserFactory.create
     admin = UserFactory.create &.email("comment-business-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/comment-business-cascade", content: "Document")
-    thread = doc.comment_thread!.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = doc.comment_section!.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "child")
     grandchild = ReplyToComment.create!(user_id: author.id, parent_id: child.id, content: "grandchild")
     sibling = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "sibling")
@@ -292,8 +292,8 @@ describe "Comment business operations" do
     replier = UserFactory.create
     node = SaveNode.create!(name: "Rollback", slug: "comment-business-rollback", summary: "Rollback", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Rollback", content: "Topic")
-    thread = topic.comment_thread.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "root")
+    thread = topic.comment_section.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
 
     AppDatabase.transaction do
       comment = CreateCommentReply.run!(parent: root, user_id: replier.id, content: "reply")

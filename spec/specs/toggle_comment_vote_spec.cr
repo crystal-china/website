@@ -6,7 +6,7 @@ private def comment_for_vote_operation : Comment
 
   CreateComment.create!(
     user_id: author.id,
-    comment_thread_id: doc.comment_thread!.not_nil!.id,
+    comment_section_id: doc.comment_section!.not_nil!.id,
     content: "评论正文"
   )
 end
@@ -15,7 +15,7 @@ describe ToggleVote do
   it "returns bad request for invalid targets and invalid comment reactions" do
     user = UserFactory.create
     comment = comment_for_vote_operation
-    doc = comment.comment_thread!.doc.not_nil!
+    doc = comment.comment_section!.doc.not_nil!
     path = "/htmx/vote?backdoor_user_id=#{user.id}"
     client = ApiClient.new
 
@@ -47,7 +47,7 @@ describe ToggleVote do
   it "requires exactly one target without changing votes or counts" do
     user = UserFactory.create
     comment = comment_for_vote_operation
-    doc = comment.comment_thread!.doc.not_nil!
+    doc = comment.comment_section!.doc.not_nil!
 
     [{nil, nil}, {comment.id, doc.id}].each do |comment_id, doc_id|
       ToggleVote.run(
@@ -171,7 +171,7 @@ describe ToggleVote do
     end
 
     Comment::SaveOperation.update!(comment.reload, withdrawn: false)
-    SaveDoc.update!(comment.comment_thread!.doc.not_nil!, content: nil)
+    SaveDoc.update!(comment.comment_section!.doc.not_nil!, content: nil)
 
     ToggleVote.run(
       comment_id: comment.id,

@@ -10,13 +10,13 @@ module Db::CounterHelpers
   # 例如，只统计每个评论区的根评论：
   # add_counters_for(
   #   source_table: "comments",
-  #   source_foreign_key: "comment_thread_id",
-  #   target_table: "comment_threads",
+  #   source_foreign_key: "comment_section_id",
+  #   target_table: "comment_sections",
   #   target_counter_column: "root_comments_count",
   #   soft_delete_column: "soft_deleted_at",
   #   when: "parent_id IS NULL"
   # )
-  # comment_thread_id = 10 的根评论新增/恢复时，评论区 10 的计数 +1；软删除时 -1。
+  # comment_section_id = 10 的根评论新增/恢复时，评论区 10 的计数 +1；软删除时 -1。
   # 子回复不计入，撤回不影响计数；物理删除已软删除的评论不会再次递减。
   # 这里只创建 trigger/function，不会回填已有记录的计数，需由 migration 另外处理。
   # 外键及额外 when 条件涉及的字段应保持不变；helper 不维护这些字段变更后的计数迁移。

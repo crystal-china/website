@@ -22,7 +22,7 @@ class Docs::Markdowns < DocAction
 
     markdown_source = File.read(markdown_path)
     doc = DocContent.sync(current_path, markdown_source)
-    comment_thread = CommentThreadQuery.new.doc_id(doc.id).first
+    comment_section = CommentSectionQuery.new.doc_id(doc.id).first
 
     view_count = record_view(doc)
 
@@ -30,7 +30,7 @@ class Docs::Markdowns < DocAction
       Docs::MarkdownsPage,
       doc: doc,
       view_count: view_count,
-      comment_thread: comment_thread,
+      comment_section: comment_section,
       markdown_path: markdown_path,
       markdown_source: markdown_source
     )

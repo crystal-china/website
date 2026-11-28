@@ -6,13 +6,13 @@ class CommentQuery < Comment::BaseQuery
   end
 
   def publicly_visible_topic_comments : self
-    publicly_visible_comments.join_comment_thread(CommentThreadQuery.new.topic_id.is_not_nil)
+    publicly_visible_comments.join_comment_section(CommentSectionQuery.new.topic_id.is_not_nil)
   end
 
   def publicly_visible_comments : self
     # 删除时不留下未删除的后代，恢复时要求父评论存在；无需再 JOIN 根评论。
     # 当前评论由默认的 only_kept 过滤，所属内容是否可访问由评论区缓存。
-    join_comment_thread(CommentThreadQuery.new.target_available(true))
+    join_comment_section(CommentSectionQuery.new.target_available(true))
   end
 
   # 每个删除批次只返回最大 ID 的评论；搜索任意成员，都定位到同一个批次入口。
@@ -20,7 +20,7 @@ class CommentQuery < Comment::BaseQuery
     # Avram 的等价构造方式，保留学习笔记；实际仍使用下面的 SQL。
     # batches = CommentQuery.new
     #   .only_soft_deleted
-    #   .group(&.comment_thread_id)
+    #   .group(&.comment_section_id)
     #   .group(&.soft_deleted_at)
     #
     # .query 返回 Avram::QueryBuilder，平常的 .group、.where 等方法，最终也是修改内部这个构造器
@@ -31,7 +31,7 @@ class CommentQuery < Comment::BaseQuery
     batch_ids = <<-SQL
       SELECT MAX(id) FROM comments
       WHERE soft_deleted_at IS NOT NULL
-      GROUP BY comment_thread_id, soft_deleted_at
+      GROUP BY comment_section_id, soft_deleted_at
       SQL
 
     if keyword.empty?
@@ -46,7 +46,7 @@ class CommentQuery < Comment::BaseQuery
 
   # 现在由级联删除和恢复顺序保证可见性，不再使用此 self JOIN 方案；保留代码供参考。
   # 这是另一个写法。
-  # join_comment_thread(CommentThreadQuery.new.join_topic(TopicQuery.new)).where(<<-SQL)
+  # join_comment_section(CommentSectionQuery.new.join_topic(TopicQuery.new)).where(<<-SQL)
   #     (comments.root_id IS NULL OR EXISTS (
   #       SELECT 1 FROM comments AS roots
   #       WHERE roots.id = comments.root_id AND roots.soft_deleted_at IS NULL

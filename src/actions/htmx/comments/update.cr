@@ -1,5 +1,5 @@
 # 编辑一条已有评论。这里 comment 可能是：
-# - CommentThread 的顶级评论
+# - CommentSection 的顶级评论
 # - 针对 comment 的子评论
 # 成功后只替换该评论的正文区域。
 class Htmx::Comments::Update < CommentAction

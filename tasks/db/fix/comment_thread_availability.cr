@@ -1,14 +1,14 @@
-class Db::Fix::CommentThreadAvailability < LuckyTask::Task
-  include Db::CommentThreadHelpers
+class Db::Fix::CommentSectionAvailability < LuckyTask::Task
+  include Db::CommentSectionHelpers
 
-  summary "Rebuild comment thread availability (safe to rerun; stop writes first)"
+  summary "Rebuild comment section availability (safe to rerun; stop writes first)"
 
   def call : Nil
     AppDatabase.transaction do
-      rebuild_comment_thread_availability
+      rebuild_comment_section_availability
     end
 
-    puts "Comment thread availability rebuilt"
+    puts "Comment section availability rebuilt"
   end
 
   private def execute(sql : String) : Nil

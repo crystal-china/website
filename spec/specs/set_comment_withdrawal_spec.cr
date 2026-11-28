@@ -4,8 +4,8 @@ describe SetCommentWithdrawal do
   it "withdraws and restores roots and replies without changing their content or counters" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/change-withdrawal", content: "正文")
-    thread = doc.comment_thread!.not_nil!
-    root = CreateComment.create!(user_id: author.id, comment_thread_id: thread.id, content: "根评论")
+    thread = doc.comment_section!.not_nil!
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "根评论")
     child = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "**子评论**")
     root = root.reload
     notifications_count = NotificationQuery.new.select_count
@@ -36,7 +36,7 @@ describe SetCommentWithdrawal do
     author = UserFactory.create
     other = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/change-withdrawal-forbidden", content: "正文")
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "正文")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "正文")
 
     {true, false}.each do |withdrawn|
       SetCommentWithdrawal.run(
@@ -59,7 +59,7 @@ describe SetCommentWithdrawal do
     author = UserFactory.create
     admin = UserFactory.create &.email("withdrawal-operation-admin@example.com")
     doc = SaveDoc.create!(path_index: "/docs/change-withdrawal-admin", content: "正文")
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "正文")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "正文")
 
     {true, false}.each do |withdrawn|
       result = SetCommentWithdrawal.run!(
@@ -79,7 +79,7 @@ describe SetCommentWithdrawal do
   it "rejects either operation when the source document is no longer available" do
     author = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/change-withdrawal-unavailable", content: "正文")
-    comment = CreateComment.create!(user_id: author.id, comment_thread_id: doc.comment_thread!.not_nil!.id, content: "正文")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section!.not_nil!.id, content: "正文")
 
     SetCommentWithdrawal.run!(comment_id: comment.id, actor: author, withdrawn: true)
     SaveDoc.update!(doc, content: nil)
