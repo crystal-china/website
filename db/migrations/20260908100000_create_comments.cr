@@ -3,8 +3,8 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     create table_for(Comment) do
       primary_key id : Int64
 
-      # 历史外键名与表名由后续 RenameCommentThreadsToCommentSections 统一更新。
-      add_belongs_to comment_thread : CommentSection, references: :comment_threads, on_delete: :cascade
+      # 评论所属的唯一评论区。Doc 和 Topic 均通过 CommentSection 共用 comments 表。
+      add_belongs_to comment_section : CommentSection, on_delete: :cascade
 
       # 直接回复的评论；顶级评论为 NULL。
       add_belongs_to parent : Comment?, on_delete: :cascade
@@ -47,7 +47,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
 
     create_index(
       table_for(Comment),
-      [:comment_thread_id, :floor],
+      [:comment_section_id, :floor],
       unique: true,
       where_raw: "parent_id IS NULL"
     )
@@ -73,8 +73,8 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     # 只统计未软删除的根评论；撤回仍占据楼层，也仍参与分页。
     add_counters_for(
       source_table: "comments",
-      source_foreign_key: "comment_thread_id",
-      target_table: "comment_threads",
+      source_foreign_key: "comment_section_id",
+      target_table: "comment_sections",
       target_counter_column: "root_comments_count",
       soft_delete_column: "soft_deleted_at",
       when: "parent_id IS NULL"
@@ -83,9 +83,9 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     create_function "assign_comment_floor", <<-SQL
       BEGIN
         IF NEW.parent_id IS NULL THEN
-          UPDATE comment_threads
+          UPDATE comment_sections
           SET floor_counter = floor_counter + 1
-          WHERE id = NEW.comment_thread_id
+          WHERE id = NEW.comment_section_id
           RETURNING floor_counter INTO NEW.floor;
         ELSE
           UPDATE comments
@@ -113,8 +113,8 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
             last_reply_id = NEW.id,
             last_reply_user_id = NEW.user_id,
             last_active_at = NEW.created_at
-        FROM comment_threads AS thread
-        WHERE thread.id = NEW.comment_thread_id AND topic.id = thread.topic_id;
+        FROM comment_sections AS thread
+        WHERE thread.id = NEW.comment_section_id AND topic.id = thread.topic_id;
 
         RETURN NULL;
       END;
@@ -138,7 +138,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
 
     remove_counters_for(
       source_table: "comments",
-      target_table: "comment_threads",
+      target_table: "comment_sections",
       target_counter_column: "root_comments_count"
     )
 

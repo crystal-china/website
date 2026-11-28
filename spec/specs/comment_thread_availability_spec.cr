@@ -32,7 +32,7 @@ private def wait_for_availability_lock(*, query_pattern : String) : Nil
 end
 
 describe "Comment section availability" do
-  it "creates the historical schema with cached availability, synchronizes source state and rolls back" do
+  it "creates sections with cached availability, synchronizes source state and rolls back" do
     AppDatabase.transaction do
       AppDatabase.exec "CREATE SCHEMA comment_section_availability_spec"
       AppDatabase.exec "SET LOCAL search_path TO comment_section_availability_spec"
@@ -46,30 +46,30 @@ describe "Comment section availability" do
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
 
       AppDatabase.exec <<-SQL
-        INSERT INTO comment_threads (id, topic_id, doc_id, target_available, created_at, updated_at)
+        INSERT INTO comment_sections (id, topic_id, doc_id, target_available, created_at, updated_at)
         VALUES (1, 1, NULL, true, now(), now()), (2, 2, NULL, DEFAULT, now(), now()),
                (3, NULL, 3, true, now(), now()), (4, NULL, 4, DEFAULT, now(), now()),
                (5, NULL, 5, true, now(), now())
         SQL
 
-      updated_at = AppDatabase.query_all("SELECT updated_at FROM comment_threads ORDER BY id", as: Time)
+      updated_at = AppDatabase.query_all("SELECT updated_at FROM comment_sections ORDER BY id", as: Time)
 
-      AppDatabase.query_all("SELECT target_available FROM comment_threads ORDER BY id", as: Bool).should eq([true, false, true, false, true])
+      AppDatabase.query_all("SELECT target_available FROM comment_sections ORDER BY id", as: Bool).should eq([true, false, true, false, true])
 
       AppDatabase.exec "UPDATE topics SET soft_deleted_at = now() WHERE id = 1"
       AppDatabase.exec "UPDATE topics SET soft_deleted_at = NULL WHERE id = 2"
       AppDatabase.exec "UPDATE docs SET content = NULL WHERE id = 3"
       AppDatabase.exec "UPDATE docs SET content = '' WHERE id = 4"
-      AppDatabase.exec "UPDATE comment_threads SET floor_counter = floor_counter + 1 WHERE id = 1"
+      AppDatabase.exec "UPDATE comment_sections SET floor_counter = floor_counter + 1 WHERE id = 1"
 
-      AppDatabase.query_all("SELECT target_available FROM comment_threads ORDER BY id", as: Bool).should eq([false, true, false, true, true])
-      AppDatabase.query_all("SELECT updated_at FROM comment_threads ORDER BY id", as: Time).should eq(updated_at)
+      AppDatabase.query_all("SELECT target_available FROM comment_sections ORDER BY id", as: Bool).should eq([false, true, false, true, true])
+      AppDatabase.query_all("SELECT updated_at FROM comment_sections ORDER BY id", as: Time).should eq(updated_at)
 
       migration.reset_prepared_statements
       migration.rollback
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
 
-      AppDatabase.query_one("SELECT to_regclass('comment_section_availability_spec.comment_threads')::text", as: String?).should be_nil
+      AppDatabase.query_one("SELECT to_regclass('comment_section_availability_spec.comment_sections')::text", as: String?).should be_nil
       AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'comment_section_availability_spec'::regnamespace", as: Int64).should eq(0)
       AppDatabase.query_one("SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('topics'::regclass, 'docs'::regclass) AND NOT tgisinternal", as: Int64).should eq(0)
 

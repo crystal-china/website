@@ -61,9 +61,9 @@
 
 主题删除和后台恢复入口在事务内先锁评论区，再修改 Topic，与现有评论计数更新的“评论区 → Topic”顺序一致。`DeleteTopic` 自己包住完整删除事务，后台恢复复用原有事务；不在高频评论写入上新增加锁 trigger，也不为任意 SQL 写入统一加锁。
 
-字段和两个 trigger 已合并进评论区的初始建表 migration，空库无需回填，也没有新增布尔字段索引。已有数据库须先使用压缩前的版本执行 `20261127120000_add_comment_thread_target_availability.cr`，完成字段、trigger 创建及回填，再切换当前版本；已执行的数据库保留现有结构和迁移记录即可。
+评论区字段、外键、索引及 trigger/function 已合并进初始建表 migration，新环境直接创建 `comment_sections` 和 `comments.comment_section_id`，无需回填，也没有新增布尔字段索引。
 
-`20261128120000_rename_comment_threads_to_comment_sections.cr` 将历史表名、外键列及相关数据库对象统一改为 `comment_sections`／`comment_section_id`，保留数据和 ID。新环境也会先建立历史结构，再执行这条迁移。部署时先停止旧版应用，运行 `bin/tasks db.migrate`，再启动新版应用；rollback 恢复旧名称后应配合旧版应用使用。
+原始建表 migration 的版本号保持不变。已完成历史升级的数据库保留现有结构和迁移记录，不会重复建表或执行改名。尚未完成历史升级的环境须先使用压缩前的版本完成迁移，再切换当前版本。
 
 手动修改数据后，可以停止并发写入，再运行 `bin/tasks db.fix.comment_section_availability` 重建。task 使用 `Db::CommentSectionHelpers.rebuild_comment_section_availability`，只更新这个缓存字段，不改变删除时间、计数、编辑时间或通知。
 
