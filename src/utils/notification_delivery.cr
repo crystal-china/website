@@ -153,7 +153,7 @@ module NotificationDelivery
                        TopicQuery.find(topic_id).title
                      else
                        # 文档，使用文档的 title 或独立文档的 path
-                       doc = thread.doc!.not_nil!
+                       doc = thread.doc.not_nil!
                        DocNavigation.pages_by_path[doc.path_index]?.try(&.title) || doc.path_index
                      end
     end

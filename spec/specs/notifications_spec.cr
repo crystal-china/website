@@ -55,6 +55,7 @@ describe "Management notifications" do
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should be_true
       notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
 
       notification.kind.should eq(kind == :root ? Notification::Kind::TopicReply : Notification::Kind::CommentReply)
@@ -67,7 +68,7 @@ describe "Management notifications" do
     Avram::Events::QueryEvent.logged_events.clear
   end
 
-  it "loads the comment section once for new document comments without writing topic read positions" do
+  it "loads the comment section and document once for new document comments without writing topic read positions" do
     author = UserFactory.create
     responder = UserFactory.create
     doc = SaveDoc.create!(path_index: "/docs/comment-section-loading", content: "Document")
@@ -88,6 +89,9 @@ describe "Management notifications" do
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should eq(1)
+      comment.comment_section.doc_preloaded?.should be_true
+      comment.comment_section.doc.not_nil!.id.should eq(doc.id)
       notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
 
       notification.kind.should eq(kind == :root ? Notification::Kind::Mention : Notification::Kind::CommentReply)
@@ -156,6 +160,7 @@ describe "Management notifications" do
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
       queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should eq(thread.doc_id ? 1 : 0)
       updated.comment_section_preloaded?.should be_true
       notifications = NotificationQuery.new.for_target(updated).id.asc_order.results
 
@@ -172,6 +177,43 @@ describe "Management notifications" do
       updated.comment_section_preloaded?.should be_true
       NotificationQuery.new.for_target(updated).select_count.should eq(2)
     end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "keeps the document preloaded for cascade deletion notifications and restoration" do
+    author = UserFactory.create
+    admin = UserFactory.create &.email("notification-admin@example.com")
+    doc = SaveDoc.create!(path_index: "/docs/delete-document-loading", content: "Document")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Root")
+    child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Child")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    deleted = DeleteComment.delete!(root, actor_id: admin.id, delete_descendants: true)
+    queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM docs") }.should eq(1)
+    deleted.comment_section.doc_preloaded?.should be_true
+    deleted.comment_section.doc.not_nil!.id.should eq(doc.id)
+    CommentQuery.new.only_soft_deleted.id(child.id).first.soft_deleted_at.should eq(deleted.soft_deleted_at)
+    notification = NotificationQuery.new.for_target(deleted).kind(Notification::Kind::CommentDeleted).first
+
+    notification.user_id.should eq(author.id)
+    notification.actor_id.should eq(admin.id)
+    notification.source_title.should eq(doc.path_index)
+    restored = RestoreComment.run!(deleted_comment: deleted).not_nil![:comment]
+
+    restored.comment_section.doc_preloaded?.should be_true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    restored.comment_section.doc.not_nil!.id.should eq(doc.id)
+    Avram::Events::QueryEvent.logged_events.should be_empty
+    NotificationQuery.new.for_target(restored).kind(Notification::Kind::CommentDeleted).select_count.should eq(1)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
     Avram::Events::QueryEvent.logged_events.clear

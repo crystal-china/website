@@ -10,7 +10,8 @@ class Comment::SaveOperation
   # 保存后统一准备评论区，再依次同步引用、更新统计和执行新建／编辑业务。
   after_save do |comment|
     if content.changed? || soft_deleted_at.changed?
-      comment = CommentQuery.preload_comment_section(comment)
+      # preload_comment_section(comment), Avram 提供的给已有对象补充预加载的类方法
+      comment = CommentQuery.preload_comment_section(comment, &.preload_doc)
     end
 
     # 更新引用关系，并返回要发送同志的 topics 列表。
