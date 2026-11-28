@@ -2,15 +2,13 @@ require "../../../spec_helper"
 
 describe Htmx::Users::Autocomplete do
   around_each do |example|
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "autocomplete-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["autocomplete-admin@example.com"])
 
     example.run
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 
@@ -39,6 +37,23 @@ describe Htmx::Users::Autocomplete do
 
     response.status_code.should eq(200)
     JSON.parse(response.body).as_a.map(&.["login_name"].as_s).should eq(["MingPublic"])
+  end
+
+  it "hides banned and deleted accounts from ordinary users but keeps them searchable by administrators" do
+    user = UserFactory.create
+    admin = UserFactory.create &.email("autocomplete-admin@example.com")
+    UserFactory.create &.login_name("MingAvailable")
+    UserFactory.create &.login_name("MingBanned").banned_at(Time.utc)
+    UserFactory.create &.login_name("MingDeleted").soft_deleted_at(Time.utc)
+    response = ApiClient.new.get("/htmx/users/autocomplete?q=ming&backdoor_user_id=#{user.id}")
+
+    response.status_code.should eq(200)
+    JSON.parse(response.body).as_a.map(&.["login_name"].as_s).should eq(["MingAvailable"])
+
+    response = ApiClient.new.get("/htmx/users/autocomplete?q=ming&backdoor_user_id=#{admin.id}")
+
+    response.status_code.should eq(200)
+    JSON.parse(response.body).as_a.map(&.["login_name"].as_s).should eq(["MingAvailable", "MingBanned", "MingDeleted"])
   end
 
   it "matches login-name prefixes regardless of notification or online visibility preferences" do

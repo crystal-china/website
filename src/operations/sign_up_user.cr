@@ -13,6 +13,11 @@ class SignUpUser < User::SaveOperation
     validate_uniqueness_of email
     validate_required captcha_code
     validate_user_names
+
+    if (address = email.value) && User::SUPER_ADMIN_EMAILS.includes?(address)
+      email.add_error Avram.settings.i18n_backend.get(:validate_uniqueness_of)
+    end
+
     Authentic.copy_and_encrypt(password, to: encrypted_password) if password.valid?
   end
 end

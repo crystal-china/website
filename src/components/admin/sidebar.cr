@@ -62,12 +62,14 @@ class Admin::Sidebar < BaseComponent
             )
           end
 
-          li do
-            link(
-              r("common.site_settings").t,
-              to: Admin::Settings::Edit,
-              class: admin_nav_link_classes(active: current_path == Admin::Settings::Edit.path)
-            )
+          if current_user.not_nil!.super_admin?
+            li do
+              link(
+                r("common.site_settings").t,
+                to: Admin::Settings::Edit,
+                class: admin_nav_link_classes(active: current_path == Admin::Settings::Edit.path)
+              )
+            end
           end
         end
       end

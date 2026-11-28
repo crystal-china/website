@@ -2,15 +2,13 @@ require "../spec_helper"
 
 describe "Account history filters" do
   around_each do |example|
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "audit-filter-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["audit-filter-admin@example.com"])
 
     example.run
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 
@@ -73,14 +71,18 @@ describe "Account history filters" do
       UserAudit::Kind::OauthSignedIn    => "通过 github 登录。",
       UserAudit::Kind::PasswordRemoved  => "移除本站密码",
       UserAudit::Kind::PasswordSignedIn => "密码登录",
+      UserAudit::Kind::RoleChanged      => "修改管理员身份",
+      UserAudit::Kind::Banned           => "封禁账号",
+      UserAudit::Kind::Unbanned         => "解封账号",
+      UserAudit::Kind::Deleted          => "删除账号",
     }
     UserAudit::Kind.each do |kind|
       SaveUserAudit.create!(
         user_id: admin.id,
         kind: kind,
         changed_column_name: kind.profile_changed? ? "nickname" : nil,
-        from: kind.profile_changed? ? "旧昵称" : nil,
-        to: kind.profile_changed? ? "新昵称" : nil,
+        from: kind.profile_changed? ? "旧昵称" : (kind.role_changed? ? "member" : nil),
+        to: kind.profile_changed? ? "新昵称" : (kind.role_changed? ? "admin" : nil),
         oauth_provider: kind.oauth_signed_in? ? "github" : nil
       )
     end
@@ -97,7 +99,7 @@ describe "Account history filters" do
     end
 
     response = ApiClient.new.get("/user_audits?kind=&backdoor_user_id=#{admin.id}")
-    XML.parse_html(response.body).xpath_nodes("//main//ol/li").size.should eq(5)
+    XML.parse_html(response.body).xpath_nodes("//main//ol/li").size.should eq(UserAudit::Kind.values.size)
     ApiClient.new.get("/user_audits?kind=unknown&backdoor_user_id=#{admin.id}").status_code.should eq(400)
   end
 

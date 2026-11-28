@@ -48,7 +48,7 @@ class UpdateUser < User::SaveOperation
             end
 
     if (user = record) && actor
-      if actor.id != user.id && !actor.admin?
+      unless UserPolicy.new(actor, user).update?
         actor_id.add_error r("validations.admin_required").t
       end
 

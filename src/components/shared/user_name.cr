@@ -10,7 +10,7 @@ class Shared::UserName < BaseComponent
   def render : Nil
     classes = stacked? ? "user-name user-name-stacked" : "user-name"
 
-    if linked?
+    if linked? && !user.soft_deleted?
       link(to: Users::Show.with(login_name: user.login_name), class: classes) do
         render_names
       end
@@ -23,6 +23,10 @@ class Shared::UserName < BaseComponent
 
   private def render_names : Nil
     span user.nickname, class: "user-name-nickname"
+
+    if user.soft_deleted?
+      span r("common.deleted_user").t, class: "ml-1 text-xs text-gray-500"
+    end
 
     if show_login_name?
       text " "

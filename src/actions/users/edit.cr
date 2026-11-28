@@ -3,7 +3,7 @@ class Users::Edit < BrowserAction
     user = UserQuery.find(id)
     me = current_user
 
-    return head 404 unless me.id == user.id || me.admin?
+    return head 404 unless UserPolicy.new(me, user).update?
 
     password_changed_at = UserAuditQuery.new.user_id(user.id).latest_password_change_at
 

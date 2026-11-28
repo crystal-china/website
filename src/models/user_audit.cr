@@ -5,6 +5,10 @@ class UserAudit < BaseModel
     OauthSignedIn    = 3
     PasswordRemoved  = 4
     PasswordSignedIn = 5
+    RoleChanged      = 6
+    Banned           = 7
+    Unbanned         = 8
+    Deleted          = 9
   end
 
   table do

@@ -9,11 +9,14 @@ class Admin::Users::Index < AdminAction
     query = UserQuery.new.id.desc_order
 
     unless keyword.empty?
-      pattern = "%#{SqlLike.escape(keyword)}%"
+      escaped_keyword = SqlLike.escape(keyword)
+      escaped_login_name_keyword = SqlLike.escape(keyword.lchop("@"))
+      pattern = "%#{escaped_keyword}%"
+      login_name_pattern = "%#{escaped_login_name_keyword}%"
 
       query = query.where(
         "(users.login_name ILIKE ? OR users.nickname ILIKE ? OR users.email ILIKE ?)",
-        pattern,
+        login_name_pattern,
         pattern,
         pattern
       )

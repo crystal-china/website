@@ -2,6 +2,8 @@ class Admin::Users::RemovePassword < AdminAction
   delete "/admin/users/:id/remove_password" do
     user = UserQuery.find(id)
 
+    return head 404 unless UserPolicy.new(current_user, user).remove_password?
+
     updated_user = RemoveUserPassword.update!(user, actor_id: current_user.id)
 
     sign_in(updated_user) if current_user.id == user.id

@@ -1,4 +1,4 @@
-class Admin::Settings::Edit < AdminAction
+class Admin::Settings::Edit < SuperAdminAction
   get "/admin/settings" do
     space = context.site_space.not_nil!
 

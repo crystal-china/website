@@ -2,15 +2,13 @@ require "../spec_helper"
 
 describe "Admin users" do
   around_each do |example|
-    previous_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "users-admin@example.com"
+    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["users-admin@example.com"])
 
     example.run
   ensure
     if previous_emails
-      ENV["ADMIN_EMAILS"] = previous_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
     end
   end
 
@@ -59,7 +57,11 @@ describe "Admin users" do
       edit.xpath_node("./img").not_nil!["alt"].should eq(labels[6])
       row.xpath_node(".//a[@href='#{UserAudits::Index.with(user_id: user.id).path}']").not_nil!.content.should eq(labels[7])
       row.xpath_nodes("./td[last()]/div/a").size.should eq(2)
-      row.xpath_nodes(".//button | .//form").should be_empty
+      row.xpath_nodes(".//button").size.should eq(3)
+      row.xpath_node(".//button[contains(@hx-post, '/role?role=admin')]").should_not be_nil
+      row.xpath_node(".//button[contains(@hx-post, '/ban?banned=true')]").should_not be_nil
+      row.xpath_node(".//button[@hx-delete='/admin/users/#{user.id}']").should_not be_nil
+      row.xpath_nodes(".//form").should be_empty
     end
   end
 
@@ -70,9 +72,10 @@ describe "Admin users" do
     by_email = UserFactory.create &.email("emailtarget@example.com")
 
     {
-      " findbylogin " => by_login,
-      "搜索昵称"          => by_nickname,
-      "EMAILTARGET"   => by_email,
+      " findbylogin "  => by_login,
+      " @FINDBYLOGIN " => by_login,
+      "搜索昵称"           => by_nickname,
+      "EMAILTARGET"    => by_email,
     }.each do |keyword, user|
       response = ApiClient.new.get("/admin/users?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
       document = XML.parse_html(response.body)
@@ -91,6 +94,30 @@ describe "Admin users" do
     document.xpath_node("//main").not_nil!.content.should contain("No matching users.")
     document.xpath_node("//table").should be_nil
     document.xpath_node("//input[@name='q']").not_nil!["value"].should eq("no-matching-user")
+  end
+
+  it "removes one leading at-sign only for login-name matching" do
+    admin = UserFactory.create &.email("users-admin@example.com")
+    by_login = UserFactory.create &.login_name("HandleTarget")
+    by_nickname = UserFactory.create &.nickname("Contact @HandleTarget")
+    by_email = UserFactory.create &.email("person@handletarget.example")
+
+    UserFactory.create &.nickname("HandleTarget").email("handletarget@example.com")
+
+    {
+      "@HandleTarget"               => [by_login, by_nickname, by_email],
+      "person@handletarget.example" => [by_email],
+      "@@HandleTarget"              => [] of User,
+      "@HandleTarget%"              => [] of User,
+    }.each do |keyword, expected|
+      response = ApiClient.new.get("/admin/users?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
+      document = XML.parse_html(response.body)
+      profile_paths = document.xpath_nodes("//tbody/tr/td[1]/a").map(&.["href"])
+
+      response.status_code.should eq(200)
+      profile_paths.sort.should eq(expected.map { |user| Users::Show.with(login_name: user.login_name).path }.sort)
+      document.xpath_node("//input[@name='q']").not_nil!["value"].should eq(keyword)
+    end
   end
 
   it "treats LIKE wildcard characters and backslashes as literal search text" do

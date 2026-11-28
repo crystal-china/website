@@ -5,7 +5,6 @@ class SetTopicStatus < Avram::Operation
 
   enum RejectionReason
     Forbidden
-    TargetUnavailable
     InvalidStatus
   end
 
@@ -22,13 +21,7 @@ class SetTopicStatus < Avram::Operation
     updated_topic : Topic? = nil
 
     transaction_committed = AppDatabase.transaction do
-      topic = TopicQuery.new.id(topic_id).for_update.first?
-
-      if topic.nil?
-        @rejection_reason = RejectionReason::TargetUnavailable
-
-        AppDatabase.rollback
-      end
+      topic = TopicQuery.new.id(topic_id).for_update.first
 
       closed = status == :closed
       # 表示当前操作者有没有权限执行这次请求的动作。

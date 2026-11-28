@@ -7,7 +7,8 @@ class Users::Show < BrowserAction
   param show_replies : Bool = false
 
   get "/users/:login_name/profile" do
-    user = UserQuery.new.with_login_name(login_name).first
+    # 只显示未删除用户的主页；找不到时由统一异常处理返回 404。
+    user = UserQuery.new.with_login_name(login_name).only_kept.first
 
     if show_followed_users
       render_followed_users(user)

@@ -1,6 +1,6 @@
 # 站点设置
 
-管理员通过后台侧栏的“站点设置”（`/admin/settings`）修改默认 Space：
+超级管理员通过后台侧栏的“站点设置”（`/admin/settings`）修改默认 Space：
 
 - `logo_url`：导航栏完整品牌图片，默认 `svgs/crystal-china.svg`。
 - `contact_email`：Footer 联系邮箱，默认 `admin@crystal-china.org`。
@@ -19,7 +19,7 @@
 
 配置保存后在下一次完整页面渲染时生效，无须重启。已经打开的页面不会主动推送更新，设置保存及仅替换社区／文档内容的局部导航都不会重绘 Navbar、Footer。
 Navbar、Footer 和社区计数通过 `context.site_space` 共用本次请求读取的默认 Space，不使用跨请求缓存。
-管理员身份仍由 `ADMIN_EMAILS` 决定，邮件发件人也不受联系邮箱影响。
+超级管理员由 `SUPER_ADMIN_EMAILS` 决定。普通管理员由后台授予，不能修改站点设置。邮件发件人不受联系邮箱影响。
 
 ## 邮件发送
 

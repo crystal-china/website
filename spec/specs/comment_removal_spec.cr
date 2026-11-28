@@ -20,14 +20,12 @@ end
 
 describe "Comment deletion and withdrawal" do
   around_each do |example|
-    admin_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "comment-admin@example.com"
+    admin_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["comment-admin@example.com"])
     example.run
   ensure
     if admin_emails
-      ENV["ADMIN_EMAILS"] = admin_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
     end
   end
 

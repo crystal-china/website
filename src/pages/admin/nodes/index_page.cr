@@ -41,14 +41,12 @@ class Admin::Nodes::IndexPage < AdminLayout
   private def render_node_row(node : Node) : Nil
     tr class: "hover:bg-gray-50" do
       td class: "px-5 py-4" do
-        div class: "flex items-center gap-3" do
-          span class: "h-3 w-3 shrink-0 rounded-sm", style: "background-color: #{node.color}"
-          link(
-            node.name,
-            to: Forum::Index.with(node: node.slug),
-            class: "font-medium text-[#145591] no-underline hover:underline"
-          )
-        end
+        link(
+          node.name,
+          to: Forum::Index.with(node: node.slug),
+          class: "inline-flex items-center rounded border-x-2 bg-gray-100 px-2 py-0.5 font-medium text-gray-600 no-underline hover:bg-gray-200",
+          style: "border-color: #{node.color}"
+        )
       end
       td node.slug, class: "px-5 py-4 font-mono text-xs text-gray-600"
       td node.summary, class: "max-w-md px-5 py-4 text-gray-600"

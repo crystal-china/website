@@ -44,15 +44,13 @@ end
 
 describe "User events" do
   around_each do |example|
-    admin_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "audit-admin@example.com"
+    admin_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["audit-admin@example.com"])
 
     example.run
   ensure
     if admin_emails
-      ENV["ADMIN_EMAILS"] = admin_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
     end
   end
 
@@ -309,6 +307,26 @@ describe "User events" do
     UserAuditQuery.new.any?.should be_false
   end
 
+  it "does not sign in or record an OAuth login for banned or deleted accounts" do
+    admin = UserFactory.create &.email("audit-admin@example.com")
+    banned = UserFactory.create
+    deleted = UserFactory.create
+
+    BanOrUnbanUser.run!(user_id: banned.id, actor: admin, banned: true)
+    DeleteUser.run!(user_id: deleted.id, actor: admin)
+
+    {banned, deleted}.each do |user|
+      response = audit_oauth_callback(user.email)
+      cookies = HTTP::Cookies.from_server_headers(response.headers)
+      session = Lucky::Session.from_cookie_jar(Lucky::CookieJar.from_request_cookies(cookies))
+
+      response.status_code.should eq(303)
+      response.headers["Location"].should eq(SignIns::New.path)
+      session.get?(Authentic.settings.sign_in_key).should be_nil
+      UserAuditQuery.new.user_id(user.id).kind(UserAudit::Kind::OauthSignedIn).any?.should be_false
+    end
+  end
+
   it "rejects missing or blank OAuth emails with a localized message and no account or sign-in event" do
     {
       "zh-CN" => "第三方未提供邮箱，无法完成登录。请检查邮箱授权，或使用本站账号登录。",
@@ -483,14 +501,14 @@ describe "User events" do
         actor_id: admin.id,
         kind: kind,
         changed_column_name: kind.profile_changed? ? "nickname" : nil,
-        from: kind.profile_changed? ? "<script>alert(1)</script>" : nil,
-        to: kind.profile_changed? ? "New nickname" : nil,
+        from: kind.profile_changed? ? "<script>alert(1)</script>" : (kind.role_changed? ? "member" : nil),
+        to: kind.profile_changed? ? "New nickname" : (kind.role_changed? ? "admin" : nil),
         oauth_provider: kind.oauth_signed_in? ? "github" : nil
       )
     end
 
-    {"zh-CN" => ["修改昵称", "修改密码", "通过 github 登录。", "移除本站密码", "密码登录"],
-     "en"    => ["Changed Nickname", "Password changed", "Signed in through github.", "Local password removed", "Password sign-in"]}.each do |locale, headings|
+    {"zh-CN" => ["修改昵称", "修改密码", "通过 github 登录。", "移除本站密码", "密码登录", "修改管理员身份", "封禁账号", "解封账号", "删除账号"],
+     "en"    => ["Changed Nickname", "Password changed", "Signed in through github.", "Local password removed", "Password sign-in", "Administrator role changed", "Account banned", "Account unbanned", "Account deleted"]}.each do |locale, headings|
       response = ApiClient.new.get("/user_audits?locale=#{locale}&backdoor_user_id=#{admin.id}")
       document = XML.parse_html(response.body)
 

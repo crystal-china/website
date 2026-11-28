@@ -98,6 +98,18 @@ en:
         page_title: 'Preview: %{title}'
         reply_to: 'Reply to comment #%{id}'
     users:
+      controls:
+        ban: Ban
+        banned: Banned
+        confirm_ban: Ban this account and invalidate its existing sessions?
+        confirm_delete: Delete this account? Topics and comments will be retained. Account restoration is not available.
+        confirm_role_change: Change this account's administrator role and invalidate its existing sessions?
+        confirm_unban: Unban this account?
+        grant_admin: Make administrator
+        revoke_admin: Remove administrator
+        unban: Unban
+      delete:
+        user_deleted: Account deleted. Topics and comments were retained.
       index_page:
         actions: Actions
         keyword: Keyword
@@ -106,6 +118,11 @@ en:
         registered_at: Registered
       remove_password:
         password_removed: Local password removed and old sessions invalidated. The user can sign in through OAuth or reset their password.
+      update_ban:
+        user_banned: Account banned.
+        user_unbanned: Account unbanned.
+      update_role:
+        role_updated: Administrator role updated.
     index_page:
       manage_nodes: Manage nodes
       page_title: Admin overview
@@ -179,6 +196,7 @@ en:
     community: Community
     dashboard: Overview
     delete: Delete
+    deleted_user: Deleted account
     discard_changes: "You have unsaved changes. Discard them?"
     docs: Documentation
     edit: Edit
@@ -236,7 +254,7 @@ en:
       no_next: No next page
       no_previous: No previous page
     setup_page:
-      admin_help: Automatic generation is available to administrators only. Configure ADMIN_EMAILS in the server environment and sign in with a listed account. You can also create the files manually.
+      admin_help: Automatic generation is available to administrators only. Sign in with an administrator account. You can also create the files manually.
       apply_heading: 4. Apply changes
       empty_navigation: 'An empty file or [] is also valid: documents remain accessible, but have no sidebar or previous/next page links. Titles can then come from the Markdown front matter.'
       generate: Generate starter files
@@ -521,6 +539,7 @@ en:
       signed_up: Signed up successfully
     oauth:
       callback:
+        account_unavailable: This account is unavailable.
         email_unavailable: The provider did not return an email address. Check email permissions or sign in with a local account.
         password_warning: This account already has a local password. If you did not set it, change it in your account settings.
         signed_in: Signed in successfully
@@ -562,6 +581,8 @@ en:
     list:
       account: 'Account: '
       actor: 'Performed by:'
+      banned: Account banned
+      deleted: Account deleted
       empty: No account history yet.
       oauth_provider: Signed in through %{provider}.
       oauth_signed_in: OAuth sign-in
@@ -569,8 +590,15 @@ en:
       password_removed: Local password removed
       password_signed_in: Password sign-in
       profile_changed: Changed %{field}
+      role_changed: Administrator role changed
+      unbanned: Account unbanned
       unknown_account: Unknown or account deleted
       unknown_account_id: 'Unknown or deleted account #%{id}'
+
+  user_roles:
+    admin: Administrator
+    member: Member
+    super_admin: Super administrator
 
   users:
     follow_button:

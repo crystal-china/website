@@ -5,6 +5,7 @@ class Docs::Markdowns < DocAction
     return redirect(to: Docs::Markdowns.with(requested_path: "index")) if requested_path.nil?
 
     markdown_path = MarkdownFile.resolve(requested_path)
+    # 使用 Errors::Show 默认 404 页面
     raise Lucky::RouteNotFoundError.new(context) unless current_path == "/docs/#{requested_path}"
 
     if requested_path == "index"

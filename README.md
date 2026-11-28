@@ -136,13 +136,15 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    APP_DOMAIN=https://community.example.com
    ASSET_HOST=
    DATABASE_URL=postgres://postgres:CHANGE_ME@127.0.0.1:5432/crystal_china_production
-   ADMIN_EMAILS=admin@example.com
+   SUPER_ADMIN_EMAILS=admin@example.com
    TZ=Asia/Shanghai
    ```
 
    From `~/apps/crystal_china_production` on the Pi, generate a new `SECRET_KEY_BASE` with `bin/tasks gen.secret_key`.
 
    Replace the example values. The database password must match `POSTGRES_PASSWORD` in `~/.config/containers/systemd/crystal_china_pg.env`.
+
+   On a new deployment, register a password-based account before allowing public access, then add its email address to `SUPER_ADMIN_EMAILS` and restart the application.
 
    Configure SMTP and the sender address in **Admin > Site settings** after deployment.
 

@@ -4,7 +4,7 @@ class RemoveUserPassword < User::SaveOperation
   before_save do
     validate_required actor_id
 
-    if (id = actor_id.value) && UserQuery.find(id).admin?
+    if (id = actor_id.value) && (user = record) && UserPolicy.new(UserQuery.find(id), user).remove_password?
       encrypted_password.value = nil
     else
       actor_id.add_error r("validations.admin_required").t

@@ -103,6 +103,7 @@ en:
     validate_url_format: must be a valid URL beginning with %{scheme}
 
   validations:
+    account_unavailable: account is unavailable
     admin_required: requires administrator privileges
     avatar_url: must be a valid http/https URL
     cannot_follow_self: cannot follow yourself

@@ -7,7 +7,11 @@ class Htmx::Users::Autocomplete < BrowserAction
     return json([] of String) if prefix.size < 2 || prefix.bytesize > 100
 
     query = UserQuery.new.with_login_name_prefix(prefix)
-    query = query.mention_notifications_enabled(true) unless current_user.admin?
+
+    unless current_user.admin?
+      query = query.mention_notifications_enabled(true).available
+    end
+
     users = query
       .order_by(:login_name_lower, :asc)
       .limit(8)

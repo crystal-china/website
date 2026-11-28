@@ -117,6 +117,10 @@ class UserAudits::IndexPage < MainLayout
     in .oauth_signed_in?    then r("user_audits.list.oauth_signed_in").t
     in .password_removed?   then r("user_audits.list.password_removed").t
     in .password_signed_in? then r("user_audits.list.password_signed_in").t
+    in .role_changed?       then r("user_audits.list.role_changed").t
+    in .banned?             then r("user_audits.list.banned").t
+    in .unbanned?           then r("user_audits.list.unbanned").t
+    in .deleted?            then r("user_audits.list.deleted").t
     end
   end
 end

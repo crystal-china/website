@@ -16,17 +16,15 @@ end
 
 describe "Account management" do
   around_each do |example|
-    admin_emails = ENV["ADMIN_EMAILS"]?
-    ENV["ADMIN_EMAILS"] = "account-admin@example.com"
+    admin_emails = User::SUPER_ADMIN_EMAILS.dup
+    User::SUPER_ADMIN_EMAILS.replace(["account-admin@example.com"])
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
     end
   ensure
     if admin_emails
-      ENV["ADMIN_EMAILS"] = admin_emails
-    else
-      ENV.delete("ADMIN_EMAILS")
+      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
     end
   end
 
@@ -387,6 +385,26 @@ describe "Account management" do
     account_client(response).get("/users/#{admin.id}/edit").status_code.should eq(200)
     other.get("/users/#{admin.id}/edit").status_code.should eq(303)
     UserToken.decode_user_id(token).should be_nil
+  end
+
+  it "rejects password resets without an existing account" do
+    users_count = UserQuery.new.select_count
+    events_count = UserAuditQuery.new.select_count
+
+    ResetPassword.create(
+      email: "reset-without-account@example.com",
+      login_name: "ResetWithoutAccount",
+      nickname: "Reset without account",
+      password: "new-password",
+      password_confirmation: "new-password"
+    ) do |operation, user|
+      operation.saved?.should be_false
+      operation.errors[:password].should contain(Rosetta.find("validations.account_unavailable").t)
+      user.should be_nil
+    end
+
+    UserQuery.new.select_count.should eq(users_count)
+    UserAuditQuery.new.select_count.should eq(events_count)
   end
 
   it "also revokes sessions on password reset and common save operations" do

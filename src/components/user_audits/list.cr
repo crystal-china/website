@@ -95,6 +95,10 @@ class UserAudits::List < BaseComponent
     in .password_signed_in? then r(".password_signed_in").t
     in .oauth_signed_in?    then r(".oauth_provider").t(provider: audit.oauth_provider.to_s)
     in .password_removed?   then r(".password_removed").t
+    in .role_changed?       then r(".role_changed").t
+    in .banned?             then r(".banned").t
+    in .unbanned?           then r(".unbanned").t
+    in .deleted?            then r(".deleted").t
     end
   end
 
@@ -106,6 +110,20 @@ class UserAudits::List < BaseComponent
         text " → "
         text audit.to.presence || r("common.unset").t
       end
+    when .role_changed?
+      span class: "text-sm text-gray-600" do
+        text role_label(audit.from)
+        text " → "
+        text role_label(audit.to)
+      end
+    end
+  end
+
+  private def role_label(value : String?) : String
+    case value
+    when "admin"  then r("user_roles.admin").t
+    when "member" then r("user_roles.member").t
+    else               r("common.unknown").t
     end
   end
 end
