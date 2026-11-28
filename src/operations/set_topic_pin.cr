@@ -22,11 +22,12 @@ class SetTopicPin < Avram::Operation
     transaction_committed = AppDatabase.transaction do
       topic = TopicQuery.new.id(topic_id).for_update.first
 
-      updated_topic = if topic.pinned? == pinned
-                        topic
-                      else
-                        Topic::SaveOperation.update!(topic, pinned_at: pinned ? Time.utc : nil)
-                      end
+      updated_topic =
+        if topic.pinned? == pinned
+          topic
+        else
+          Topic::SaveOperation.update!(topic, pinned_at: pinned ? Time.utc : nil)
+        end
     end
 
     return nil unless transaction_committed

@@ -59,22 +59,23 @@ class Forum::Index < ForumAction
 
     if me
       # 批量取得普通列表和置顶区的未读标记；置顶主题不一定符合未读筛选。
-      unread_topic_ids = if only_show_unread
-                           # 这里直接查 (topic_ids + pinned_topic_ids) 也能得到正确的结果。
-                           # 但是在置顶为空时，下面只查询 pinned topic ids 提前返回不执行数据库查询
-                           # 如果合并，总是会执行查询，因此不合并。
-                           unread_pinned_topic_ids = TopicReading.unread_ids(
-                             user_id: me.id,
-                             topic_ids: pinned_topic_ids
-                           )
+      unread_topic_ids =
+        if only_show_unread
+          # 这里直接查 (topic_ids + pinned_topic_ids) 也能得到正确的结果。
+          # 但是在置顶为空时，下面只查询 pinned topic ids 提前返回不执行数据库查询
+          # 如果合并，总是会执行查询，因此不合并。
+          unread_pinned_topic_ids = TopicReading.unread_ids(
+            user_id: me.id,
+            topic_ids: pinned_topic_ids
+          )
 
-                           topic_ids.to_set | unread_pinned_topic_ids
-                         else
-                           TopicReading.unread_ids(
-                             user_id: me.id,
-                             topic_ids: (topic_ids + pinned_topic_ids).uniq
-                           )
-                         end
+          topic_ids.to_set | unread_pinned_topic_ids
+        else
+          TopicReading.unread_ids(
+            user_id: me.id,
+            topic_ids: (topic_ids + pinned_topic_ids).uniq
+          )
+        end
     end
 
     html(

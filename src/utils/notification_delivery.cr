@@ -147,14 +147,15 @@ module NotificationDelivery
       topic_id = comment_section.topic_id
       comment_id = record.id
 
-      source_title = if topic_id
-                       # 回复、编辑、删除主题的评论，也使用主题标题。
-                       comment_section.topic.not_nil!.title
-                     else
-                       # 文档，使用文档的 title 或独立文档的 path
-                       doc = comment_section.doc.not_nil!
-                       DocNavigation.pages_by_path[doc.path_index]?.try(&.title) || doc.path_index
-                     end
+      source_title =
+        if topic_id
+          # 回复、编辑、删除主题的评论，也使用主题标题。
+          comment_section.topic.not_nil!.title
+        else
+          # 文档，使用文档的 title 或独立文档的 path
+          doc = comment_section.doc.not_nil!
+          DocNavigation.pages_by_path[doc.path_index]?.try(&.title) || doc.path_index
+        end
     end
 
     existing = existing_notifications(record, recipients)

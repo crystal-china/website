@@ -114,11 +114,12 @@ describe "Admin node saves" do
       {"put", "/admin/nodes/#{node.id}"},
     }.each do |method, path|
       request_path = "#{path}?backdoor_user_id=#{admin.id}&locale=zh-CN"
-      response = if method == "post"
-                   client.post(request_path, node: attributes)
-                 else
-                   client.put(request_path, node: attributes)
-                 end
+      response =
+        if method == "post"
+          client.post(request_path, node: attributes)
+        else
+          client.put(request_path, node: attributes)
+        end
 
       document = XML.parse_html(response.body)
       form = document.xpath_node("//main//form").not_nil!

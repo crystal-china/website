@@ -7,11 +7,12 @@ class Users::FollowButton < BaseComponent
 
     return if me.nil? || me.id == user.id || user.soft_deleted?
 
-    options = if followed?
-                {hx_delete: Users::Follows::Delete.with(user_id: user.id).path}
-              else
-                {hx_post: Users::Follows::Create.with(user_id: user.id).path}
-              end
+    options =
+      if followed?
+        {hx_delete: Users::Follows::Delete.with(user_id: user.id).path}
+      else
+        {hx_post: Users::Follows::Create.with(user_id: user.id).path}
+      end
 
     button(
       options,

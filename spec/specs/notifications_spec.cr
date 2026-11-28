@@ -46,11 +46,12 @@ describe "Management notifications" do
     {:root, :reply}.each do |kind|
       Avram::Events::QueryEvent.logged_events.clear
 
-      comment = if kind == :root
-                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "New root")
-                else
-                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
-                end
+      comment =
+        if kind == :root
+          CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "New root")
+        else
+          ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
+        end
 
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -83,11 +84,12 @@ describe "Management notifications" do
     {:root, :reply}.each do |kind|
       Avram::Events::QueryEvent.logged_events.clear
 
-      comment = if kind == :root
-                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "@#{author.login_name} New root")
-                else
-                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
-                end
+      comment =
+        if kind == :root
+          CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "@#{author.login_name} New root")
+        else
+          ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
+        end
 
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -122,11 +124,12 @@ describe "Management notifications" do
     {:root, :reply}.each do |kind|
       Avram::Events::QueryEvent.logged_events.clear
       content = "@#{author.login_name} See ##{referenced.id}"
-      comment = if kind == :root
-                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: content)
-                else
-                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: content)
-                end
+      comment =
+        if kind == :root
+          CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: content)
+        else
+          ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: content)
+        end
 
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 

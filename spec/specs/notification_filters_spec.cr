@@ -149,11 +149,12 @@ describe "Notification filters" do
 
         separator = path.includes?('?') ? '&' : '?'
         path = "#{path}#{separator}backdoor_user_id=#{user.id}"
-        response = case method
-                   when "PATCH" then client.patch(path)
-                   when "POST"  then client.post(path)
-                   else              client.get(path)
-                   end
+        response =
+          case method
+          when "PATCH" then client.patch(path)
+          when "POST"  then client.post(path)
+          else              client.get(path)
+          end
         document = XML.parse_html(response.body)
 
         response.status_code.should eq(200)

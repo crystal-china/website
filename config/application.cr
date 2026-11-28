@@ -37,11 +37,7 @@ Lucky::Redirectable.configure do |config|
 end
 
 # Cache 默认是开启压缩的。
-CACHE_STORE = if LuckyEnv.production?
-                Cache::MemoryStore(String)
-              else
-                Cache::NullStore(String)
-              end
+CACHE_STORE = LuckyEnv.production? ? Cache::MemoryStore(String) : Cache::NullStore(String)
 
 CAPTCHA_CACHE        = Cache::MemoryStore(String).new(expires_in: 1.minute)
 CAPTCHA_MUTEX        = Mutex.new

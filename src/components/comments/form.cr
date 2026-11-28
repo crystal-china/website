@@ -124,14 +124,15 @@ HEREDOC
     # 未登录，不启用草稿。
     return if me.nil?
 
-    target = if comment_id
-               # 回复评论 20：         7:reply:20
-               # 编辑评论 20：         7:comment:20:edit
-               content.blank? ? "reply:#{comment_id}" : "comment:#{comment_id}:edit"
-             else
-               # 给评论区 10 发顶级评论：7:comment_section:10
-               "comment_section:#{comment_section_id}"
-             end
+    target =
+      if comment_id
+        # 回复评论 20：         7:reply:20
+        # 编辑评论 20：         7:comment:20:edit
+        content.blank? ? "reply:#{comment_id}" : "comment:#{comment_id}:edit"
+      else
+        # 给评论区 10 发顶级评论：7:comment_section:10
+        "comment_section:#{comment_section_id}"
+      end
 
     "#{me.id}:#{target}"
   end

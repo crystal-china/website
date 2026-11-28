@@ -4,12 +4,13 @@ class Forum::UpdateStatus < ForumAction
   # 按指定状态关闭或重开主题，局部更新按钮、评论输入区和状态提示。
   # 前台主题详情页和后台主题列表共用此 Action。
   post "/forum/:id/status" do
-    target_status = case status
-                    when "open"   then :open
-                    when "closed" then :closed
-                    else
-                      return head 400
-                    end
+    target_status =
+      case status
+      when "open"   then :open
+      when "closed" then :closed
+      else
+        return head 400
+      end
 
     # 前台、后台共用：执行关闭／重开主题，并检查操作者权限。
     topic = SetTopicStatus.run(

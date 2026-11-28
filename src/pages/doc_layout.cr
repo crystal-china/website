@@ -192,11 +192,12 @@ abstract class DocLayout < MainLayout
   private def print_votes(doc) : Nil
     me = current_user
 
-    voted_types = if me.nil?
-                    [] of String
-                  else
-                    VoteQuery.new.user_id(me.id).doc_id(doc.id).map &.vote_type
-                  end
+    voted_types =
+      if me.nil?
+        [] of String
+      else
+        VoteQuery.new.user_id(me.id).doc_id(doc.id).map &.vote_type
+      end
 
     div class: "doc-page-votes" do
       mount(

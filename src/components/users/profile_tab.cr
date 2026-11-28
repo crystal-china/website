@@ -17,16 +17,17 @@ class Users::ProfileTab < BaseComponent
     replied_path = Users::Show.with(login_name: user.login_name, show_replies: true).path
     followed_users_path = Users::Show.with(login_name: user.login_name, show_followed_users: true).path
     followers_path = Users::Show.with(login_name: user.login_name, show_followers: true).path
-    selected_path = case tab
-                    in .topics?
-                      created_path
-                    in .replies?
-                      replied_path
-                    in .following?
-                      followed_users_path
-                    in .followers?
-                      followers_path
-                    end
+    selected_path =
+      case tab
+      in .topics?
+        created_path
+      in .replies?
+        replied_path
+      in .following?
+        followed_users_path
+      in .followers?
+        followers_path
+      end
 
     section id: "user-topics" do
       div class: "app-panel overflow-hidden" do
@@ -49,16 +50,17 @@ class Users::ProfileTab < BaseComponent
         end
 
         if entries.empty?
-          message = case tab
-                    in .topics?
-                      r(".no_topics").t
-                    in .replies?
-                      r(".no_replies").t
-                    in .following?
-                      r(".no_followed_users").t
-                    in .followers?
-                      r(".no_followers").t
-                    end
+          message =
+            case tab
+            in .topics?
+              r(".no_topics").t
+            in .replies?
+              r(".no_replies").t
+            in .following?
+              r(".no_followed_users").t
+            in .followers?
+              r(".no_followers").t
+            end
 
           para message, class: "m-0 px-6 py-10 text-center text-sm text-gray-500"
         else

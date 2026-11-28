@@ -11,11 +11,12 @@ class Comments::Show < CommentAction
     end
 
     comment_section = comment.comment_section
-    path = if (topic_id = comment_section.topic_id)
-             Forum::Show.with(id: topic_id).path
-           else
-             comment_section.doc.not_nil!.path_index
-           end
+    path =
+      if (topic_id = comment_section.topic_id)
+        Forum::Show.with(id: topic_id).path
+      else
+        comment_section.doc.not_nil!.path_index
+      end
 
     redirect to: "#{path}?comment_id=#{comment.id}"
   end

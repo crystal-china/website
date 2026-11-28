@@ -30,10 +30,7 @@ abstract class BaseEmail < Carbon::Email
       settings.port = space.smtp_port.not_nil!
       settings.username = space.smtp_username
       settings.password = space.encrypted_smtp_password.try { |password| EncryptedSecret.decrypt(password) }
-      settings.use_tls = case space.smtp_tls_mode
-                         in .starttls?
-                           true
-                         end
+      settings.use_tls = space.smtp_tls_mode.starttls?
     end
   end
 end

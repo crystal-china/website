@@ -62,20 +62,21 @@ class Notifications::List < BaseComponent
 
   private def render_notification(notification : Notification) : Nil
     unread = notification.read_at.nil?
-    description = case notification.kind
-                  in .topic_reply?          then r(".topic_reply").t
-                  in .comment_reply?        then r(".comment_reply").t
-                  in .followed_topic_reply? then r(".followed_topic_reply").t
-                  in .followed_user_topic?  then r(".followed_user_topic").t
-                  in .followed_user_reply?  then r(".followed_user_reply").t
-                  in .mention?              then r(".mention").t
-                  in .topic_edited?         then r(".topic_edited").t
-                  in .topic_moved?          then r(".topic_moved").t
-                  in .topic_referenced?     then r(".topic_referenced").t
-                  in .topic_deleted?        then r(".topic_deleted").t
-                  in .comment_edited?       then r(".comment_edited").t
-                  in .comment_deleted?      then r(".comment_deleted").t
-                  end
+    description =
+      case notification.kind
+      in .topic_reply?          then r(".topic_reply").t
+      in .comment_reply?        then r(".comment_reply").t
+      in .followed_topic_reply? then r(".followed_topic_reply").t
+      in .followed_user_topic?  then r(".followed_user_topic").t
+      in .followed_user_reply?  then r(".followed_user_reply").t
+      in .mention?              then r(".mention").t
+      in .topic_edited?         then r(".topic_edited").t
+      in .topic_moved?          then r(".topic_moved").t
+      in .topic_referenced?     then r(".topic_referenced").t
+      in .topic_deleted?        then r(".topic_deleted").t
+      in .comment_edited?       then r(".comment_edited").t
+      in .comment_deleted?      then r(".comment_deleted").t
+      end
 
     # 目标可能返回 404；完整页面导航可显示提示页，而不是被 HTMX 的 noSwap 拦住。
     form_for(
@@ -117,18 +118,19 @@ class Notifications::List < BaseComponent
   end
 
   private def render_event_icon(kind : Notification::Kind) : Nil
-    src, background = case kind
-                      in .topic_reply?, .comment_reply?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?, .topic_referenced?
-                        {asset("svgs/notifications/reply.svg"), "bg-sky-100"}
-                      in .mention?
-                        {asset("svgs/notifications/mention.svg"), "bg-amber-100"}
-                      in .topic_edited?, .comment_edited?
-                        {asset("svgs/notifications/edit.svg"), "bg-slate-100"}
-                      in .topic_moved?
-                        {asset("svgs/notifications/move.svg"), "bg-teal-100"}
-                      in .topic_deleted?, .comment_deleted?
-                        {asset("svgs/notifications/delete.svg"), "bg-red-100"}
-                      end
+    src, background =
+      case kind
+      in .topic_reply?, .comment_reply?, .followed_topic_reply?, .followed_user_topic?, .followed_user_reply?, .topic_referenced?
+        {asset("svgs/notifications/reply.svg"), "bg-sky-100"}
+      in .mention?
+        {asset("svgs/notifications/mention.svg"), "bg-amber-100"}
+      in .topic_edited?, .comment_edited?
+        {asset("svgs/notifications/edit.svg"), "bg-slate-100"}
+      in .topic_moved?
+        {asset("svgs/notifications/move.svg"), "bg-teal-100"}
+      in .topic_deleted?, .comment_deleted?
+        {asset("svgs/notifications/delete.svg"), "bg-red-100"}
+      end
 
     span class: "flex h-8 w-8 items-center justify-center rounded-lg #{background}" do
       img src: src, alt: "", class: "h-4 w-4"

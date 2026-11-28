@@ -41,11 +41,12 @@ class UpdateUser < User::SaveOperation
 
   # 检查操作者能否编辑目标用户，以及是否允许修改登录用户名。
   private def validate_profile_edit_permissions : Nil
-    actor = if (id = actor_id.value)
-              UserQuery.find(id)
-            else
-              record
-            end
+    actor =
+      if (id = actor_id.value)
+        UserQuery.find(id)
+      else
+        record
+      end
 
     if (user = record) && actor
       unless UserPolicy.new(actor, user).update?

@@ -16,11 +16,7 @@ class Htmx::Search < BrowserAction
       )
     end
 
-    matches = if scope == "docs"
-                search_docs(query)
-              else
-                search_topics(query)
-              end
+    matches = scope == "docs" ? search_docs(query) : search_topics(query)
 
     component(
       ::Search::Results,

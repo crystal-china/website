@@ -14,11 +14,12 @@ class Shared::VoteButton < BaseComponent
       }
 
       if current_user
-        hx_values = if comment_id
-                      %({"vote_type": "#{emoji}", "comment_id": #{comment_id.not_nil!}})
-                    else
-                      %({"vote_type": "#{emoji}", "doc_id": #{doc_id.not_nil!}})
-                    end
+        hx_values =
+          if comment_id
+            %({"vote_type": "#{emoji}", "comment_id": #{comment_id.not_nil!}})
+          else
+            %({"vote_type": "#{emoji}", "doc_id": #{doc_id.not_nil!}})
+          end
 
         config = config.merge(
           {

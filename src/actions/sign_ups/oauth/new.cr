@@ -4,12 +4,13 @@ class SignUps::Oauth::New < BrowserAction
   get "/multi_auth/:provider" do
     redirect_uri = "#{Lucky::RouteHelper.settings.base_uri}/multi_auth/#{provider}/callback"
 
-    scope = case provider
-            when "google"
-              "profile email"
-            when "github"
-              "email"
-            end
+    scope =
+      case provider
+      when "google"
+        "profile email"
+      when "github"
+        "email"
+      end
 
     state = Random::Secure.hex(32)
     session.set("oauth_state:#{provider}", state)

@@ -5,14 +5,15 @@ module TopicReferences
     source_comment_id = source.is_a?(Comment) ? source.id : nil
     own_topic_id = source.is_a?(Topic) ? source.id : source.comment_section.topic_id
 
-    targets = if topic_ids.empty?
-                [] of Topic
-              else
-                _targets_query = TopicQuery.new.id.in(topic_ids)
-                _targets_query = _targets_query.id.not.eq(own_topic_id) if own_topic_id
+    targets =
+      if topic_ids.empty?
+        [] of Topic
+      else
+        _targets_query = TopicQuery.new.id.in(topic_ids)
+        _targets_query = _targets_query.id.not.eq(own_topic_id) if own_topic_id
 
-                _targets_query.results
-              end
+        _targets_query.results
+      end
 
     source_references_query = TopicReferenceQuery.new.from_source(source)
     existing_topic_ids = source_references_query.map(&.topic_id).to_set

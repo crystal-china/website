@@ -3,11 +3,12 @@ class Forum::FollowButton < BaseComponent
   needs followed : Bool
 
   def render : Nil
-    options = if followed?
-                {hx_delete: Forum::Follows::Delete.with(topic_id: topic.id).path}
-              else
-                {hx_post: Forum::Follows::Create.with(topic_id: topic.id).path}
-              end
+    options =
+      if followed?
+        {hx_delete: Forum::Follows::Delete.with(topic_id: topic.id).path}
+      else
+        {hx_post: Forum::Follows::Create.with(topic_id: topic.id).path}
+      end
 
     button(
       options,
