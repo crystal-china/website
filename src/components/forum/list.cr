@@ -2,12 +2,15 @@
 class Forum::List < BaseComponent
   needs topics : TopicQuery
   needs pages : Lucky::Paginator
+  needs pinned_topics : Array(Topic) = [] of Topic
   needs node : Node? = nil
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
   needs unread_topic_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
+    render_pinned_topics
+
     current_topics = topics.results
 
     section id: "forum-topics" do
@@ -32,6 +35,46 @@ class Forum::List < BaseComponent
       ) do
         mount Shared::Pagination, pages: pages
       end
+    end
+  end
+
+  private def render_pinned_topics : Nil
+    return if pinned_topics.empty?
+
+    section id: "forum-pinned-topics", class: "app-panel mb-5 px-6 py-3" do
+      h2 r("common.pinned").t, class: "m-0 mb-1 text-xs font-medium text-gray-500"
+
+      ul class: "m-0 list-none divide-y divide-gray-100 p-0" do
+        pinned_topics.each do |topic|
+          render_pinned_topic(topic: topic)
+        end
+      end
+    end
+  end
+
+  private def render_pinned_topic(*, topic : Topic) : Nil
+    li class: "flex items-start gap-3 py-1" do
+      link(
+        title: topic.title,
+        to: Forum::Show.with(
+          id: topic.id,
+          node: node.try(&.slug),
+          following: followed_topics? ? true : nil,
+          only_show_unread: only_show_unread? ? true : nil
+        ),
+        hx_target: "#forum-content",
+        hx_swap: "outerHTML show:top showTarget:body",
+        hx_sync: "#forum-content:replace",
+        class: "group relative min-w-0 flex-1 text-sm leading-6 font-medium text-[#145591] no-underline"
+      ) do
+        if unread_topic_ids.includes?(topic.id)
+          span title: r(".unread").t, class: "absolute -left-4 top-2 h-2 w-2 rounded-full bg-sky-600"
+        end
+
+        span topic.title, class: "block truncate group-hover:underline"
+      end
+
+      span "##{topic.id}", class: "shrink-0 text-xs leading-6 text-gray-400"
     end
   end
 
@@ -61,6 +104,10 @@ class Forum::List < BaseComponent
           )
 
           span "##{topic.id}", class: "ml-2 inline-block text-sm font-normal text-gray-500"
+
+          if topic.pinned?
+            span r("common.pinned").t, class: "ml-2 inline-flex rounded-md bg-amber-50 px-2 py-0.5 align-middle text-xs font-medium text-amber-800"
+          end
 
           if topic.closed?
             span r("common.closed").t, class: "ml-2 inline-flex rounded-md bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600"

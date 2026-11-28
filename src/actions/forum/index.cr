@@ -24,7 +24,20 @@ class Forum::Index < ForumAction
       query = query.node_id(current_node.id) if current_node
     end
 
-    query = query.last_active_at.desc_order.id.desc_order.preload_user.preload_node.preload_last_reply_user
+    query = query
+      .last_active_at.desc_order
+      .id.desc_order
+      .preload_user
+      .preload_node
+      .preload_last_reply_user
+
+    # 置顶区独立于普通列表，仅跟随节点选择，不受关注、未读和分页限制。
+    pinned_topics_query = TopicQuery.new.pinned_at.is_not_nil
+    pinned_topics_query = pinned_topics_query.node_id(current_node.id) if current_node
+    pinned_topics = pinned_topics_query
+      .pinned_at.desc_order
+      .id.desc_order
+      .results
 
     if following || only_show_unread
       # 关注可以按照节点过滤，未读会受七天窗口影响，所以，不使用 counter
@@ -41,16 +54,25 @@ class Forum::Index < ForumAction
     end
 
     topic_ids = topics.results.map(&.id)
+    pinned_topic_ids = pinned_topics.map(&.id)
     unread_topic_ids = Set(Int64).new
 
-    if me && !topic_ids.empty?
-      # 只检查本页主题，一次查询取得未读标记，不逐条查询阅读记录或评论。
+    if me
+      # 批量取得普通列表和置顶区的未读标记；置顶主题不一定符合未读筛选。
       unread_topic_ids = if only_show_unread
-                           topic_ids.to_set
+                           # 这里直接查 (topic_ids + pinned_topic_ids) 也能得到正确的结果。
+                           # 但是在置顶为空时，下面只查询 pinned topic ids 提前返回不执行数据库查询
+                           # 如果合并，总是会执行查询，因此不合并。
+                           unread_pinned_topic_ids = TopicReading.unread_ids(
+                             user_id: me.id,
+                             topic_ids: pinned_topic_ids
+                           )
+
+                           topic_ids.to_set | unread_pinned_topic_ids
                          else
                            TopicReading.unread_ids(
                              user_id: me.id,
-                             topic_ids: topic_ids
+                             topic_ids: (topic_ids + pinned_topic_ids).uniq
                            )
                          end
     end
@@ -58,6 +80,7 @@ class Forum::Index < ForumAction
     html(
       Forum::IndexPage,
       topics: topics,
+      pinned_topics: pinned_topics,
       pages: pages,
       node: current_node,
       followed_topics: following,

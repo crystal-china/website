@@ -211,6 +211,8 @@ en:
     nodes: Nodes
     notifications: Notifications
     page_number: Page %{page} of %{total}
+    pin_topic: Pin topic
+    pinned: Pinned
     previous_page: Previous
     profile: Profile
     reopen_topic: Reopen topic
@@ -231,6 +233,7 @@ en:
     topic_reopened: Topic reopened
     trash: Trash
     unknown: "unknown"
+    unpin_topic: Unpin topic
     unset: Not set
     update: Update
     users: Users

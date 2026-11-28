@@ -164,7 +164,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     CreateComment.create!(
       comment_section_id: topic_thread.id,
       user_id: users[1].id,
-      content: "【作者整理】感谢大家的补充。我会把配置读取、校验和报告输出拆成三个步骤，并保留文件缺失、格式错误与字段类型错误的示例。撤回的建议不再作为结论，但下面的纠正仍保留供读者参考；这条最新回复也方便检查主题置顶、最后回复人和活跃时间。"
+      content: "【作者整理】感谢大家的补充。我会把配置读取、校验和报告输出拆成三个步骤，并保留文件缺失、格式错误与字段类型错误的示例。撤回的建议不再作为结论，但下面的纠正仍保留供读者参考；这条最新回复也方便检查普通列表排序、最后回复人和活跃时间。"
     )
     TopicActivity.refresh(topic_thread)
 
@@ -179,6 +179,16 @@ class Db::Seed::SampleData < LuckyTask::Task
         closed_at: now - 1.hour,
         closed_by_id: closer.id
       )
+    end
+
+    # 不同活动时间、阅读状态和长度的主题，按各自的置顶时间显示在紧凑卡片中。
+    [
+      {topics[3], now - 3.days},
+      {topics[4], now - 2.days},
+      {topics[5], now - 1.day},
+      {topics.last, now - 1.hour},
+    ].each do |topic, pinned_at|
+      Topic::SaveOperation.update!(topic, pinned_at: pinned_at)
     end
 
     SaveVote.create!(user_id: users[1].id, doc_id: doc.id, vote_type: "👍")

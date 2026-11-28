@@ -151,6 +151,7 @@ class Admin::Topics::IndexPage < AdminLayout
 
       td class: "px-5 py-4 text-right" do
         div class: "flex items-center justify-end gap-1 whitespace-nowrap" do
+          mount Admin::Topics::PinButton, topic: topic
           mount Forum::StatusButton, topic: topic
 
           link(

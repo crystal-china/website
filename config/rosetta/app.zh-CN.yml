@@ -210,6 +210,8 @@ zh-CN:
     nodes: 节点管理
     notifications: 通知
     page_number: 第 %{page} / %{total} 页
+    pin_topic: 置顶主题
+    pinned: 置顶
     previous_page: 上一页
     profile: 个人主页
     reopen_topic: 重开主题
@@ -230,6 +232,7 @@ zh-CN:
     topic_reopened: 主题已重新开放
     trash: 回收站
     unknown: "未知"
+    unpin_topic: 取消置顶
     unset: 未设置
     update: 修改
     users: 用户
