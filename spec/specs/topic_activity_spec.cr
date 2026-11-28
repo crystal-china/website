@@ -1,6 +1,82 @@
 require "../spec_helper"
 
 describe "Topic activity" do
+  it "shares one loaded comment section across cascade statistics and the deletion notification" do
+    author = UserFactory.create
+    admin = UserFactory.create &.role(User::Role::Admin)
+    node = SaveNode.create!(name: "Cascade loading", slug: "cascade-loading", summary: "Topics", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Cascade loading", content: "Body")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Root")
+    child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Child")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    deleted = DeleteComment.delete!(root, actor_id: admin.id, delete_descendants: true)
+    queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+    deleted.comment_section_preloaded?.should be_true
+    deleted.comment_section.id.should eq(thread.id)
+    CommentQuery.new.only_soft_deleted.id(child.id).first.soft_deleted_at.should eq(deleted.soft_deleted_at)
+    current_topic = topic.reload
+
+    current_topic.replies_count.should eq(0)
+    current_topic.last_reply_id.should be_nil
+    current_topic.last_reply_user_id.should be_nil
+    current_topic.last_active_at.should eq(topic.created_at)
+    thread.reload.root_comments_count.should eq(0)
+    notification = NotificationQuery.new.for_target(deleted).user_id(author.id).first
+
+    notification.kind.should eq(Notification::Kind::CommentDeleted)
+    notification.actor_id.should eq(admin.id)
+    notification.source_title.should eq(topic.title)
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "keeps the section loaded after self-deletion and restoration without changing activity semantics" do
+    author = UserFactory.create
+    node = SaveNode.create!(name: "Restore loading", slug: "restore-loading", summary: "Topics", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Restore loading", content: "Body")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Root")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    deleted = DeleteComment.delete!(root, actor_id: author.id)
+    queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+    deleted.comment_section_preloaded?.should be_true
+    NotificationQuery.new.any?.should be_false
+    topic.reload.replies_count.should eq(0)
+    result = RestoreComment.run!(deleted_comment: deleted).not_nil!
+    restored = result[:comment]
+
+    result[:deleted_at].should eq(deleted.soft_deleted_at)
+    restored.soft_deleted?.should be_false
+    restored.comment_section_preloaded?.should be_true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    restored.comment_section.id.should eq(thread.id)
+    Avram::Events::QueryEvent.logged_events.should be_empty
+    current_topic = topic.reload
+
+    current_topic.replies_count.should eq(1)
+    current_topic.last_reply_id.should eq(root.id)
+    current_topic.last_reply_user_id.should eq(author.id)
+    current_topic.last_active_at.should eq(root.created_at)
+    thread.reload.root_comments_count.should eq(1)
+    NotificationQuery.new.any?.should be_false
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
   it "tracks visible replies, orders active topics first, and rebuilds safely" do
     author = UserFactory.create
     replier = UserFactory.create

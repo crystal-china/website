@@ -1,5 +1,7 @@
 class Topic::SaveOperation
-  include ContentSaveCallbacks
+  include ContentSave
+
+  before_save prepare_rendered_content
 
   before_save do
     validate_size_of(
@@ -10,5 +12,9 @@ class Topic::SaveOperation
         current: title.value.to_s.size.to_s
       )
     )
+  end
+
+  after_save do |topic|
+    sync_topic_references(record: topic)
   end
 end

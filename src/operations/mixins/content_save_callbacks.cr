@@ -3,34 +3,11 @@
 # • 保存后同步引用关系。
 # • 根据创建／编辑场景发送通知。
 # • 确保正文与 HTML 一起写入。
-module ContentSaveCallbacks
+module ContentSave
   # 本次渲染实际生成链接的用户名；仅供保存后的通知使用，不写入数据库。
   getter mentioned_login_names = [] of String
   getter referenced_topic_ids = Set(Int64).new
   getter newly_referenced_topics = [] of Topic
-
-  macro included
-    before_save prepare_rendered_content
-    after_save sync_topic_references
-  end
-
-  private def sync_topic_references(record : Topic | Comment) : Nil
-    return unless content.changed?
-
-    ids = referenced_topic_ids
-
-    # 这里加 new_record?，是为了排除，编辑时，有可能删除 #123,  来移除之前的引用。
-    return if new_record? && ids.empty?
-
-    if record.is_a?(Comment)
-      record = CommentQuery.preload_comment_section(record)
-    end
-
-    @newly_referenced_topics = TopicReferences.sync(
-      record,
-      ids
-    )
-  end
 
   private def prepare_rendered_content : Nil
     # avram 默认把空字符串，纯白字符当作 nil，让这个字段可以接受 "" 空字符串
@@ -92,6 +69,20 @@ module ContentSaveCallbacks
       )
       NotificationDelivery.edited_by_admin(comment, actor_id)
     end
+  end
+
+  private def sync_topic_references(*, record : Topic | Comment) : Nil
+    return unless content.changed?
+
+    ids = referenced_topic_ids
+
+    # 这里加 new_record?，是为了排除，编辑时，有可能删除 #123,  来移除之前的引用。
+    return if new_record? && ids.empty?
+
+    @newly_referenced_topics = TopicReferences.sync(
+      record,
+      ids
+    )
   end
 
   def changes : Hash(Symbol, String?)

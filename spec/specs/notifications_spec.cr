@@ -34,6 +34,180 @@ describe "Management notifications" do
     NotificationQuery.find(reply_notification.id).read_at.should_not be_nil
   end
 
+  it "loads the comment section once for new topic comments, their notifications and the sender's read position" do
+    author = UserFactory.create
+    responder = UserFactory.create
+    topic = notification_topic(author)
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    parent = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Parent")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {:root, :reply}.each do |kind|
+      Avram::Events::QueryEvent.logged_events.clear
+
+      comment = if kind == :root
+                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "New root")
+                else
+                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
+                end
+
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
+
+      notification.kind.should eq(kind == :root ? Notification::Kind::TopicReply : Notification::Kind::CommentReply)
+      notification.actor_id.should eq(responder.id)
+      notification.source_title.should eq(topic.title)
+      TopicReadQuery.new.topic_id(topic.id).user_id(responder.id).first.last_read_reply_id.should eq(comment.id)
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "loads the comment section once for new document comments without writing topic read positions" do
+    author = UserFactory.create
+    responder = UserFactory.create
+    doc = SaveDoc.create!(path_index: "/docs/comment-section-loading", content: "Document")
+    thread = CommentSectionQuery.new.doc_id(doc.id).first
+    parent = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Parent")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {:root, :reply}.each do |kind|
+      Avram::Events::QueryEvent.logged_events.clear
+
+      comment = if kind == :root
+                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "@#{author.login_name} New root")
+                else
+                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "New reply")
+                end
+
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      notification = NotificationQuery.new.for_target(comment).user_id(author.id).first
+
+      notification.kind.should eq(kind == :root ? Notification::Kind::Mention : Notification::Kind::CommentReply)
+      notification.actor_id.should eq(responder.id)
+      notification.source_title.should eq(doc.path_index)
+      TopicReadQuery.new.user_id(responder.id).any?.should be_false
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "shares one prepared comment across new references, notifications and the sender's read position" do
+    author = UserFactory.create
+    responder = UserFactory.create
+    referenced_author = UserFactory.create
+    topic = notification_topic(author)
+    referenced = CreateTopic.create!(user_id: referenced_author.id, node_id: topic.node_id, title: "Referenced topic", content: "Body")
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    parent = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Parent")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {:root, :reply}.each do |kind|
+      Avram::Events::QueryEvent.logged_events.clear
+      content = "@#{author.login_name} See ##{referenced.id}"
+      comment = if kind == :root
+                  CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: content)
+                else
+                  ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: content)
+                end
+
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      comment.comment_section_preloaded?.should be_true
+      TopicReferenceQuery.new.source_comment_id(comment.id).topic_id(referenced.id).any?.should be_true
+      notifications = NotificationQuery.new.for_target(comment)
+
+      notifications.select_count.should eq(2)
+      notifications.user_id(author.id).first.kind.should eq(Notification::Kind::Mention)
+      notifications.user_id(referenced_author.id).first.kind.should eq(Notification::Kind::TopicReferenced)
+      TopicReadQuery.new.topic_id(topic.id).user_id(responder.id).first.last_read_reply_id.should eq(comment.id)
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "reuses the section loaded by reference synchronization for mentions and admin edit notifications" do
+    author = UserFactory.create
+    admin = UserFactory.create &.email("notification-admin@example.com")
+    mentioned = UserFactory.create
+    topic = notification_topic(author)
+    doc = SaveDoc.create!(path_index: "/docs/edit-comment-section-loading", content: "Document")
+    topic_thread = CommentSectionQuery.new.topic_id(topic.id).first
+    doc_thread = CommentSectionQuery.new.doc_id(doc.id).first
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {topic_thread, doc_thread}.each do |thread|
+      comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Original")
+      Avram::Events::QueryEvent.logged_events.clear
+
+      updated = UpdateComment.update!(comment, content: "@#{mentioned.login_name} Admin edit", actor_id: admin.id)
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      updated.comment_section_preloaded?.should be_true
+      notifications = NotificationQuery.new.for_target(updated).id.asc_order.results
+
+      notifications.map(&.kind).should eq([Notification::Kind::Mention, Notification::Kind::CommentEdited])
+      notifications.map(&.user_id).should eq([mentioned.id, author.id])
+      notifications.map(&.actor_id).should eq([admin.id, admin.id])
+      notifications.map(&.source_title).uniq.should eq([thread.topic_id ? topic.title : doc.path_index])
+      Avram::Events::QueryEvent.logged_events.clear
+
+      updated = UpdateComment.update!(updated, content: "Author edit without mentions", actor_id: author.id)
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should eq(1)
+      updated.comment_section_preloaded?.should be_true
+      NotificationQuery.new.for_target(updated).select_count.should eq(2)
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "does not load the section or send notifications for votes, withdrawal or an unchanged edit" do
+    author = UserFactory.create
+    admin = UserFactory.create &.email("notification-admin@example.com")
+    topic = notification_topic(author)
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Original")
+    reading = TopicReadQuery.new.topic_id(topic.id).user_id(author.id).first
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+    Avram::Events::QueryEvent.logged_events.clear
+
+    SaveVote.create!(user_id: author.id, comment_id: comment.id, vote_type: "👍")
+    vote_counts = comment.vote_counts
+    vote_counts.👍 += 1
+    comment = UpdateCommentVoteCounts.update!(comment, vote_counts: vote_counts)
+    comment = Comment::SaveOperation.update!(comment, withdrawn: true)
+    comment = Comment::SaveOperation.update!(comment, withdrawn: false)
+    comment = UpdateComment.update!(comment, content: comment.content, actor_id: admin.id)
+    queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+    queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should be_true
+    NotificationQuery.new.any?.should be_false
+    comment.vote_counts.👍.should eq(1)
+    comment.withdrawn?.should be_false
+    reading.reload.last_read_reply_id.should eq(reading.last_read_reply_id)
+    reading.reload.last_read_at.should eq(reading.last_read_at)
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
   it "notifies topic owners of actual edits and moves, including repeated operations" do
     author = UserFactory.create
     admin = UserFactory.create &.email("notification-admin@example.com")

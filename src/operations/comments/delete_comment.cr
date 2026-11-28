@@ -43,6 +43,6 @@ class DeleteComment < Comment::DeleteOperation
     )
 
     # 这里不更新 topic 上的计数字段，因为那些字段由单独的 trigger 维护。
-    TopicActivity.refresh(deleted_comment.comment_section!) if result.rows_affected > 0
+    TopicActivity.refresh(deleted_comment.comment_section) if result.rows_affected > 0
   end
 end
