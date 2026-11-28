@@ -204,214 +204,10 @@ class Db::Seed::SampleData < LuckyTask::Task
     puts "场景说明：docs/sample_data.md"
   end
 
-  # 用现有主题展示旧主题蓝点、近期未读筛选，以及读过后新增回复的区别。
-  private def seed_topic_read_examples(users : Array(User), topics : Array(Topic)) : Nil
-    reader = users[1]
-    now = Time.utc
-    examples = [
-      {topics[3], 10.days, "十天前未读", false},
-      {topics[4], 10.days, "十天前已读", true},
-      {topics[5], 2.days, "近期未读", false},
-      {topics[6], 10.days, "已读后有新回复", true},
-    ]
-
-    examples.each do |topic, age, label, read|
-      at = now - age
-      topic = Topic::SaveOperation.update!(
-        topic,
-        title: "【#{label}】#{topic.title}",
-        created_at: at,
-        last_active_at: at
-      )
-
-      if read
-        TopicReading.mark_as_read(
-          topic_id: topic.id,
-          user_id: reader.id,
-          last_reply_id: topic.last_reply_id
-        )
-      end
-    end
-
-    thread = CommentSectionQuery.new.topic_id(topics[6].id).first
-
-    CreateComment.create!(
-      comment_section_id: thread.id,
-      user_id: users.first.id,
-      content: "【已读后有新回复】小明已经打开过这个主题，之后我补充了这条回复。它应重新显示未读蓝点，也进入近七天未读列表；原主题虽然十天前创建，但最后活跃时间由这条新回复更新。"
-    )
-  end
-
-  private def seed_notifications(
-    users : Array(User),
-    nodes : Hash(String, Node),
-    topic : Topic,
-    followed_topic : Topic,
-    doc_root : Comment,
-  ) : Nil
-    admin, user, replier, reader = users.first(4)
-    topic_title = topic.title
-    topic_thread_id = CommentSectionQuery.new.topic_id(topic.id).first.id
-    followed_thread_id = CommentSectionQuery.new.topic_id(followed_topic.id).first.id
-    doc_first_reply = CommentQuery.new.parent_id(doc_root.id).id.asc_order.first
-    topic_first_reply = CommentQuery.new.comment_section_id(topic_thread_id).parent_id.is_not_nil.id.asc_order.first
-    topic_reader_reply = CommentQuery.new
-      .comment_section_id(topic_thread_id)
-      .user_id(reader.id)
-      .parent_id.is_not_nil
-      .id.asc_order.first
-
-    # 清除前面准备主题和回收站时产生的通知，下面通过真实操作生成固定的演示场景。
-    # DELETE 才会触发逐行计数更新，TRUNCATE 会让用户上的通知计数保留旧值。
-    NotificationQuery.new.delete
-    SaveUserFollow.upsert!(followed_user_id: replier.id, follower_id: user.id)
-
-    [
-      "Channel 关闭后如何让生产者正常退出",
-      "给 Markdown 链接检查工具补充 CI 测试",
-      "为中文全文搜索设计可重复执行的同步任务",
-    ].each_with_index do |title, index|
-      reply_content = "@#{reader.login_name} 迁移脚本时还可以练习「#{title}」。建议先列出正常、失败和重复执行三种情况，再逐项验证。你关闭了提及通知，但第一条是对你的直接回复，普通回复通知仍应保留；小明作为主题作者也会收到普通回复通知。"
-
-      if index.zero?
-        ReplyToComment.create!(
-          parent_id: topic_reader_reply.id,
-          user_id: replier.id,
-          content: reply_content
-        )
-      else
-        CreateComment.create!(
-          comment_section_id: topic_thread_id,
-          user_id: replier.id,
-          content: reply_content
-        )
-      end
-
-      ReplyToComment.create!(
-        parent_id: doc_root.id,
-        user_id: replier.id,
-        content: "关于前言提到的练习，我补充「#{title}」这个方向。可以先覆盖资源释放和异常传播，再验证重复执行不会留下额外任务；这条通知应定位到前言讨论的子分页。"
-      )
-      if index < 2
-        reply = index.zero? ? doc_first_reply : topic_first_reply
-
-        UpdateComment.update!(
-          reply,
-          content: "#{reply.content}\n\n@#{user.login_name} 补充一下「#{title}」的复现步骤。这次编辑新增了提及，通知应跳到较早的子评论，自动加载根评论和子评论所在的第二页。",
-          actor_id: replier.id
-        )
-      else
-        mention = CreateComment.create!(
-          comment_section_id: doc_root.comment_section_id,
-          user_id: replier.id,
-          content: "@#{user.login_name} 关于「#{title}」，可以先给出一段最小可运行示例，再附上预期输出和实际结果，其他读者会更容易复现。"
-        )
-
-        Comment::SaveOperation.update!(mention, withdrawn: true) if index == 2
-      end
-      topic = UpdateTopic.update!(
-        topic,
-        title: "#{topic_title}（第 #{index + 1} 次补充）",
-        actor_id: admin.id
-      )
-      topic = UpdateTopic.update!(
-        topic,
-        node_id: nodes[index.even? ? "help" : "general"].id,
-        actor_id: admin.id
-      )
-
-      deleted_topic = CreateTopic.create!(
-        user_id: user.id,
-        node_id: nodes["general"].id,
-        title: "重复讨论：#{title}",
-        content: "这篇主题与已有讨论重复，管理员将其移入回收站。通知保留当时的标题和正文摘要，点击后应显示内容已不可用的提示。"
-      )
-
-      if index.zero?
-        deleted_thread_id = CommentSectionQuery.new.topic_id(deleted_topic.id).first.id
-        kept_root = CreateComment.create!(
-          comment_section_id: deleted_thread_id,
-          user_id: user.id,
-          content: "主题删除后，这条评论只因所属主题不可见而隐藏，并没有被单独删除。管理员可以从主题回收站预览它；恢复主题后它会重新可见。"
-        )
-        deleted_child = ReplyToComment.create!(
-          parent_id: kept_root.id,
-          user_id: user.id,
-          content: "我先删除了这条重复回复，之后主题才被移入回收站。主题未恢复时不能恢复本条；只恢复主题，也不应把本条一起恢复。"
-        )
-        DeleteComment.delete!(deleted_child, actor_id: user.id)
-      end
-
-      DeleteTopic.delete!(deleted_topic, actor_id: admin.id)
-      doc_root = UpdateComment.update!(
-        doc_root,
-        content: "#{doc_root.content}\n\n管理员补充 #{index + 1}：讨论「#{title}」时，请附上 Crystal 版本、执行命令和预期结果。",
-        actor_id: admin.id
-      )
-
-      deleted_comment = ReplyToComment.create!(
-        parent_id: doc_root.id,
-        user_id: user.id,
-        content: "关于「#{title}」的重复留言，管理员会删除这条评论。可以检查删除通知的摘要，以及跳转到已删除评论时的提示。"
-      )
-      DeleteComment.delete!(deleted_comment, actor_id: admin.id)
-
-      CreateComment.create!(
-        comment_section_id: followed_thread_id,
-        user_id: replier.id,
-        content: "我在练习「#{title}」时，也遇到了 Channel 消费者退出后的收尾问题。小明关注了这个主题，但不是作者，也没有被直接回复或提及，因此应收到关注主题的新回复通知。"
-      )
-      practice_topic = CreateTopic.create!(
-        user_id: replier.id,
-        node_id: nodes["projects"].id,
-        title: "实践记录：#{title}",
-        content: "我会在这篇主题里持续记录「#{title}」的实现过程，包括可运行示例、测试结果和最终取舍。小明关注了我，因此应收到关注用户发表主题的通知。"
-      )
-      CreateComment.create!(
-        comment_section_id: doc_root.comment_section_id,
-        user_id: replier.id,
-        content: "我把「#{title}」的实践经验补充到了文档讨论中。这不是直接回复或提及，关注我的用户仍能收到这条动态通知。"
-      )
-
-      # 三种来源都引用第一篇主题，小明可查看反向引用并从通知跳到来源。
-      case index
-      when 0
-        UpdateTopic.update!(
-          practice_topic,
-          content: "#{practice_topic.content}\n\n【主题正文引用】这个练习延续了 ##{topic.id} 的讨论。实现步骤可以对照 ##{topic.id} 检查；同一篇正文引用两次，只应显示一条反向引用。",
-          actor_id: replier.id
-        )
-      when 1
-        CreateComment.create!(
-          comment_section_id: followed_thread_id,
-          user_id: replier.id,
-          content: "【主题评论引用】关于消费者退出后的收尾，我参考了 ##{topic.id} 的配置练习。第一篇主题应显示来自本条评论的引用；小明同时关注本主题和我的账号，但本次只收到优先级更高的引用通知。"
-        )
-      else
-        CreateComment.create!(
-          comment_section_id: doc_root.comment_section_id,
-          user_id: replier.id,
-          content: "【文档评论引用】前言里的练习可以结合 ##{topic.id} 一起阅读。第一篇主题应显示来自本条评论的引用；点击引用记录或通知，都应回到前言的这条评论。"
-        )
-      end
-    end
-
-    now = Time.local
-    users.each do |recipient|
-      notifications = NotificationQuery.new.user_id(recipient.id).id.asc_order.results
-
-      # 每轮生成十二种通知，三轮共两页，每页都有全部类型；日期和已读状态只用于演示。
-      notifications.each_with_index do |notification, index|
-        at = now - (2 - index * 3 // notifications.size).days
-
-        SaveNotification.update!(
-          notification,
-          created_at: at,
-          updated_at: at,
-          read_at: recipient.id == user.id && index % 4 == 0 ? at : nil
-        )
-      end
-    end
+  def print_exit(reason) : NoReturn
+    STDERR.puts reason
+    STDERR.puts "退出 ..."
+    exit
   end
 
   # 创建服务端准备的示例账号，直接保存密码哈希，不经过公开注册的邮箱保留规则。
@@ -422,63 +218,6 @@ class Db::Seed::SampleData < LuckyTask::Task
       login_name: login_name,
       encrypted_password: Authentic.generate_encrypted_password("temp1234")
     )
-  end
-
-  # 准备普通管理员、封禁和已删除账号，保留其主题和评论，并展示对应的账户事件。
-  private def seed_user_management_examples(*, admin : User, thread : CommentSection, node : Node) : Nil
-    moderator = create_sample_user(
-      email: "moderator@crystal-china.org",
-      nickname: "小周",
-      login_name: "moderator"
-    )
-    banned_user = create_sample_user(
-      email: "banned@crystal-china.org",
-      nickname: "小陈",
-      login_name: "banned_user"
-    )
-    deleted_user = create_sample_user(
-      email: "deleted@crystal-china.org",
-      nickname: "小吴",
-      login_name: "deleted_user"
-    )
-
-    [
-      {moderator, "【普通管理员】我可以管理普通用户和社区内容，但不能管理另一位管理员或修改站点设置。"},
-      {banned_user, "【账号封禁】这是封禁前发表的评论。封禁后评论仍可阅读，但账号不能登录；管理员可以解封。"},
-      {deleted_user, "【账号软删除】删除账号后这条评论和作者姓名仍保留，姓名旁显示删除标记，不再链接到个人主页。"},
-    ].each do |user, content|
-      CreateComment.create!(
-        comment_section_id: thread.id,
-        user_id: user.id,
-        content: content
-      )
-    end
-
-    [
-      {banned_user, "【封禁账号的主题】一次并发脚本的排查记录", "这是账号被封禁前发表的主题。封禁后主题和作者信息仍保留，其他用户可以继续阅读和回复；作者本人不能登录，管理员可以解封账号。"},
-      {deleted_user, "【已删除账号的主题】整理 Markdown 工具的使用经验", "这是账号被软删除前发表的主题。删除账号不删除主题及其评论，作者姓名旁应显示删除标记，不再链接到个人主页。"},
-    ].each do |user, title, content|
-      CreateTopic.create!(
-        user_id: user.id,
-        node_id: node.id,
-        title: title,
-        content: content
-      )
-    end
-
-    moderator = User::SaveOperation.update!(moderator, role: :admin)
-
-    SaveUserAudit.create!(
-      user_id: moderator.id,
-      actor_id: admin.id,
-      kind: :role_changed,
-      from: "member",
-      to: "admin"
-    )
-    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
-    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: false)
-    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
-    DeleteUser.run!(user_id: deleted_user.id, actor: moderator)
   end
 
   private def seed_account_events(users : Array(User)) : Nil
@@ -842,6 +581,273 @@ class Db::Seed::SampleData < LuckyTask::Task
     DeleteComment.delete!(deleted_comment, actor_id: author.id)
   end
 
+  # 准备普通管理员、封禁和已删除账号，保留其主题和评论，并展示对应的账户事件。
+  private def seed_user_management_examples(*, admin : User, thread : CommentSection, node : Node) : Nil
+    moderator = create_sample_user(
+      email: "moderator@crystal-china.org",
+      nickname: "小周",
+      login_name: "moderator"
+    )
+    banned_user = create_sample_user(
+      email: "banned@crystal-china.org",
+      nickname: "小陈",
+      login_name: "banned_user"
+    )
+    deleted_user = create_sample_user(
+      email: "deleted@crystal-china.org",
+      nickname: "小吴",
+      login_name: "deleted_user"
+    )
+
+    [
+      {moderator, "【普通管理员】我可以管理普通用户和社区内容，但不能管理另一位管理员或修改站点设置。"},
+      {banned_user, "【账号封禁】这是封禁前发表的评论。封禁后评论仍可阅读，但账号不能登录；管理员可以解封。"},
+      {deleted_user, "【账号软删除】删除账号后这条评论和作者姓名仍保留，姓名旁显示删除标记，不再链接到个人主页。"},
+    ].each do |user, content|
+      CreateComment.create!(
+        comment_section_id: thread.id,
+        user_id: user.id,
+        content: content
+      )
+    end
+
+    [
+      {banned_user, "【封禁账号的主题】一次并发脚本的排查记录", "这是账号被封禁前发表的主题。封禁后主题和作者信息仍保留，其他用户可以继续阅读和回复；作者本人不能登录，管理员可以解封账号。"},
+      {deleted_user, "【已删除账号的主题】整理 Markdown 工具的使用经验", "这是账号被软删除前发表的主题。删除账号不删除主题及其评论，作者姓名旁应显示删除标记，不再链接到个人主页。"},
+    ].each do |user, title, content|
+      CreateTopic.create!(
+        user_id: user.id,
+        node_id: node.id,
+        title: title,
+        content: content
+      )
+    end
+
+    moderator = User::SaveOperation.update!(moderator, role: :admin)
+
+    SaveUserAudit.create!(
+      user_id: moderator.id,
+      actor_id: admin.id,
+      kind: :role_changed,
+      from: "member",
+      to: "admin"
+    )
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: false)
+    BanOrUnbanUser.run!(user_id: banned_user.id, actor: moderator, banned: true)
+    DeleteUser.run!(user_id: deleted_user.id, actor: moderator)
+  end
+
+  # 用现有主题展示旧主题蓝点、近期未读筛选，以及读过后新增回复的区别。
+  private def seed_topic_read_examples(users : Array(User), topics : Array(Topic)) : Nil
+    reader = users[1]
+    now = Time.utc
+    examples = [
+      {topics[3], 10.days, "十天前未读", false},
+      {topics[4], 10.days, "十天前已读", true},
+      {topics[5], 2.days, "近期未读", false},
+      {topics[6], 10.days, "已读后有新回复", true},
+    ]
+
+    examples.each do |topic, age, label, read|
+      at = now - age
+      topic = Topic::SaveOperation.update!(
+        topic,
+        title: "【#{label}】#{topic.title}",
+        created_at: at,
+        last_active_at: at
+      )
+
+      if read
+        TopicReading.mark_as_read(
+          topic_id: topic.id,
+          user_id: reader.id,
+          last_reply_id: topic.last_reply_id
+        )
+      end
+    end
+
+    thread = CommentSectionQuery.new.topic_id(topics[6].id).first
+
+    CreateComment.create!(
+      comment_section_id: thread.id,
+      user_id: users.first.id,
+      content: "【已读后有新回复】小明已经打开过这个主题，之后我补充了这条回复。它应重新显示未读蓝点，也进入近七天未读列表；原主题虽然十天前创建，但最后活跃时间由这条新回复更新。"
+    )
+  end
+
+  private def seed_notifications(
+    users : Array(User),
+    nodes : Hash(String, Node),
+    topic : Topic,
+    followed_topic : Topic,
+    doc_root : Comment,
+  ) : Nil
+    admin, user, replier, reader = users.first(4)
+    topic_title = topic.title
+    topic_thread_id = CommentSectionQuery.new.topic_id(topic.id).first.id
+    followed_thread_id = CommentSectionQuery.new.topic_id(followed_topic.id).first.id
+    doc_first_reply = CommentQuery.new.parent_id(doc_root.id).id.asc_order.first
+    topic_first_reply = CommentQuery.new.comment_section_id(topic_thread_id).parent_id.is_not_nil.id.asc_order.first
+    topic_reader_reply = CommentQuery.new
+      .comment_section_id(topic_thread_id)
+      .user_id(reader.id)
+      .parent_id.is_not_nil
+      .id.asc_order.first
+
+    # 清除前面准备主题和回收站时产生的通知，下面通过真实操作生成固定的演示场景。
+    # DELETE 才会触发逐行计数更新，TRUNCATE 会让用户上的通知计数保留旧值。
+    NotificationQuery.new.delete
+    SaveUserFollow.upsert!(followed_user_id: replier.id, follower_id: user.id)
+
+    [
+      "Channel 关闭后如何让生产者正常退出",
+      "给 Markdown 链接检查工具补充 CI 测试",
+      "为中文全文搜索设计可重复执行的同步任务",
+    ].each_with_index do |title, index|
+      reply_content = "@#{reader.login_name} 迁移脚本时还可以练习「#{title}」。建议先列出正常、失败和重复执行三种情况，再逐项验证。你关闭了提及通知，但第一条是对你的直接回复，普通回复通知仍应保留；小明作为主题作者也会收到普通回复通知。"
+
+      if index.zero?
+        ReplyToComment.create!(
+          parent_id: topic_reader_reply.id,
+          user_id: replier.id,
+          content: reply_content
+        )
+      else
+        CreateComment.create!(
+          comment_section_id: topic_thread_id,
+          user_id: replier.id,
+          content: reply_content
+        )
+      end
+
+      ReplyToComment.create!(
+        parent_id: doc_root.id,
+        user_id: replier.id,
+        content: "关于前言提到的练习，我补充「#{title}」这个方向。可以先覆盖资源释放和异常传播，再验证重复执行不会留下额外任务；这条通知应定位到前言讨论的子分页。"
+      )
+      if index < 2
+        reply = index.zero? ? doc_first_reply : topic_first_reply
+
+        UpdateComment.update!(
+          reply,
+          content: "#{reply.content}\n\n@#{user.login_name} 补充一下「#{title}」的复现步骤。这次编辑新增了提及，通知应跳到较早的子评论，自动加载根评论和子评论所在的第二页。",
+          actor_id: replier.id
+        )
+      else
+        mention = CreateComment.create!(
+          comment_section_id: doc_root.comment_section_id,
+          user_id: replier.id,
+          content: "@#{user.login_name} 关于「#{title}」，可以先给出一段最小可运行示例，再附上预期输出和实际结果，其他读者会更容易复现。"
+        )
+
+        Comment::SaveOperation.update!(mention, withdrawn: true) if index == 2
+      end
+      topic = UpdateTopic.update!(
+        topic,
+        title: "#{topic_title}（第 #{index + 1} 次补充）",
+        actor_id: admin.id
+      )
+      topic = UpdateTopic.update!(
+        topic,
+        node_id: nodes[index.even? ? "help" : "general"].id,
+        actor_id: admin.id
+      )
+
+      deleted_topic = CreateTopic.create!(
+        user_id: user.id,
+        node_id: nodes["general"].id,
+        title: "重复讨论：#{title}",
+        content: "这篇主题与已有讨论重复，管理员将其移入回收站。通知保留当时的标题和正文摘要，点击后应显示内容已不可用的提示。"
+      )
+
+      if index.zero?
+        deleted_thread_id = CommentSectionQuery.new.topic_id(deleted_topic.id).first.id
+        kept_root = CreateComment.create!(
+          comment_section_id: deleted_thread_id,
+          user_id: user.id,
+          content: "主题删除后，这条评论只因所属主题不可见而隐藏，并没有被单独删除。管理员可以从主题回收站预览它；恢复主题后它会重新可见。"
+        )
+        deleted_child = ReplyToComment.create!(
+          parent_id: kept_root.id,
+          user_id: user.id,
+          content: "我先删除了这条重复回复，之后主题才被移入回收站。主题未恢复时不能恢复本条；只恢复主题，也不应把本条一起恢复。"
+        )
+        DeleteComment.delete!(deleted_child, actor_id: user.id)
+      end
+
+      DeleteTopic.delete!(deleted_topic, actor_id: admin.id)
+      doc_root = UpdateComment.update!(
+        doc_root,
+        content: "#{doc_root.content}\n\n管理员补充 #{index + 1}：讨论「#{title}」时，请附上 Crystal 版本、执行命令和预期结果。",
+        actor_id: admin.id
+      )
+
+      deleted_comment = ReplyToComment.create!(
+        parent_id: doc_root.id,
+        user_id: user.id,
+        content: "关于「#{title}」的重复留言，管理员会删除这条评论。可以检查删除通知的摘要，以及跳转到已删除评论时的提示。"
+      )
+      DeleteComment.delete!(deleted_comment, actor_id: admin.id)
+
+      CreateComment.create!(
+        comment_section_id: followed_thread_id,
+        user_id: replier.id,
+        content: "我在练习「#{title}」时，也遇到了 Channel 消费者退出后的收尾问题。小明关注了这个主题，但不是作者，也没有被直接回复或提及，因此应收到关注主题的新回复通知。"
+      )
+      practice_topic = CreateTopic.create!(
+        user_id: replier.id,
+        node_id: nodes["projects"].id,
+        title: "实践记录：#{title}",
+        content: "我会在这篇主题里持续记录「#{title}」的实现过程，包括可运行示例、测试结果和最终取舍。小明关注了我，因此应收到关注用户发表主题的通知。"
+      )
+      CreateComment.create!(
+        comment_section_id: doc_root.comment_section_id,
+        user_id: replier.id,
+        content: "我把「#{title}」的实践经验补充到了文档讨论中。这不是直接回复或提及，关注我的用户仍能收到这条动态通知。"
+      )
+
+      # 三种来源都引用第一篇主题，小明可查看反向引用并从通知跳到来源。
+      case index
+      when 0
+        UpdateTopic.update!(
+          practice_topic,
+          content: "#{practice_topic.content}\n\n【主题正文引用】这个练习延续了 ##{topic.id} 的讨论。实现步骤可以对照 ##{topic.id} 检查；同一篇正文引用两次，只应显示一条反向引用。",
+          actor_id: replier.id
+        )
+      when 1
+        CreateComment.create!(
+          comment_section_id: followed_thread_id,
+          user_id: replier.id,
+          content: "【主题评论引用】关于消费者退出后的收尾，我参考了 ##{topic.id} 的配置练习。第一篇主题应显示来自本条评论的引用；小明同时关注本主题和我的账号，但本次只收到优先级更高的引用通知。"
+        )
+      else
+        CreateComment.create!(
+          comment_section_id: doc_root.comment_section_id,
+          user_id: replier.id,
+          content: "【文档评论引用】前言里的练习可以结合 ##{topic.id} 一起阅读。第一篇主题应显示来自本条评论的引用；点击引用记录或通知，都应回到前言的这条评论。"
+        )
+      end
+    end
+
+    now = Time.local
+    users.each do |recipient|
+      notifications = NotificationQuery.new.user_id(recipient.id).id.asc_order.results
+
+      # 每轮生成十二种通知，三轮共两页，每页都有全部类型；日期和已读状态只用于演示。
+      notifications.each_with_index do |notification, index|
+        at = now - (2 - index * 3 // notifications.size).days
+
+        SaveNotification.update!(
+          notification,
+          created_at: at,
+          updated_at: at,
+          read_at: recipient.id == user.id && index % 4 == 0 ? at : nil
+        )
+      end
+    end
+  end
+
   private def seed_comment_votes(comment : Comment, users : Array(User)) : Nil
     counts = Hash(String, Int32).from_json(comment.vote_counts.to_json)
 
@@ -852,11 +858,5 @@ class Db::Seed::SampleData < LuckyTask::Task
 
     # 与投票 Action 一样：先保存投票记录，再通过 Operation 同步 JSON 计数。
     UpdateCommentVoteCounts.update!(comment, vote_counts: Comment::VoteCounts.from_json(counts.to_json))
-  end
-
-  def print_exit(reason) : NoReturn
-    STDERR.puts reason
-    STDERR.puts "退出 ..."
-    exit
   end
 end

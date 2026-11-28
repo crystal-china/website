@@ -81,6 +81,35 @@ module Db::CounterHelpers
       SQL
   end
 
+  def remove_counters_for(
+    *,
+    source_table : String,
+    target_table : String,
+    target_counter_column : String,
+  ) : Nil
+    key = "#{source_table}_#{target_table}_#{target_counter_column}"
+
+    # 普通计数没有这两个 trigger；IF EXISTS 允许共用同一个清理入口。
+    execute "DROP TRIGGER IF EXISTS trigger_soft_delete_#{key} ON #{source_table};"
+    execute "DROP TRIGGER IF EXISTS trigger_restore_#{key} ON #{source_table};"
+
+    execute <<-SQL
+DROP TRIGGER IF EXISTS trigger_increment_#{key} ON #{source_table};
+SQL
+
+    execute <<-SQL
+DROP TRIGGER IF EXISTS trigger_decrement_#{key} ON #{source_table};
+SQL
+
+    execute <<-SQL
+DROP FUNCTION IF EXISTS increment_#{key}();
+SQL
+
+    execute <<-SQL
+DROP FUNCTION IF EXISTS decrement_#{key}();
+SQL
+  end
+
   private def add_counter_functions(
     *,
     source_table : String,
@@ -130,32 +159,6 @@ $$ LANGUAGE plpgsql;
 SQL
   end
 
-  private def add_counter_triggers(
-    *,
-    source_table : String,
-    target_table : String,
-    target_counter_column : String,
-    when when_clause : String? = nil,
-  ) : Nil
-    key = "#{source_table}_#{target_table}_#{target_counter_column}"
-
-    execute <<-SQL
-CREATE TRIGGER trigger_increment_#{key}
-AFTER INSERT ON #{source_table}
-FOR EACH ROW
-#{when_clause ? "WHEN (NEW.#{when_clause})" : ""}
-EXECUTE FUNCTION increment_#{key}();
-SQL
-
-    execute <<-SQL
-CREATE TRIGGER trigger_decrement_#{key}
-AFTER DELETE ON #{source_table}
-FOR EACH ROW
-#{when_clause ? "WHEN (OLD.#{when_clause})" : ""}
-EXECUTE FUNCTION decrement_#{key}();
-SQL
-  end
-
   private def add_soft_delete_counter_triggers(
     *,
     source_table : String,
@@ -189,32 +192,29 @@ EXECUTE FUNCTION increment_#{key}();
 SQL
   end
 
-  def remove_counters_for(
+  private def add_counter_triggers(
     *,
     source_table : String,
     target_table : String,
     target_counter_column : String,
+    when when_clause : String? = nil,
   ) : Nil
     key = "#{source_table}_#{target_table}_#{target_counter_column}"
 
-    # 普通计数没有这两个 trigger；IF EXISTS 允许共用同一个清理入口。
-    execute "DROP TRIGGER IF EXISTS trigger_soft_delete_#{key} ON #{source_table};"
-    execute "DROP TRIGGER IF EXISTS trigger_restore_#{key} ON #{source_table};"
-
     execute <<-SQL
-DROP TRIGGER IF EXISTS trigger_increment_#{key} ON #{source_table};
+CREATE TRIGGER trigger_increment_#{key}
+AFTER INSERT ON #{source_table}
+FOR EACH ROW
+#{when_clause ? "WHEN (NEW.#{when_clause})" : ""}
+EXECUTE FUNCTION increment_#{key}();
 SQL
 
     execute <<-SQL
-DROP TRIGGER IF EXISTS trigger_decrement_#{key} ON #{source_table};
-SQL
-
-    execute <<-SQL
-DROP FUNCTION IF EXISTS increment_#{key}();
-SQL
-
-    execute <<-SQL
-DROP FUNCTION IF EXISTS decrement_#{key}();
+CREATE TRIGGER trigger_decrement_#{key}
+AFTER DELETE ON #{source_table}
+FOR EACH ROW
+#{when_clause ? "WHEN (OLD.#{when_clause})" : ""}
+EXECUTE FUNCTION decrement_#{key}();
 SQL
   end
 end

@@ -11,10 +11,6 @@ module PageHelpers
     end
   end
 
-  def time_in_zone(at : Time) : Time
-    at.in(context.time_zone)
-  end
-
   # at 用来生成 hover 时间，label 用来传递字符串，直接在页面显示。
   def local_time(at : Time, label : String, **attrs) : Nil
     time(
@@ -27,22 +23,12 @@ module PageHelpers
     )
   end
 
+  def time_in_zone(at : Time) : Time
+    at.in(context.time_zone)
+  end
+
   def doc_markdown(text) : String
     render_markdown_with_info_boxes(text)
-  end
-
-  # User-authored Markdown may contain raw HTML, so sanitize the rendered HTML
-  # before inserting it into the page. Trusted documentation uses #doc_markdown.
-  def user_markdown(text) : String
-    UserMarkdown.render(text, formatter)[:html]
-  end
-
-  def current_path : String
-    context.request.path
-  end
-
-  def canonical_url : String
-    "#{Lucky::RouteHelper.settings.base_uri}#{current_path}"
   end
 
   private def render_markdown_with_info_boxes(text : String, options = MARKDOWN_OPTIONS) : String
@@ -70,6 +56,20 @@ module PageHelpers
     end
 
     Markd::HTMLRenderer.new(options).render(document, formatter)
+  end
+
+  # User-authored Markdown may contain raw HTML, so sanitize the rendered HTML
+  # before inserting it into the page. Trusted documentation uses #doc_markdown.
+  def user_markdown(text) : String
+    UserMarkdown.render(text, formatter)[:html]
+  end
+
+  def canonical_url : String
+    "#{Lucky::RouteHelper.settings.base_uri}#{current_path}"
+  end
+
+  def current_path : String
+    context.request.path
   end
 
   private def render_comments_placeholder(

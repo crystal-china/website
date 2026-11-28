@@ -85,16 +85,6 @@ class Users::Show < BrowserAction
     )
   end
 
-  private def viewer_followed_user_ids(users : Array(User)) : Array(Int64)
-    me = current_user
-
-    return [] of Int64 if me.nil? || users.empty?
-
-    followed_user_query(me.id)
-      .followed_user_id.in(users.map(&.id))
-      .map(&.followed_user_id)
-  end
-
   private def render_profile(
     user : User,
     entries : Array(Topic) | Array(Comment) | Array(User),
@@ -129,5 +119,15 @@ class Users::Show < BrowserAction
       viewer_followed_user_ids: viewer_followed_user_ids,
       followed: followed
     )
+  end
+
+  private def viewer_followed_user_ids(users : Array(User)) : Array(Int64)
+    me = current_user
+
+    return [] of Int64 if me.nil? || users.empty?
+
+    followed_user_query(me.id)
+      .followed_user_id.in(users.map(&.id))
+      .map(&.followed_user_id)
   end
 end

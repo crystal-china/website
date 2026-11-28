@@ -174,6 +174,13 @@ module UserMarkdownParser
     {source, topic_reference_placeholder_regex}
   end
 
+  private def self.restore_placeholders(text : String, mention_placeholder_regex : Regex?, mention_name_map : Hash(String, String), topic_reference_placeholder_regex : Regex?) : String
+    text = text.gsub(mention_placeholder_regex) { "@#{mention_name_map[$1]}" } if mention_placeholder_regex
+    text = text.gsub(topic_reference_placeholder_regex) { "##{$1}" } if topic_reference_placeholder_regex
+
+    text
+  end
+
   private def self.escaped?(content : String, position : Int32) : Bool
     count = 0
     index = position - 1
@@ -204,12 +211,5 @@ module UserMarkdownParser
       'w' => "0v",
       'W' => "0V",
     })
-  end
-
-  private def self.restore_placeholders(text : String, mention_placeholder_regex : Regex?, mention_name_map : Hash(String, String), topic_reference_placeholder_regex : Regex?) : String
-    text = text.gsub(mention_placeholder_regex) { "@#{mention_name_map[$1]}" } if mention_placeholder_regex
-    text = text.gsub(topic_reference_placeholder_regex) { "##{$1}" } if topic_reference_placeholder_regex
-
-    text
   end
 end

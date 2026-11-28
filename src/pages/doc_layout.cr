@@ -32,16 +32,16 @@ abstract class DocLayout < MainLayout
     DocNavigation.pages_by_path[current_path]?.try(&.title) || markdown_page_title
   end
 
-  def sub_title : String?
-    DocNavigation.pages_by_path[current_path]?.try(&.sub_title) || markdown_page_sub_title
-  end
-
   def page_description : String
     if (description = sub_title) && !description.empty?
       return "#{page_title}：#{description}。"
     end
 
     "#{page_title} - Crystal 中文文档。"
+  end
+
+  def sub_title : String?
+    DocNavigation.pages_by_path[current_path]?.try(&.sub_title) || markdown_page_sub_title
   end
 
   private def render_body : Nil
@@ -74,6 +74,10 @@ abstract class DocLayout < MainLayout
 
   private def paginated_doc? : Bool
     DocNavigation.pages_by_path.has_key?(current_path)
+  end
+
+  private def search_scope : String
+    "docs"
   end
 
   private def render_paginated_doc : Nil
@@ -202,9 +206,5 @@ abstract class DocLayout < MainLayout
         voted_types: voted_types
       )
     end
-  end
-
-  private def search_scope : String
-    "docs"
   end
 end

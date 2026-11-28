@@ -53,12 +53,12 @@ abstract class ForumLayout < MainLayout
     end
   end
 
-  private def current_node : Node?
-    nil
-  end
-
   private def show_sidebars? : Bool
     true
+  end
+
+  private def current_node : Node?
+    nil
   end
 
   private def render_author_card : Nil

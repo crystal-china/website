@@ -7,14 +7,6 @@ abstract class MainLayout
 
   abstract def content : Nil
 
-  def page_title : String
-    r("main_layout.page_title").t
-  end
-
-  def page_description : String
-    r("main_layout.description").t
-  end
-
   def render : Nil
     html_doctype
 
@@ -39,6 +31,14 @@ abstract class MainLayout
     end
   end
 
+  def page_title : String
+    r("main_layout.page_title").t
+  end
+
+  def page_description : String
+    r("main_layout.description").t
+  end
+
   private def render_body : Nil
     scope = search_scope
 
@@ -60,6 +60,10 @@ abstract class MainLayout
     mount Shared::Common, page_title: page_title
   end
 
+  private def search_scope : String?
+    nil
+  end
+
   private def render_navbar_and_flash : Nil
     mount(
       Navbar,
@@ -67,9 +71,5 @@ abstract class MainLayout
     )
     mount Shared::PageFlash, flash: context.flash
     mount ::Notifications::Dialog if current_user
-  end
-
-  private def search_scope : String?
-    nil
   end
 end

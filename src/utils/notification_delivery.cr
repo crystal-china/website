@@ -99,21 +99,35 @@ module NotificationDelivery
     )
   end
 
-  private def self.notify_author(
-    record : Comment | Topic,
-    actor_id : Int64,
-    kind : Notification::Kind,
-    excerpt : String = record.content[0, 120],
-  ) : Nil
-    return if actor_id == record.user_id
+  private def self.user_follow_recipients(user_id : Int64, kind : Notification::Kind) : Hash(Int64, Notification::Kind)
+    recipients = {} of Int64 => Notification::Kind
 
-    #  被操作的用户接受
-    deliver(
-      record,
-      {record.user_id => kind},
-      actor_id,
-      excerpt
-    )
+    user_follower_query(user_id).each do |follow|
+      recipients[follow.follower_id] = kind
+    end
+
+    recipients
+  end
+
+  private def self.add_reference_recipients(
+    recipients : Hash(Int64, Notification::Kind),
+    topics : Array(Topic),
+    actor_id : Int64,
+  ) : Nil
+    topics.each do |topic|
+      next if topic.user_id == actor_id
+
+      recipients[topic.user_id] = :topic_referenced
+    end
+  end
+
+  private def self.mentioned_user_ids(login_names : Array(String)) : Array(Int64)
+    return [] of Int64 if login_names.empty?
+
+    # 在合并提及收件人之前过滤，关闭提及通知的用户仍能收到正常回复通知。
+    UserQuery.new.with_login_names(login_names)
+      .mention_notifications_enabled(true)
+      .id.asc_order.results.map(&.id)
   end
 
   private def self.deliver(
@@ -162,6 +176,23 @@ module NotificationDelivery
     end
   end
 
+  private def self.notify_author(
+    record : Comment | Topic,
+    actor_id : Int64,
+    kind : Notification::Kind,
+    excerpt : String = record.content[0, 120],
+  ) : Nil
+    return if actor_id == record.user_id
+
+    #  被操作的用户接受
+    deliver(
+      record,
+      {record.user_id => kind},
+      actor_id,
+      excerpt
+    )
+  end
+
   private def self.existing_notifications(
     record : Topic | Comment,
     recipients : Hash(Int64, Notification::Kind),
@@ -188,36 +219,5 @@ module NotificationDelivery
       end
 
     existing
-  end
-
-  private def self.add_reference_recipients(
-    recipients : Hash(Int64, Notification::Kind),
-    topics : Array(Topic),
-    actor_id : Int64,
-  ) : Nil
-    topics.each do |topic|
-      next if topic.user_id == actor_id
-
-      recipients[topic.user_id] = :topic_referenced
-    end
-  end
-
-  private def self.user_follow_recipients(user_id : Int64, kind : Notification::Kind) : Hash(Int64, Notification::Kind)
-    recipients = {} of Int64 => Notification::Kind
-
-    user_follower_query(user_id).each do |follow|
-      recipients[follow.follower_id] = kind
-    end
-
-    recipients
-  end
-
-  private def self.mentioned_user_ids(login_names : Array(String)) : Array(Int64)
-    return [] of Int64 if login_names.empty?
-
-    # 在合并提及收件人之前过滤，关闭提及通知的用户仍能收到正常回复通知。
-    UserQuery.new.with_login_names(login_names)
-      .mention_notifications_enabled(true)
-      .id.asc_order.results.map(&.id)
   end
 end

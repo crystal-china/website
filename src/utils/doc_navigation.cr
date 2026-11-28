@@ -49,6 +49,10 @@ module DocNavigation
     @@pages_by_path.not_nil!
   end
 
+  private def self.flatten(page : Page) : Array(Page)
+    [page] + page.children.flat_map { |child| flatten(child) }
+  end
+
   private def self.validate(pages : Array(Page)) : Nil
     duplicate_path = pages.group_by(&.path).find { |_, matching_pages| matching_pages.size > 1 }.try(&.[0])
     raise "Duplicate document path in #{CONFIG_PATH}: #{duplicate_path}" if duplicate_path
@@ -56,10 +60,6 @@ module DocNavigation
     pages.each do |page|
       raise "Invalid document path in #{CONFIG_PATH}: #{page.path}" unless page.path.starts_with?("/docs/")
     end
-  end
-
-  private def self.flatten(page : Page) : Array(Page)
-    [page] + page.children.flat_map { |child| flatten(child) }
   end
 
   private def self.remove_pages_hidden_from_sidebar(pages : Array(Page)) : Nil

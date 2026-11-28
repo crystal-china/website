@@ -80,16 +80,6 @@ class UserAudits::List < BaseComponent
     end
   end
 
-  private def render_actor(*, audit : UserAudit) : Nil
-    if audit.actor_id.nil? || audit.actor_id != audit.user_id
-      span class: "text-xs text-gray-500" do
-        text r(".actor").t
-
-        render_account(audit.actor, audit.actor_id)
-      end
-    end
-  end
-
   private def render_account(user : User?, id : Int64?) : Nil
     if user
       mount Shared::UserName, user: user
@@ -130,6 +120,16 @@ class UserAudits::List < BaseComponent
         text role_label(audit.from)
         text " → "
         text role_label(audit.to)
+      end
+    end
+  end
+
+  private def render_actor(*, audit : UserAudit) : Nil
+    if audit.actor_id.nil? || audit.actor_id != audit.user_id
+      span class: "text-xs text-gray-500" do
+        text r(".actor").t
+
+        render_account(audit.actor, audit.actor_id)
       end
     end
   end

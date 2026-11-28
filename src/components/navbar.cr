@@ -92,24 +92,6 @@ class Navbar < BaseComponent
     end
   end
 
-  private def render_guest_links : Nil
-    li do
-      link(
-        r("common.sign_up").t,
-        to: SignUps::New,
-        class: nav_item_class(active: current_path == SignUps::New.path)
-      )
-    end
-
-    li do
-      link(
-        r("common.sign_in").t,
-        to: SignIns::New.with(return_to: context.request.resource),
-        class: nav_item_class(active: current_path == SignIns::New.path)
-      )
-    end
-  end
-
   private def render_search_button : Nil
     open_search_dialog_on_click_script = "on click call #search_dialog.showModal()"
 
@@ -127,5 +109,23 @@ class Navbar < BaseComponent
     inactive_classes = "border-transparent text-gray-700 hover:bg-gray-200 hover:text-gray-950"
 
     "#{base} #{active ? active_classes : inactive_classes}"
+  end
+
+  private def render_guest_links : Nil
+    li do
+      link(
+        r("common.sign_up").t,
+        to: SignUps::New,
+        class: nav_item_class(active: current_path == SignUps::New.path)
+      )
+    end
+
+    li do
+      link(
+        r("common.sign_in").t,
+        to: SignIns::New.with(return_to: context.request.resource),
+        class: nav_item_class(active: current_path == SignIns::New.path)
+      )
+    end
   end
 end

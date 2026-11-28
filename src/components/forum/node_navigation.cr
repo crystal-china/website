@@ -63,15 +63,6 @@ class Forum::NodeNavigation < BaseComponent
     end
   end
 
-  private def render_unread_indicator(*, node_id : Int64) : Nil
-    return unless unread_node_ids.includes?(node_id)
-
-    span(
-      title: r("forum.index_page.only_unread").t,
-      class: "ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-sky-600"
-    )
-  end
-
   private def node_link_classes(*, active : Bool) : String
     # 实测，方法调用两次，打印这个字符串的 object_id，结果完全相同，说明是同一个对象。
     # 但是拼接结果总是新对象，因为存在字符串插值。
@@ -80,5 +71,14 @@ class Forum::NodeNavigation < BaseComponent
     inactive_classes = "text-gray-700 hover:bg-gray-100 hover:text-gray-950"
 
     "#{link_classes} #{active ? active_classes : inactive_classes}"
+  end
+
+  private def render_unread_indicator(*, node_id : Int64) : Nil
+    return unless unread_node_ids.includes?(node_id)
+
+    span(
+      title: r("forum.index_page.only_unread").t,
+      class: "ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-sky-600"
+    )
   end
 end

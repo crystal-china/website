@@ -149,11 +149,6 @@ HYPER
     mount Comments::Dialog
   end
 
-  private def current_node : Node?
-    # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
-    nodes.find { |node| node.slug == selected_node_slug }
-  end
-
   # 返回上一页；没有历史记录时，进入保留当前筛选条件的主题列表。
   private def render_back_button : Nil
     fallback_list_path = Forum::Index.with(
@@ -182,6 +177,11 @@ HYPER
     ) do
       img src: asset("svgs/actions/back.svg"), alt: r("common.back").t, class: "h-5.5 w-5.5 opacity-60"
     end
+  end
+
+  private def current_node : Node?
+    # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
+    nodes.find { |node| node.slug == selected_node_slug }
   end
 
   # 宽屏时将作者卡片固定在正文右侧，与左侧导航共用滚动和定位样式。
