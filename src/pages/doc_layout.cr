@@ -162,7 +162,7 @@ abstract class DocLayout < MainLayout
 
       div class: "doc-page-meta" do
         print_doc_info(doc)
-        print_votes(doc)
+        print_reactions(doc)
       end
     end
   end
@@ -189,22 +189,22 @@ abstract class DocLayout < MainLayout
     end
   end
 
-  private def print_votes(doc) : Nil
+  private def print_reactions(doc) : Nil
     me = current_user
 
-    voted_types =
+    reacted_types =
       if me.nil?
         [] of String
       else
-        VoteQuery.new.user_id(me.id).doc_id(doc.id).map &.vote_type
+        ReactionQuery.new.user_id(me.id).doc_id(doc.id).map &.reaction_type
       end
 
-    div class: "doc-page-votes" do
+    div class: "doc-page-reactions" do
       mount(
-        Shared::VoteButton,
-        vote_counts: Hash(String, Int32).from_json(doc.vote_counts.to_json),
+        Shared::ReactionButton,
+        reaction_counts: Hash(String, Int32).from_json(doc.reaction_counts.to_json),
         doc_id: doc.id,
-        voted_types: voted_types
+        reacted_types: reacted_types
       )
     end
   end

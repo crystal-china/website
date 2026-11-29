@@ -1,3 +1,3 @@
-class UpdateCommentVoteCounts < Comment::SaveOperation
-  permit_columns vote_counts
+class UpdateCommentReactionCounts < Comment::SaveOperation
+  permit_columns reaction_counts
 end

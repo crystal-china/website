@@ -432,7 +432,7 @@ describe "Topic status" do
     row.xpath_node(".//button[@hx-post='#{reopen_path}']").not_nil!["hx-swap"].should eq("none")
   end
 
-  it "continues to allow topic editing, comment editing, votes, withdrawal, restoration and deletion" do
+  it "continues to allow topic editing, comment editing, reactions, withdrawal, restoration and deletion" do
     author = UserFactory.create
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
@@ -452,7 +452,7 @@ describe "Topic status" do
     topic.reload.closed?.should be_true
     topic.reload.closed_by_id.should eq(admin.id)
     client.post("/htmx/comments/#{comment.id}?backdoor_user_id=#{author.id}", content: "Edited comment").status_code.should eq(200)
-    client.patch("/htmx/vote?backdoor_user_id=#{author.id}", comment_id: comment.id, vote_type: "👍").status_code.should eq(200)
+    client.patch("/htmx/reaction?backdoor_user_id=#{author.id}", comment_id: comment.id, reaction_type: "👍").status_code.should eq(200)
     client.post("/htmx/comments/#{comment.id}/withdraw?backdoor_user_id=#{author.id}").status_code.should eq(200)
     client.post("/htmx/comments/#{comment.id}/restore?backdoor_user_id=#{author.id}").status_code.should eq(200)
     client.delete("/htmx/comments/#{comment.id}?backdoor_user_id=#{author.id}").status_code.should eq(200)

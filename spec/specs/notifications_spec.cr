@@ -227,7 +227,7 @@ describe "Management notifications" do
     Avram::Events::QueryEvent.logged_events.clear
   end
 
-  it "does not load the section or send notifications for votes, withdrawal or an unchanged edit" do
+  it "does not load the section or send notifications for reactions, withdrawal or an unchanged edit" do
     author = UserFactory.create
     admin = UserFactory.create &.email("notification-admin@example.com")
     topic = notification_topic(author)
@@ -238,10 +238,10 @@ describe "Management notifications" do
     Pulsar.test_mode_enabled = true
     Avram::Events::QueryEvent.logged_events.clear
 
-    SaveVote.create!(user_id: author.id, comment_id: comment.id, vote_type: "👍")
-    vote_counts = comment.vote_counts
-    vote_counts.👍 += 1
-    comment = UpdateCommentVoteCounts.update!(comment, vote_counts: vote_counts)
+    SaveReaction.create!(user_id: author.id, comment_id: comment.id, reaction_type: "👍")
+    reaction_counts = comment.reaction_counts
+    reaction_counts.👍 += 1
+    comment = UpdateCommentReactionCounts.update!(comment, reaction_counts: reaction_counts)
     comment = Comment::SaveOperation.update!(comment, withdrawn: true)
     comment = Comment::SaveOperation.update!(comment, withdrawn: false)
     comment = UpdateComment.update!(comment, content: comment.content, actor_id: admin.id)
@@ -250,7 +250,7 @@ describe "Management notifications" do
     queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comment_sections") }.should be_true
     queries.none? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topics") }.should be_true
     NotificationQuery.new.any?.should be_false
-    comment.vote_counts.👍.should eq(1)
+    comment.reaction_counts.👍.should eq(1)
     comment.withdrawn?.should be_false
     reading.reload.last_read_reply_id.should eq(reading.last_read_reply_id)
     reading.reload.last_read_at.should eq(reading.last_read_at)

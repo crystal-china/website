@@ -1,2 +1,2 @@
-class VoteQuery < Vote::BaseQuery
+class ReactionQuery < Reaction::BaseQuery
 end

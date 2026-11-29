@@ -1,2 +1,2 @@
-class DeleteVote < Vote::DeleteOperation
+class DeleteReaction < Reaction::DeleteOperation
 end

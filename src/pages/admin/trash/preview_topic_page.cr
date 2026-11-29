@@ -68,7 +68,7 @@ class Admin::Trash::PreviewTopicPage < AdminLayout
         end
       end
 
-      # 只复用正文展示，不挂载包含投票、回复和编辑按钮的 CardBody。
+      # 只复用正文展示，不挂载包含表情反馈、回复和编辑按钮的 CardBody。
       mount(
         ::Comments::CardContent,
         formatter: formatter,

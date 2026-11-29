@@ -478,7 +478,7 @@ describe "Topic reads" do
     topic.reload.last_reply_id.should eq(grandchild.id)
   end
 
-  it "leaves editing, voting, withdrawal, and document comments out of topic unread activity" do
+  it "leaves editing, reacting, withdrawal, and document comments out of topic unread activity" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = topic_read_topic(author, topic_read_node)
@@ -496,7 +496,7 @@ describe "Topic reads" do
     comment = Comment::SaveOperation.update!(comment, withdrawn: false)
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      client.patch("/htmx/vote?backdoor_user_id=#{reader.id}", comment_id: comment.id, vote_type: "👍").status_code.should eq(200)
+      client.patch("/htmx/reaction?backdoor_user_id=#{reader.id}", comment_id: comment.id, reaction_type: "👍").status_code.should eq(200)
     end
 
     TopicQuery.new.unread_by(reader.id).id(topic.id).any?.should be_false

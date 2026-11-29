@@ -41,7 +41,7 @@ describe "Comment deletion and withdrawal" do
     client = ApiClient.new
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      client.patch("/htmx/vote?backdoor_user_id=#{other.id}", comment_id: child.id, vote_type: "👍").status_code.should eq(200)
+      client.patch("/htmx/reaction?backdoor_user_id=#{other.id}", comment_id: child.id, reaction_type: "👍").status_code.should eq(200)
       client.delete("/htmx/comments/#{child.id}?backdoor_user_id=#{author.id}").status_code.should eq(409)
       client.post("/htmx/comments/#{child.id}/withdraw?backdoor_user_id=#{other.id}").status_code.should eq(403)
       ApiClient.new.headers("HX-Request-Type": "partial").post("/htmx/comments/#{child.id}/withdraw").status_code.should eq(401)
@@ -76,8 +76,8 @@ describe "Comment deletion and withdrawal" do
 
       client.post("/htmx/comments/#{child.id}/withdraw?backdoor_user_id=#{author.id}").status_code.should eq(200)
       CommentQuery.find(child.id).edited_at.should eq(withdrawn.edited_at)
-      client.patch("/htmx/vote?backdoor_user_id=#{other.id}", comment_id: child.id, vote_type: "👍").status_code.should eq(409)
-      CommentQuery.find(child.id).vote_counts.👍.should eq(1)
+      client.patch("/htmx/reaction?backdoor_user_id=#{other.id}", comment_id: child.id, reaction_type: "👍").status_code.should eq(409)
+      CommentQuery.find(child.id).reaction_counts.👍.should eq(1)
 
       client.get("/htmx/comments/edit/#{child.id}?backdoor_user_id=#{author.id}").status_code.should eq(409)
       client.post("/htmx/comments/#{child.id}?backdoor_user_id=#{author.id}", content: "changed while withdrawn").status_code.should eq(409)
@@ -87,11 +87,11 @@ describe "Comment deletion and withdrawal" do
       response = client.post("/htmx/comments/#{child.id}/restore?backdoor_user_id=#{author.id}", order_by: "asc")
       response.status_code.should eq(200)
       response.body.should contain("private original body")
-      response.body.should contain("/htmx/vote")
+      response.body.should contain("/htmx/reaction")
       restored = CommentQuery.find(child.id)
       restored.withdrawn?.should be_false
       {restored.content, restored.content_html, restored.edited_at}.should eq({child.content, child.content_html, child.edited_at})
-      restored.vote_counts.👍.should eq(1)
+      restored.reaction_counts.👍.should eq(1)
       NotificationQuery.new.select_count.should eq(notifications_count)
 
       client.post("/htmx/comments/#{child.id}?backdoor_user_id=#{author.id}", content: " ").status_code.should eq(400)

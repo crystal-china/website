@@ -145,8 +145,8 @@ describe "Topic activity" do
     # 不经过 SaveOperation 的插入也更新统计；最后新增的回复直接更新作者和时间。
     # 创建时间较早也不能让这条刚新增的回复被忽略。
     AppDatabase.exec <<-SQL, root.id
-      INSERT INTO comments (comment_section_id, user_id, content, vote_counts, created_at)
-      SELECT comment_section_id, user_id, '较早的回复', vote_counts, created_at
+      INSERT INTO comments (comment_section_id, user_id, content, reaction_counts, created_at)
+      SELECT comment_section_id, user_id, '较早的回复', reaction_counts, created_at
       FROM comments WHERE id = $1
       SQL
     activity.call.should eq({3, author.id, root_at})

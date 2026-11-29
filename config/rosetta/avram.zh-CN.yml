@@ -59,6 +59,8 @@ zh-CN:
     path_index: 文档路径
     position: 排序位置
     profile: 个人资料
+    reaction_counts: 表情反馈统计
+    reaction_type: 表情反馈类型
     read_at: 阅读时间
     replies_count: 回复数量
     root_id: 根评论
@@ -81,8 +83,6 @@ zh-CN:
     url: 目标地址
     user_id: 用户
     view_count: 浏览量
-    vote_counts: 投票统计
-    vote_type: 投票类型
   avram:
     attribute_variants: *fields
     error: "%{field} %{message}"

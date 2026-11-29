@@ -1,8 +1,8 @@
 require "../spec_helper"
 
-describe ToggleVote do
+describe ToggleReaction do
   it "keeps the three document reactions and their existing counts" do
-    counts = Doc::VoteCounts.from_json(%({"👍":2,"👎":1,"❤️":3}))
+    counts = Doc::ReactionCounts.from_json(%({"👍":2,"👎":1,"❤️":3}))
     serialized = Hash(String, Int32).from_json(counts.to_json)
 
     serialized.should eq({
@@ -13,115 +13,115 @@ describe ToggleVote do
     serialized.keys.should eq(["👍", "👎", "❤️"])
   end
 
-  it "rejects comment-only reactions on documents without creating votes" do
+  it "rejects comment-only reactions on documents without creating reactions" do
     user = UserFactory.create
     doc = DocContent.sync("/docs/doc-reaction-types", "正文")
 
-    ["😄", "🎉", "😕", "👀️"].each do |vote_type|
-      ToggleVote.run(
+    ["😄", "🎉", "😕", "👀️"].each do |reaction_type|
+      ToggleReaction.run(
         doc_id: doc.id,
         user_id: user.id,
-        vote_type: vote_type
+        reaction_type: reaction_type
       ) do |operation, result|
         result.should be_nil
-        operation.rejection_reason.should eq(ToggleVote::RejectionReason::InvalidVoteType)
+        operation.rejection_reason.should eq(ToggleReaction::RejectionReason::InvalidReactionType)
       end
 
-      VoteQuery.new.doc_id(doc.id).any?.should be_false
-      Hash(String, Int32).from_json(doc.reload.vote_counts.to_json).values.should eq([0, 0, 0])
+      ReactionQuery.new.doc_id(doc.id).any?.should be_false
+      Hash(String, Int32).from_json(doc.reload.reaction_counts.to_json).values.should eq([0, 0, 0])
     end
   end
 
-  it "switches and cancels thumbs while preserving hearts and other users' votes" do
+  it "switches and cancels thumbs while preserving hearts and other users' reactions" do
     user = UserFactory.create
     other = UserFactory.create
-    doc = DocContent.sync("/docs/toggle-doc-vote", "")
+    doc = DocContent.sync("/docs/toggle-doc-reaction", "")
 
-    [user, other].each do |voter|
-      ToggleVote.run!(
+    [user, other].each do |reactor|
+      ToggleReaction.run!(
         doc_id: doc.id,
-        user_id: voter.id,
-        vote_type: "👎"
+        user_id: reactor.id,
+        reaction_type: "👎"
       )
     end
 
-    ToggleVote.run!(
+    ToggleReaction.run!(
       doc_id: doc.id,
       user_id: user.id,
-      vote_type: "❤️"
+      reaction_type: "❤️"
     )
 
-    result = ToggleVote.run!(
+    result = ToggleReaction.run!(
       doc_id: doc.id,
       user_id: user.id,
-      vote_type: "👍"
+      reaction_type: "👍"
     )
 
-    result[:voted_types].sort.should eq(["👍", "❤️"].sort)
-    result[:vote_counts]["👍"].should eq(1)
-    result[:vote_counts]["👎"].should eq(1)
-    result[:vote_counts]["❤️"].should eq(1)
-    VoteQuery.new.doc_id(doc.id).user_id(other.id).map(&.vote_type).should eq(["👎"])
-    doc.reload.vote_counts.👍.should eq(1)
-    doc.reload.vote_counts.👎.should eq(1)
-    doc.reload.vote_counts.❤️.should eq(1)
+    result[:reacted_types].sort.should eq(["👍", "❤️"].sort)
+    result[:reaction_counts]["👍"].should eq(1)
+    result[:reaction_counts]["👎"].should eq(1)
+    result[:reaction_counts]["❤️"].should eq(1)
+    ReactionQuery.new.doc_id(doc.id).user_id(other.id).map(&.reaction_type).should eq(["👎"])
+    doc.reload.reaction_counts.👍.should eq(1)
+    doc.reload.reaction_counts.👎.should eq(1)
+    doc.reload.reaction_counts.❤️.should eq(1)
 
-    result = ToggleVote.run!(
+    result = ToggleReaction.run!(
       doc_id: doc.id,
       user_id: user.id,
-      vote_type: "👍"
+      reaction_type: "👍"
     )
 
-    result[:voted_types].should eq(["❤️"])
-    result[:vote_counts]["👍"].should eq(0)
-    VoteQuery.new.doc_id(doc.id).user_id(user.id).map(&.vote_type).should eq(["❤️"])
-    doc.reload.vote_counts.👍.should eq(0)
-    doc.reload.vote_counts.👎.should eq(1)
-    doc.reload.vote_counts.❤️.should eq(1)
+    result[:reacted_types].should eq(["❤️"])
+    result[:reaction_counts]["👍"].should eq(0)
+    ReactionQuery.new.doc_id(doc.id).user_id(user.id).map(&.reaction_type).should eq(["❤️"])
+    doc.reload.reaction_counts.👍.should eq(0)
+    doc.reload.reaction_counts.👎.should eq(1)
+    doc.reload.reaction_counts.❤️.should eq(1)
     doc.reload.content.should eq(doc.content)
     doc.reload.content_updated_at.should eq(doc.content_updated_at)
   end
 
-  it "rejects invalid types and missing documents without changing existing votes" do
+  it "rejects invalid types and missing documents without changing existing reactions" do
     user = UserFactory.create
-    doc = DocContent.sync("/docs/toggle-doc-vote-rejected", "正文")
+    doc = DocContent.sync("/docs/toggle-doc-reaction-rejected", "正文")
 
-    ToggleVote.run!(
+    ToggleReaction.run!(
       doc_id: doc.id,
       user_id: user.id,
-      vote_type: "👍"
+      reaction_type: "👍"
     )
 
-    vote = VoteQuery.new.doc_id(doc.id).first
+    reaction = ReactionQuery.new.doc_id(doc.id).first
 
-    ToggleVote.run(
+    ToggleReaction.run(
       doc_id: doc.id,
       user_id: user.id,
-      vote_type: "invalid"
+      reaction_type: "invalid"
     ) do |_operation, result|
       result.should be_nil
     end
 
     expect_raises(Avram::RecordNotFoundError) do
-      ToggleVote.run!(
+      ToggleReaction.run!(
         doc_id: 0_i64,
         user_id: user.id,
-        vote_type: "👍"
+        reaction_type: "👍"
       )
     end
 
     SaveDoc.update!(doc, content: nil)
 
     expect_raises(Avram::RecordNotFoundError) do
-      ToggleVote.run!(
+      ToggleReaction.run!(
         doc_id: doc.id,
         user_id: user.id,
-        vote_type: "👎"
+        reaction_type: "👎"
       )
     end
 
-    VoteQuery.new.doc_id(doc.id).map(&.id).should eq([vote.id])
-    doc.reload.vote_counts.👍.should eq(1)
-    doc.reload.vote_counts.👎.should eq(0)
+    ReactionQuery.new.doc_id(doc.id).map(&.id).should eq([reaction.id])
+    doc.reload.reaction_counts.👍.should eq(1)
+    doc.reload.reaction_counts.👎.should eq(0)
   end
 end

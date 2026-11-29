@@ -55,7 +55,7 @@ describe "Stored content HTML" do
     CommentQuery.find(saved.id).content_html.should eq(expected_html)
   end
 
-  it "regenerates HTML on body edits but not on title changes, votes, deletion or restoration" do
+  it "regenerates HTML on body edits but not on title changes, reactions, deletion or restoration" do
     user = UserFactory.create
     topic = html_topic(user)
     thread = CommentSectionQuery.new.topic_id(topic.id).first
@@ -64,9 +64,9 @@ describe "Stored content HTML" do
 
     topic = UpdateTopic.update!(topic, title: "Changed title")
     topic.content_html.should eq(html)
-    counts = comment.vote_counts
+    counts = comment.reaction_counts
     counts.👍 = 1
-    comment = UpdateCommentVoteCounts.update!(comment, vote_counts: counts)
+    comment = UpdateCommentReactionCounts.update!(comment, reaction_counts: counts)
     comment.content_html.should eq(html)
     comment.edited_at.should be_nil
     DeleteComment.delete!(comment)

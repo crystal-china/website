@@ -59,6 +59,8 @@ en:
     path_index: Document path
     position: Position
     profile: Profile
+    reaction_counts: Reaction counts
+    reaction_type: Reaction type
     read_at: Read at
     replies_count: Reply count
     root_id: Root comment
@@ -81,8 +83,6 @@ en:
     url: Target URL
     user_id: User
     view_count: View count
-    vote_counts: Vote counts
-    vote_type: Vote type
   avram:
     attribute_variants: *fields
     error: "%{field} %{message}"

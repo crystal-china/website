@@ -1,3 +1,3 @@
-class UpdateDocVoteCounts < Doc::SaveOperation
-  permit_columns vote_counts
+class UpdateDocReactionCounts < Doc::SaveOperation
+  permit_columns reaction_counts
 end

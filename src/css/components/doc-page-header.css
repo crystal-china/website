@@ -19,7 +19,7 @@
     @apply m-0 text-[0.98rem] leading-7 text-gray-600;
   }
 
-  .doc-page-votes {
+  .doc-page-reactions {
     @apply ml-auto flex shrink-0 items-center gap-2 text-gray-700;
   }
 }

@@ -41,7 +41,7 @@ abstract class CommentAction < BrowserAction
     q = q.preload_parent &.preload_user
 
     if (me = current_user)
-      q = q.preload_votes &.user_id(me.id)
+      q = q.preload_reactions &.user_id(me.id)
     end
 
     # Avram 的 paginate 总会执行 COUNT；这里复用数据库 trigger 维护的计数。
