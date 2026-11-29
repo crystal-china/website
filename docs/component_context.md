@@ -76,7 +76,7 @@ src/actions/htmx/comments/withdraw.cr
 src/actions/htmx/heartbeat.cr
 src/actions/htmx/hourly_schedule.cr
 src/actions/htmx/search.cr
-src/actions/htmx/vote.cr
+src/actions/htmx/reaction.cr
 src/actions/mixins/current_user_components.cr
 src/actions/online_users/index.cr
 src/actions/user_audits/index.cr
