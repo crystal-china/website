@@ -1,6 +1,49 @@
 require "../spec_helper"
 
 describe "Page error responses" do
+  it "localizes missing and invalid parameter errors while preserving 400 and 422 statuses" do
+    user = UserFactory.create
+    paths = {
+      "/htmx/comments/new?backdoor_user_id=#{user.id}" => 400,
+      "/forum?following=abc"                           => 422,
+    }
+
+    Lucky::ErrorHandler.temp_config(show_debug_output: false) do
+      {"en" => "Invalid request. Please check it and try again.", "zh-CN" => "请求有误，请检查后重试。"}.each do |locale, message|
+        paths.each do |path, status|
+          response = ApiClient.new.get("#{path}&locale=#{locale}")
+          document = XML.parse_html(response.body)
+
+          response.status_code.should eq(status)
+          document.xpath_node("//html").not_nil!["lang"].should eq(locale)
+          document.xpath_node("//h1").not_nil!.content.should eq(message)
+          document.xpath_node("//h2").not_nil!.content.should eq(status.to_s)
+        end
+      end
+    end
+  end
+
+  it "preserves parameter error messages and statuses in JSON responses" do
+    user = UserFactory.create
+    requests = {
+      "/htmx/comments/new?backdoor_user_id=#{user.id}" => {400, "Missing parameter: 'id'"},
+      "/forum?following=abc"                           => {422, "Required param 'following' with value 'abc' couldn't be parsed to a 'Bool'"},
+    }
+
+    Lucky::ErrorHandler.temp_config(show_debug_output: false) do
+      requests.each do |path, (status, message)|
+        response = ApiClient.new.headers(Accept: "application/json").get(path)
+        body = JSON.parse(response.body)
+
+        response.status_code.should eq(status)
+        response.headers["Content-Type"].should contain("application/json")
+        body["message"].as_s.should eq(message)
+        body["param"].should eq(nil)
+        body["details"].should eq(nil)
+      end
+    end
+  end
+
   it "renders localized 404 pages for restricted admin, settings and user-edit pages" do
     member = UserFactory.create
     admin = UserFactory.create &.role(:admin)

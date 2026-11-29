@@ -42,7 +42,10 @@ class Errors::Show < Lucky::ErrorAction
   # custom 'render' methods.
   def render(error : Lucky::RenderableError) : Lucky::Response
     if html?
-      error_html r(".default_error").t, status: error.renderable_status
+      status = error.renderable_status
+      message = status.in?({400, 422}) ? r(".invalid_params").t : r(".default_error").t
+
+      error_html message, status: status
     else
       error_json error.renderable_message, status: error.renderable_status
     end
