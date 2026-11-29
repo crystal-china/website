@@ -1,6 +1,6 @@
 class CreateNotifications::V20261004120000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(Notification) do
+    create :notifications do
       primary_key id : Int64
       # 收件人和触发通知的用户；不能使用客户端提供的收件人列表。
       add_belongs_to user : User, on_delete: :cascade, index: false # 这条通知属于谁；下方复合索引已覆盖 user_id。
@@ -22,22 +22,22 @@ class CreateNotifications::V20261004120000 < Avram::Migrator::Migration::V1
 
     require_nullability_relation(
       :at_least_one_non_null,
-      "notifications",
+      :notifications,
       "topic_id",
       "comment_id"
     )
 
     # 加速代码中的回复/提及去重查询，不限制管理操作的重复通知。
     # user_id、topic_id 前缀也供主题已读同步使用；comment_id 划定回复阅读范围。
-    create_index table_for(Notification), [:user_id, :topic_id, :comment_id, :kind]
+    create_index :notifications, [:user_id, :topic_id, :comment_id, :kind]
     create_index(
-      table_for(Notification),
+      :notifications,
       [:user_id, :comment_id, :kind],
       where_raw: "comment_id IS NOT NULL"
     )
-    create_index table_for(Notification), [:user_id, :id]
+    create_index :notifications, [:user_id, :id]
     create_index(
-      table_for(Notification),
+      :notifications,
       :user_id,
       where_raw: "read_at IS NULL"
     )
@@ -73,6 +73,6 @@ class CreateNotifications::V20261004120000 < Avram::Migrator::Migration::V1
       target_counter_column: "notifications_count"
     )
 
-    drop table_for(Notification)
+    drop :notifications
   end
 end

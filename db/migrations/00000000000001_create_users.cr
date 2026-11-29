@@ -4,7 +4,7 @@ class CreateUsers::V00000000000001 < Avram::Migrator::Migration::V1
     # case_sensitive: false 会把字段建成 citext, email 在用他。
     enable_extension "citext"
 
-    create table_for(User) do
+    create :users do
       primary_key id : Int64
       # 昵称仅用于显示，允许重复和空格；登录身份由 login_name_lower 保证唯一。
       add nickname : String
@@ -38,13 +38,13 @@ class CreateUsers::V00000000000001 < Avram::Migrator::Migration::V1
       ADD login_name_lower text GENERATED ALWAYS AS (lower(login_name)) STORED NOT NULL
       SQL
 
-    create_index table_for(User), :login_name_lower, unique: true
+    create_index :users, :login_name_lower, unique: true
     # 前缀自动补全与唯一性查询使用同一份小写身份。
     execute "CREATE INDEX users_login_name_lower_prefix_index ON users (login_name_lower text_pattern_ops)"
   end
 
   def rollback : Nil
-    drop table_for(User)
+    drop :users
     disable_extension "citext"
     execute "DROP EXTENSION IF EXISTS pgroonga"
   end

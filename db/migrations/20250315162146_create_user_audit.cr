@@ -1,6 +1,6 @@
 class CreateUserAudit::V20250315162146 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(UserAudit) do
+    create :user_audits do
       primary_key id : Int64
       add_timestamps
 
@@ -17,10 +17,10 @@ class CreateUserAudit::V20250315162146 < Avram::Migrator::Migration::V1
       add oauth_provider : String?
     end
 
-    create_index table_for(UserAudit), [:user_id, :id]
+    create_index :user_audits, [:user_id, :id]
   end
 
   def rollback : Nil
-    drop table_for(UserAudit)
+    drop :user_audits
   end
 end

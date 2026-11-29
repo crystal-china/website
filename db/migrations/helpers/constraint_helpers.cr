@@ -37,7 +37,7 @@ module Db::ConstraintHelpers
 
   # :at_least_one_non_null 要求至少一个字段非空，也允许两者都有值。
   # 例如通知：主题通知只有 topic_id，文档评论只有 comment_id，主题评论两者都有。
-  def require_nullability_relation(relation : Symbol, table_name : String, left_column : String, right_column : String) : Nil
+  def require_nullability_relation(relation : Symbol, table_name : Symbol, left_column : String, right_column : String) : Nil
     operator =
       case relation
       when :exactly_one_non_null
@@ -58,7 +58,7 @@ module Db::ConstraintHelpers
       SQL
   end
 
-  def drop_nullability_relation(relation : Symbol, table_name : String, left_column : String, right_column : String) : Nil
+  def drop_nullability_relation(relation : Symbol, table_name : Symbol, left_column : String, right_column : String) : Nil
     execute <<-SQL
       ALTER TABLE #{table_name}
       DROP CONSTRAINT IF EXISTS "#{table_name}_#{left_column}_#{right_column}_check"
@@ -68,7 +68,7 @@ module Db::ConstraintHelpers
   # 两列非空时不能相等：例如 (3, 4) 允许，(3, 3) 拒绝。
   # 不限制 NULL；要求非空时，仍需在字段上定义 NOT NULL。
   def require_different_values(
-    table_name : String,
+    table_name : Symbol,
     left_column : String,
     right_column : String,
   ) : Nil
@@ -80,7 +80,7 @@ module Db::ConstraintHelpers
   end
 
   def drop_different_values(
-    table_name : String,
+    table_name : Symbol,
     left_column : String,
     right_column : String,
   ) : Nil

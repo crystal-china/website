@@ -1,6 +1,6 @@
 class CreateSpaces::V20260908080000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(Space) do
+    create :spaces do
       primary_key id : Int64
       add name : String
       add slug : String, index: true, unique: true
@@ -21,6 +21,6 @@ class CreateSpaces::V20260908080000 < Avram::Migrator::Migration::V1
   end
 
   def rollback : Nil
-    drop table_for(Space)
+    drop :spaces
   end
 end

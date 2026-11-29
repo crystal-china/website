@@ -1,6 +1,6 @@
 class CreateHourlyAvailabilities::V20250702180203 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(HourlyAvailability) do
+    create :hourly_availabilities do
       primary_key id : Int64
       add date : String
       add hour : String
@@ -10,10 +10,10 @@ class CreateHourlyAvailabilities::V20250702180203 < Avram::Migrator::Migration::
       add_timestamps
     end
 
-    create_index table_for(HourlyAvailability), [:date, :hour], unique: true
+    create_index :hourly_availabilities, [:date, :hour], unique: true
   end
 
   def rollback : Nil
-    drop table_for(HourlyAvailability)
+    drop :hourly_availabilities
   end
 end

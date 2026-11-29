@@ -10,7 +10,7 @@ class CreateVotes::V20260908101000 < Avram::Migrator::Migration::V1
     end
 
     # 投票必须且只能属于一篇文档或一条评论。
-    require_nullability_relation(:exactly_one_non_null, "votes", "doc_id", "comment_id")
+    require_nullability_relation(:exactly_one_non_null, :votes, "doc_id", "comment_id")
 
     # 每个用户针对同一个目标，每种投票类型只能选择一次。
     create_index :votes, [:vote_type, :user_id, :comment_id], unique: true

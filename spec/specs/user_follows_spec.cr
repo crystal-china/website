@@ -38,7 +38,7 @@ describe "User follows" do
 
       migration.reset_prepared_statements
       migration.drop_different_values(
-        table_name: "user_follows",
+        table_name: :user_follows,
         left_column: "followed_user_id",
         right_column: "follower_id"
       )

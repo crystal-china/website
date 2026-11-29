@@ -1,6 +1,6 @@
 class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(Node) do
+    create :nodes do
       primary_key id : Int64
       add name : String
       add slug : String
@@ -11,10 +11,10 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
-    create_index table_for(Node), :name, unique: true
-    create_index table_for(Node), :slug, unique: true
+    create_index :nodes, :name, unique: true
+    create_index :nodes, :slug, unique: true
 
-    create table_for(Topic) do
+    create :topics do
       primary_key id : Int64
       add_belongs_to space : Space, on_delete: :restrict
       add_belongs_to user : User, on_delete: :cascade
@@ -52,8 +52,8 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
     # 主题编号从 1000 开始；TRUNCATE RESTART IDENTITY 后仍使用这个起点。
     execute "ALTER SEQUENCE topics_id_seq START WITH 1000 RESTART WITH 1000"
 
-    create_index table_for(Topic), [:last_active_at, :id]
-    create_index table_for(Topic), [:node_id, :last_active_at, :id]
+    create_index :topics, [:last_active_at, :id]
+    create_index :topics, [:node_id, :last_active_at, :id]
 
     # 标题与正文合并索引，支持跨字段的多关键词查询；软删除主题不参与搜索。
     execute <<-SQL
@@ -106,7 +106,7 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       target_counter_column: "topics_count"
     )
 
-    drop table_for(Topic)
-    drop table_for(Node)
+    drop :topics
+    drop :nodes
   end
 end

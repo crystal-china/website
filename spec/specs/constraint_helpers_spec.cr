@@ -11,7 +11,7 @@ describe Db::ConstraintHelpers do
 
     expectations.each do |relation, expected|
       migration.reset_prepared_statements
-      migration.require_nullability_relation(relation, "notifications", "topic_id", "comment_id")
+      migration.require_nullability_relation(relation, :notifications, "topic_id", "comment_id")
       statement = migration.prepared_statements.first
       condition = statement.match!(/CHECK \((.+)\)/)[1]
       sql = <<-SQL
