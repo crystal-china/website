@@ -15,7 +15,7 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
-    require_nullability_relation(:exactly_one_non_null, :comment_sections, "doc_id", "topic_id")
+    require_nullability_relation(:exactly_one_non_null, :comment_sections, ["doc_id", "topic_id"])
     create_topic_sync_trigger
     create_doc_sync_trigger
   end

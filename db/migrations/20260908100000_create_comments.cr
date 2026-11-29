@@ -43,7 +43,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
-    require_nullability_relation(:both_null_or_both_non_null, :comments, "parent_id", "root_id")
+    require_nullability_relation(:both_null_or_both_non_null, :comments, ["parent_id", "root_id"])
 
     create_index(
       :comments,

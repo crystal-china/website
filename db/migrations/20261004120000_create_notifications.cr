@@ -23,8 +23,7 @@ class CreateNotifications::V20261004120000 < Avram::Migrator::Migration::V1
     require_nullability_relation(
       :at_least_one_non_null,
       :notifications,
-      "topic_id",
-      "comment_id"
+      ["topic_id", "comment_id"]
     )
 
     # 加速代码中的回复/提及去重查询，不限制管理操作的重复通知。

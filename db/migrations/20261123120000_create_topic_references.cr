@@ -11,8 +11,7 @@ class CreateTopicReferences::V20261123120000 < Avram::Migrator::Migration::V1
     require_nullability_relation(
       :exactly_one_non_null,
       table_name: :topic_references,
-      left_column: "source_topic_id",
-      right_column: "source_comment_id"
+      columns: ["source_topic_id", "source_comment_id"]
     )
     require_different_values(:topic_references, "topic_id", "source_topic_id")
 
