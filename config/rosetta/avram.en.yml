@@ -64,6 +64,7 @@ en:
     read_at: Read at
     replies_count: Reply count
     root_id: Root comment
+    score: Reaction score
     session_version: Session version
     slug: Slug
     smtp_host: SMTP server

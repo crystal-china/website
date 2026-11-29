@@ -64,6 +64,7 @@ zh-CN:
     read_at: 阅读时间
     replies_count: 回复数量
     root_id: 根评论
+    score: 表情净分
     session_version: 登录会话版本
     slug: 路径标识
     smtp_host: SMTP 服务器

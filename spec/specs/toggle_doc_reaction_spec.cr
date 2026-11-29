@@ -6,11 +6,11 @@ describe ToggleReaction do
     serialized = Hash(String, Int32).from_json(counts.to_json)
 
     serialized.should eq({
+      "❤️" => 3,
       "👍"  => 2,
       "👎"  => 1,
-      "❤️" => 3,
     })
-    serialized.keys.should eq(["👍", "👎", "❤️"])
+    serialized.keys.should eq(["❤️", "👍", "👎"])
   end
 
   it "rejects comment-only reactions on documents without creating reactions" do
