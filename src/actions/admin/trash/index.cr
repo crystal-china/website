@@ -7,7 +7,7 @@ class Admin::Trash::Index < AdminAction
   param page : Int32 = 1
 
   get "/admin/trash" do
-    return head 400 unless kind.in?("comments", "topics")
+    return error_response(status: 400) unless kind.in?("comments", "topics")
 
     keyword = q.strip
     pattern = "%#{SqlLike.escape(keyword)}%"

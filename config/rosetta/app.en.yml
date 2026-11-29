@@ -286,8 +286,9 @@ en:
       view_community: Browse community
       view_docs: Browse documentation
     show:
-      default_error: Something went wrong.
-      invalid_params: "Invalid params"
+      default_error: The server cannot handle this request right now. Please try again later.
+      forbidden: You do not have permission to perform this action.
+      invalid_params: Invalid request. Please check it and try again.
       not_found: Sorry, we couldn't find that page.
       not_found_json: Not found
     show_page:
@@ -379,12 +380,8 @@ en:
     copied: "Copied"
     copy: "Copy code"
     file_too_large: "The image is too large. The maximum upload size is %{size}MB."
-    forbidden: "You do not have permission to perform this action."
     interaction_failed: "The page could not complete this action. Please refresh and try again."
-    invalid_request: "The submitted content is invalid. Please check it and try again."
-    not_found: "The requested content does not exist or has been deleted."
     offline: "You are offline. Check your network connection and try again."
-    server_error: "The server cannot handle this request right now. Please try again later."
     sign_in_required: "Your session has expired. Please sign in again."
     timeout: "The request timed out. Please try again later."
     tip: "Tip"

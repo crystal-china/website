@@ -2,7 +2,7 @@ class Forum::Edit < ForumAction
   get "/forum/:id/edit" do
     topic = TopicQuery.find(id)
 
-    return head 403 unless topic.user_id == current_user.id || current_user.admin?
+    return error_response(status: 403) unless topic.user_id == current_user.id || current_user.admin?
 
     html(
       Forum::EditPage,

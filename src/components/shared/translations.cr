@@ -7,14 +7,14 @@ class Shared::Translations < BaseComponent
 
   private def messages : Hash(String, String)
     {
+      "invalid_request"    => r("errors.show.invalid_params").t,
+      "forbidden"          => r("errors.show.forbidden").t,
+      "not_found"          => r("errors.show.not_found").t,
+      "server_error"       => r("errors.show.default_error").t,
       "tip"                => r("javascript.tip").t,
-      "invalid_request"    => r("javascript.invalid_request").t,
       "sign_in_required"   => r("javascript.sign_in_required").t,
-      "forbidden"          => r("javascript.forbidden").t,
-      "not_found"          => r("javascript.not_found").t,
       "conflict"           => r("javascript.conflict").t,
       "topic_closed"       => r("javascript.topic_closed").t,
-      "server_error"       => r("javascript.server_error").t,
       "offline"            => r("javascript.offline").t,
       "timeout"            => r("javascript.timeout").t,
       "connection_failed"  => r("javascript.connection_failed").t,

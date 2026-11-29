@@ -97,6 +97,20 @@ describe "Internationalization" do
     document.xpath_node("//main//h1").not_nil!.content.should eq("登录")
   end
 
+  it "shares error-page translations with frontend error messages in every locale" do
+    Rosetta.available_locales.each do |locale|
+      Rosetta.with_locale(locale) do
+        html = Shared::Translations.new(current_user: nil).render_to_string
+        messages = JSON.parse(XML.parse_html(html).xpath_node("//script[@id='i18n-messages']").not_nil!.content)
+
+        messages["invalid_request"].as_s.should eq(Rosetta.find("errors.show.invalid_params").t)
+        messages["forbidden"].as_s.should eq(Rosetta.find("errors.show.forbidden").t)
+        messages["not_found"].as_s.should eq(Rosetta.find("errors.show.not_found").t)
+        messages["server_error"].as_s.should eq(Rosetta.find("errors.show.default_error").t)
+      end
+    end
+  end
+
   it "rejects unsupported request locales without passing them to Rosetta" do
     ApiClient.new.get("/sign_in?locale=invalid").status_code.should eq(400)
     ApiClient.new.get("/sign_in").status_code.should eq(200)

@@ -1,4 +1,5 @@
 abstract class BrowserAction < Lucky::Action
+  include ErrorResponses
   include SetLocale
   include CurrentUserComponents
   include Lucky::ProtectFromForgery

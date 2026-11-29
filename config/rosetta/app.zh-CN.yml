@@ -284,8 +284,9 @@ zh-CN:
       view_community: 查看社区
       view_docs: 查看文档
     show:
-      default_error: 出现了一些问题。
-      invalid_params: "提交参数不正确"
+      default_error: 服务器暂时无法处理请求，请稍后重试。
+      forbidden: 你没有执行此操作的权限。
+      invalid_params: 请求有误，请检查后重试。
       not_found: 抱歉，找不到这个页面。
       not_found_json: 未找到
     show_page:
@@ -376,12 +377,8 @@ zh-CN:
     copied: "已复制"
     copy: "复制代码"
     file_too_large: "文件大小超过限制！最大支持上传 %{size}MB 的图片。"
-    forbidden: "你没有执行此操作的权限。"
     interaction_failed: "页面交互失败，请刷新后重试。"
-    invalid_request: "提交内容有误，请检查后重试。"
-    not_found: "请求的内容不存在或已被删除。"
     offline: "网络连接已断开，请检查网络后重试。"
-    server_error: "服务器暂时无法处理请求，请稍后重试。"
     sign_in_required: "登录状态已失效，请重新登录。"
     timeout: "请求超时，请稍后重试。"
     tip: "小提示"

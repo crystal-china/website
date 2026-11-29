@@ -6,6 +6,6 @@ abstract class AdminAction < BrowserAction
   private def require_admin : Lucky::Response | Lucky::ActionPipes::Continue
     return continue if current_user.admin?
 
-    head 404
+    error_response(status: 404)
   end
 end

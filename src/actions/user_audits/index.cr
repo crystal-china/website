@@ -9,7 +9,7 @@ class UserAudits::Index < BrowserAction
     me = current_user
     target_id = user_id
 
-    return head 403 if target_id && target_id != me.id && !me.admin?
+    return error_response(status: 403) if target_id && target_id != me.id && !me.admin?
 
     # 传入 user_id 时查看指定账户（包括管理员本人）；管理员不传时查看全站。
     if target_id
@@ -26,7 +26,7 @@ class UserAudits::Index < BrowserAction
     else
       selected_kind = UserAudit::Kind.parse?(kind)
 
-      return head 400 if !kind.empty? && selected_kind.nil?
+      return error_response(status: 400) if !kind.empty? && selected_kind.nil?
 
       query = query.preload_user
       query = query.join_user(UserQuery.new.with_login_name(login_name)) unless login_name.empty?

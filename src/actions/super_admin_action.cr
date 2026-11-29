@@ -4,6 +4,6 @@ abstract class SuperAdminAction < AdminAction
   private def require_super_admin : Lucky::Response | Lucky::ActionPipes::Continue
     return continue if current_user.super_admin?
 
-    head 404
+    error_response(status: 404)
   end
 end
