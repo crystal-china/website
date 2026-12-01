@@ -138,6 +138,46 @@ describe ToggleReaction do
     comment.reload.reaction_counts.😄.should eq(1)
   end
 
+  it "keeps hearts and thumbs up compatible, but removes both when disliking" do
+    user = UserFactory.create
+    other = UserFactory.create
+    comment = comment_for_reaction_operation
+    other_types = ["👍", "❤️", "🎉"]
+
+    other_types.each do |reaction_type|
+      ToggleReaction.run!(comment_id: comment.id, user_id: other.id, reaction_type: reaction_type)
+    end
+
+    ToggleReaction.run!(comment_id: comment.id, user_id: user.id, reaction_type: "😄")
+
+    [
+      {"👍", ["😄", "👍"], 3},
+      {"❤️", ["😄", "👍", "❤️"], 4},
+      {"👎", ["😄", "👎"], 1},
+      {"👎", ["😄"], 2},
+      {"❤️", ["😄", "❤️"], 3},
+      {"👍", ["😄", "❤️", "👍"], 4},
+      {"❤️", ["😄", "👍"], 3},
+      {"👎", ["😄", "👎"], 1},
+      {"❤️", ["😄", "❤️"], 3},
+      {"❤️", ["😄"], 2},
+    ].each do |reaction_type, expected_types, expected_score|
+      result = ToggleReaction.run!(comment_id: comment.id, user_id: user.id, reaction_type: reaction_type)
+      saved_comment = comment.reload
+      saved_counts = Hash(String, Int32).from_json(saved_comment.reaction_counts.to_json)
+
+      result[:reacted_types].sort.should eq(expected_types.sort)
+      ReactionQuery.new.comment_id(comment.id).user_id(user.id).map(&.reaction_type).sort.should eq(expected_types.sort)
+      ReactionQuery.new.comment_id(comment.id).user_id(other.id).map(&.reaction_type).sort.should eq(other_types.sort)
+      saved_counts.each do |type, count|
+        count.should eq(expected_types.count(type) + other_types.count(type))
+      end
+      result[:reaction_counts].should eq(saved_counts)
+      saved_comment.score.should eq(expected_score)
+      saved_comment.edited_at.should be_nil
+    end
+  end
+
   it "rejects invalid types, withdrawn comments and unavailable targets without changing reactions" do
     user = UserFactory.create
     comment = comment_for_reaction_operation

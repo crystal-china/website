@@ -32,7 +32,7 @@ describe ToggleReaction do
     end
   end
 
-  it "switches and cancels thumbs while preserving hearts and other users' reactions" do
+  it "uses the shared heart and thumbs rules without changing other users' reactions" do
     user = UserFactory.create
     other = UserFactory.create
     doc = DocContent.sync("/docs/toggle-doc-reaction", "")
@@ -45,11 +45,15 @@ describe ToggleReaction do
       )
     end
 
-    ToggleReaction.run!(
+    result = ToggleReaction.run!(
       doc_id: doc.id,
       user_id: user.id,
       reaction_type: "❤️"
     )
+
+    result[:reacted_types].should eq(["❤️"])
+    result[:reaction_counts]["👎"].should eq(1)
+    doc.reload.score.should eq(0)
 
     result = ToggleReaction.run!(
       doc_id: doc.id,
@@ -65,6 +69,7 @@ describe ToggleReaction do
     doc.reload.reaction_counts.👍.should eq(1)
     doc.reload.reaction_counts.👎.should eq(1)
     doc.reload.reaction_counts.❤️.should eq(1)
+    doc.reload.score.should eq(1)
 
     result = ToggleReaction.run!(
       doc_id: doc.id,
@@ -78,6 +83,32 @@ describe ToggleReaction do
     doc.reload.reaction_counts.👍.should eq(0)
     doc.reload.reaction_counts.👎.should eq(1)
     doc.reload.reaction_counts.❤️.should eq(1)
+    doc.reload.score.should eq(0)
+
+    result = ToggleReaction.run!(
+      doc_id: doc.id,
+      user_id: user.id,
+      reaction_type: "👎"
+    )
+
+    result[:reacted_types].should eq(["👎"])
+    result[:reaction_counts]["👍"].should eq(0)
+    result[:reaction_counts]["❤️"].should eq(0)
+    result[:reaction_counts]["👎"].should eq(2)
+    doc.reload.score.should eq(-2)
+    ReactionQuery.new.doc_id(doc.id).user_id(other.id).map(&.reaction_type).should eq(["👎"])
+
+    result = ToggleReaction.run!(
+      doc_id: doc.id,
+      user_id: user.id,
+      reaction_type: "👎"
+    )
+
+    result[:reacted_types].should be_empty
+    result[:reaction_counts]["👍"].should eq(0)
+    result[:reaction_counts]["❤️"].should eq(0)
+    result[:reaction_counts]["👎"].should eq(1)
+    doc.reload.score.should eq(-1)
     doc.reload.content.should eq(doc.content)
     doc.reload.content_updated_at.should eq(doc.content_updated_at)
   end

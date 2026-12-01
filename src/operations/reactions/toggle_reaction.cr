@@ -13,7 +13,7 @@ class ToggleReaction < Avram::Operation
 
   getter rejection_reason : RejectionReason?
 
-  # 切换用户对评论或文档的表情反馈，同时更新表情反馈记录、互斥的赞踩和目标计数。
+  # 切换用户对评论或文档的表情反馈，同时更新记录和计数；👍、❤️ 可共存，但都与 👎 互斥。
   def run : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
     if (comment_id && doc_id) || (comment_id.nil? && doc_id.nil?)
       @rejection_reason = RejectionReason::InvalidTarget
@@ -85,16 +85,22 @@ class ToggleReaction < Avram::Operation
     {reaction_counts: reaction_counts, reacted_types: reacted_types}
   end
 
-  # 点赞时移除点踩，点踩时移除点赞，并递减对应计数。
-  private def remove_opposite_reaction(reactions : ReactionQuery, reaction_counts : Hash(String, Int32)) : Nil
-    return unless reaction_type.in?("👍", "👎")
+  # 移除当前用户与本次表情互斥的反馈，并递减各自的缓存计数。
+  private def remove_conflicting_reactions(*, reactions : ReactionQuery, reaction_counts : Hash(String, Int32)) : Nil
+    conflicting_types =
+      case reaction_type
+      when "👎"
+        ["👍", "❤️"]
+      when "👍", "❤️"
+        ["👎"]
+      else
+        return
+      end
 
-    opposite_type = reaction_type == "👍" ? "👎" : "👍"
+    reactions.reaction_type.in(conflicting_types).each do |reaction|
+      DeleteReaction.delete!(reaction)
 
-    if (opposite_reaction = reactions.reaction_type(opposite_type).first?)
-      DeleteReaction.delete!(opposite_reaction)
-
-      reaction_counts[opposite_type] -= 1
+      reaction_counts[reaction.reaction_type] -= 1
     end
   end
 
@@ -110,7 +116,7 @@ class ToggleReaction < Avram::Operation
 
         reaction_counts[reaction_type] -= 1
       else
-        remove_opposite_reaction(%reactions, reaction_counts)
+        remove_conflicting_reactions(reactions: %reactions, reaction_counts: reaction_counts)
 
         SaveReaction.create!(
           user_id: user_id,
