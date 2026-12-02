@@ -1,12 +1,14 @@
 class Htmx::Reaction < BrowserAction
   param comment_id : Int64?
   param doc_id : Int64?
+  param topic_id : Int64?
   param reaction_type : String
 
   patch "/htmx/reaction" do
     ToggleReaction.run(
       comment_id: comment_id,
       doc_id: doc_id,
+      topic_id: topic_id,
       user_id: current_user.id,
       reaction_type: reaction_type
     ) do |operation, result|
@@ -19,11 +21,12 @@ class Htmx::Reaction < BrowserAction
       return head 500 if result.nil?
 
       component(
-        Shared::ReactionButton,
-        reaction_counts: result[:reaction_counts],
+        Shared::ReactionsUpdated,
         comment_id: comment_id,
         doc_id: doc_id,
-        reacted_types: result[:reacted_types]
+        topic_id: topic_id,
+        reaction_counts_hash: result[:reaction_counts_hash],
+        selected_reaction_types: result[:selected_reaction_types]
       )
     end
   end

@@ -9,6 +9,7 @@ class Forum::ShowPage < ForumLayout
   needs author_followed : Bool
   needs references : TopicReferenceQuery
   needs reference_pages : Lucky::Paginator
+  needs selected_reaction_types : Array(String)
   needs selected_node_slug : String? = nil
   needs focused_comment_id : Int64? = nil
 
@@ -122,6 +123,8 @@ HYPER
         raw(topic.content_html || user_markdown(topic.content))
       end
 
+      render_topic_reactions
+
       mount(
         Forum::References,
         references: references,
@@ -147,6 +150,20 @@ HYPER
     end
 
     mount Comments::Dialog
+  end
+
+  private def render_topic_reactions : Nil
+    div(
+      id: "topic-#{topic.id}-reactions",
+      class: "mb-8 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm"
+    ) do
+      mount(
+        Shared::ReactionButtons,
+        topic_id: topic.id,
+        reaction_counts_hash: Hash(String, Int32).from_json(topic.reaction_counts.to_json),
+        selected_reaction_types: selected_reaction_types
+      )
+    end
   end
 
   # 返回上一页；没有历史记录时，进入保留当前筛选条件的主题列表。
@@ -192,6 +209,12 @@ HYPER
           Forum::AuthorCard,
           user: topic.user,
           followed: author_followed?
+        )
+
+        mount(
+          Forum::ScoreCard,
+          topic_id: topic.id,
+          score: topic.score
         )
       end
     end
