@@ -88,28 +88,6 @@ class ToggleReaction < Avram::Operation
     {reaction_counts: reaction_counts, reacted_types: reacted_types}
   end
 
-  # 移除当前用户与本次表情互斥的反馈，并递减各自的缓存计数。
-  private def remove_conflicting_reactions(*, reactions : ReactionQuery, reaction_counts : Hash(String, Int32)) : Nil
-    # 根据用户传入（点击）的 reaction_type，返回一个数组, 数组内 reaction 和传入的互斥。
-    conflicting_types =
-      case reaction_type
-      when "👎"
-        ["👍", "❤️"]
-      when "👍", "❤️"
-        ["👎"]
-      else
-        return
-      end
-
-    # reactions 为当前这条评论的表情记录，这里找到互斥的所有记录， 删除这些记录，
-    # 并更新 reaction_counts 减 1
-    reactions.reaction_type.in(conflicting_types).each do |reaction|
-      DeleteReaction.delete!(reaction)
-
-      reaction_counts[reaction.reaction_type] -= 1
-    end
-  end
-
   private def toggle_topic_reaction(*, topic_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
     reaction_counts = {} of String => Int32
     reacted_types = [] of String
@@ -161,6 +139,28 @@ class ToggleReaction < Avram::Operation
       )
 
       %reactions.map(&.reaction_type)
+    end
+  end
+
+  # 移除当前用户与本次表情互斥的反馈，并递减各自的缓存计数。
+  private def remove_conflicting_reactions(*, reactions : ReactionQuery, reaction_counts : Hash(String, Int32)) : Nil
+    # 根据用户传入（点击）的 reaction_type，返回一个数组, 数组内 reaction 和传入的互斥。
+    conflicting_types =
+      case reaction_type
+      when "👎"
+        ["👍", "❤️"]
+      when "👍", "❤️"
+        ["👎"]
+      else
+        return
+      end
+
+    # reactions 为当前这条评论的表情记录，这里找到互斥的所有记录， 删除这些记录，
+    # 并更新 reaction_counts 减 1
+    reactions.reaction_type.in(conflicting_types).each do |reaction|
+      DeleteReaction.delete!(reaction)
+
+      reaction_counts[reaction.reaction_type] -= 1
     end
   end
 end
