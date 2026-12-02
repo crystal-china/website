@@ -6,10 +6,19 @@ class Shared::ReactionButton < BaseComponent
 
   def render : Nil
     reaction_counts.each do |(emoji, count)|
-      gray = count == 0 ? "grayscale-[50%] text-gray-300" : ""
-      reacted = emoji.in?(reacted_types) ? "border-black bg-white" : "border-transparent"
+      primary = emoji.in?({"❤️", "👍", "👎"})
+      kind = primary ? "reaction-button-primary" : "reaction-button-secondary"
+      state =
+        if emoji.in?(reacted_types)
+          "reaction-button-selected"
+        elsif count == 0
+          "reaction-button-empty"
+        else
+          ""
+        end
+      group_end = emoji == "👎" ? "mr-2" : ""
       config = {
-        class: "reaction-button #{gray} #{reacted}",
+        class: "reaction-button #{kind} #{state} #{group_end}",
         type:  "button",
       }
 
