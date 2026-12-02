@@ -202,7 +202,7 @@ abstract class DocLayout < MainLayout
     div class: "doc-page-reactions" do
       mount(
         Shared::ReactionButton,
-        reaction_counts: Hash(String, Int32).from_json(doc.reaction_counts.to_json),
+        reaction_counts_hash: Hash(String, Int32).from_json(doc.reaction_counts.to_json),
         doc_id: doc.id,
         selected_reaction_types: selected_reaction_types
       )

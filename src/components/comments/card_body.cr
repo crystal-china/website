@@ -45,7 +45,7 @@ class Comments::CardBody < BaseComponent
       div class: "flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2 text-sm" do
         mount(
           Shared::ReactionButton,
-          reaction_counts: Hash(String, Int32).from_json(comment.reaction_counts.to_json),
+          reaction_counts_hash: Hash(String, Int32).from_json(comment.reaction_counts.to_json),
           comment_id: comment.id,
           selected_reaction_types: selected_reaction_types
         )

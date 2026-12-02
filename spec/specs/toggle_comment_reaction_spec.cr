@@ -76,7 +76,7 @@ describe ToggleReaction do
       reaction_type: "👎"
     )
 
-    result[:reaction_counts]["👎"].should eq(1)
+    result[:reaction_counts_hash]["👎"].should eq(1)
     result[:selected_reaction_types].should eq(["👎"])
     comment.reload.reaction_counts.👎.should eq(1)
 
@@ -86,8 +86,8 @@ describe ToggleReaction do
       reaction_type: "👍"
     )
 
-    result[:reaction_counts]["👎"].should eq(0)
-    result[:reaction_counts]["👍"].should eq(1)
+    result[:reaction_counts_hash]["👎"].should eq(0)
+    result[:reaction_counts_hash]["👍"].should eq(1)
     result[:selected_reaction_types].should eq(["👍"])
     ReactionQuery.new.comment_id(comment.id).map(&.reaction_type).should eq(["👍"])
     comment.reload.reaction_counts.👎.should eq(0)
@@ -99,7 +99,7 @@ describe ToggleReaction do
       reaction_type: "👍"
     )
 
-    result[:reaction_counts]["👍"].should eq(0)
+    result[:reaction_counts_hash]["👍"].should eq(0)
     result[:selected_reaction_types].should be_empty
     ReactionQuery.new.comment_id(comment.id).any?.should be_false
     comment.reload.reaction_counts.👍.should eq(0)
@@ -172,7 +172,7 @@ describe ToggleReaction do
       saved_counts.each do |type, count|
         count.should eq(expected_types.count(type) + other_types.count(type))
       end
-      result[:reaction_counts].should eq(saved_counts)
+      result[:reaction_counts_hash].should eq(saved_counts)
       saved_comment.score.should eq(expected_score)
       saved_comment.edited_at.should be_nil
     end

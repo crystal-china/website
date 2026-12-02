@@ -43,7 +43,7 @@ describe ToggleReaction do
       saved_counts.each do |type, count|
         count.should eq(expected_types.count(type) + other_types.count(type))
       end
-      result[:reaction_counts].should eq(saved_counts)
+      result[:reaction_counts_hash].should eq(saved_counts)
       saved_topic.score.should eq(expected_score)
       saved_topic.title.should eq(topic.title)
       saved_topic.content.should eq(topic.content)
@@ -131,8 +131,8 @@ describe ToggleReaction do
     result = ToggleReaction.run!(topic_id: topic.id, user_id: other.id, reaction_type: "👎")
 
     result[:selected_reaction_types].should eq(["👎"])
-    result[:reaction_counts]["❤️"].should eq(1)
-    result[:reaction_counts]["👎"].should eq(1)
+    result[:reaction_counts_hash]["❤️"].should eq(1)
+    result[:reaction_counts_hash]["👎"].should eq(1)
     topic.reload.closed?.should be_true
     topic.reload.score.should eq(0)
   end
