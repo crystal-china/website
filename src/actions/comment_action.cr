@@ -21,7 +21,7 @@ abstract class CommentAction < BrowserAction
     url: String,
     order_by: String,
   )
-    return {count: 0, comments: CommentQuery.new.none, page: nil, url: "", order_by: "desc"} unless order_by.in?("desc", "asc")
+    return {count: 0, comments: CommentQuery.new.none, page: nil, url: "", order_by: "desc"} unless order_by.in?("desc", "asc", "score")
 
     raise ArgumentError.new("comment_section_id 和 root_id 必须且只能提供一个") if comment_section_id.nil? == root_id.nil?
 
@@ -36,12 +36,20 @@ abstract class CommentAction < BrowserAction
       item_count = CommentQuery.find(root_id).descendants_count
     end
 
-    q = order_by == "desc" ? q.floor.desc_order : q.floor.asc_order
+    q =
+      case order_by
+      when "score"
+        q.score.desc_order.id.desc_order
+      when "asc"
+        q.floor.asc_order
+      else
+        q.floor.desc_order
+      end
     q = q.preload_user
     q = q.preload_parent &.preload_user
 
     if (me = current_user)
-      q = q.preload_votes &.user_id(me.id)
+      q = q.preload_reactions &.user_id(me.id)
     end
 
     # Avram 的 paginate 总会执行 COUNT；这里复用数据库 trigger 维护的计数。

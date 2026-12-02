@@ -1,6 +1,6 @@
 class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(CommentSection) do
+    create :comment_sections do
       primary_key id : Int64
       add_belongs_to doc : Doc?, on_delete: :cascade, unique: true
       add_belongs_to topic : Topic?, on_delete: :cascade, unique: true
@@ -15,18 +15,18 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
-    require_nullability_relation(:exactly_one_non_null, "comment_sections", "doc_id", "topic_id")
+    require_nullability_relation(:exactly_one_non_null, :comment_sections, ["doc_id", "topic_id"])
     create_topic_sync_trigger
     create_doc_sync_trigger
   end
 
   def rollback : Nil
-    drop_trigger table_for(Doc), "sync_doc_comment_section_availability_after_update"
+    drop_trigger :docs, "sync_doc_comment_section_availability_after_update"
     drop_function "sync_doc_comment_section_availability"
-    drop_trigger table_for(Topic), "sync_topic_comment_section_availability_after_update"
+    drop_trigger :topics, "sync_topic_comment_section_availability_after_update"
     drop_function "sync_topic_comment_section_availability"
 
-    drop table_for(CommentSection)
+    drop :comment_sections
   end
 
   # 主题删除或恢复时，只同步其评论区，不改动评论本身的删除状态。
@@ -40,7 +40,7 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
     )
 
     create_trigger(
-      table_for(Topic),
+      :topics,
       "sync_topic_comment_section_availability_after_update",
       "sync_topic_comment_section_availability",
       callback: :after
@@ -58,7 +58,7 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
     )
 
     create_trigger(
-      table_for(Doc),
+      :docs,
       "sync_doc_comment_section_availability_after_update",
       "sync_doc_comment_section_availability",
       callback: :after

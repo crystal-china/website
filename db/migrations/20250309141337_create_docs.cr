@@ -1,6 +1,6 @@
 class CreateDocs::V20250309141337 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(Doc) do
+    create :docs do
       primary_key id : Int64
       add path_index : String, unique: true, index: true
       add view_count : Int32, default: 0
@@ -18,6 +18,6 @@ class CreateDocs::V20250309141337 < Avram::Migrator::Migration::V1
   end
 
   def rollback : Nil
-    drop table_for(Doc)
+    drop :docs
   end
 end

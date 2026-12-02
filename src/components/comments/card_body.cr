@@ -36,7 +36,7 @@ class Comments::CardBody < BaseComponent
     )
 
     me = current_user
-    voted_types = me ? comment.votes.map(&.vote_type) : [] of String
+    selected_reaction_types = me ? comment.reactions.map(&.reaction_type) : [] of String
 
     footer(
       id: "comment-#{comment.id}-footer",
@@ -44,10 +44,10 @@ class Comments::CardBody < BaseComponent
     ) do
       div class: "flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2 text-sm" do
         mount(
-          Shared::VoteButton,
-          vote_counts: Hash(String, Int32).from_json(comment.vote_counts.to_json),
+          Shared::ReactionButtons,
+          reaction_counts_hash: Hash(String, Int32).from_json(comment.reaction_counts.to_json),
           comment_id: comment.id,
-          voted_types: voted_types
+          selected_reaction_types: selected_reaction_types
         )
       end
 

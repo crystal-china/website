@@ -23,7 +23,7 @@ describe "Comment business operations" do
     grandchild = CreateCommentReply.run!(parent: child, user_id: replier.id, content: "grandchild")
 
     root.content_html.should eq("<p><strong>root</strong></p>\n")
-    root.vote_counts.👍.should eq(0)
+    root.reaction_counts.👍.should eq(0)
     {child.parent_id, child.root_id, child.comment_section_id}.should eq({root.id, root.id, thread.id})
     {grandchild.parent_id, grandchild.root_id, grandchild.comment_section_id}.should eq({child.id, root.id, thread.id})
     root.reload.children_count.should eq(1)

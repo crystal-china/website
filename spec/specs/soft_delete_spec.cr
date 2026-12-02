@@ -298,32 +298,32 @@ describe "Soft deletion" do
     thread.target_visible?.should be_true
   end
 
-  it "blocks votes on missing documents without changing existing votes, but allows empty documents" do
+  it "blocks reactions on missing documents without changing existing reactions, but allows empty documents" do
     user = UserFactory.create
     other = UserFactory.create
-    doc = DocContent.sync("/docs/document-votes", "")
-    path = "/htmx/vote?backdoor_user_id=#{user.id}"
+    doc = DocContent.sync("/docs/document-reactions", "")
+    path = "/htmx/reaction?backdoor_user_id=#{user.id}"
     client = ApiClient.new
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      client.patch(path, doc_id: doc.id, vote_type: "👍").status_code.should eq(200)
-      vote = VoteQuery.new.doc_id(doc.id).first
+      client.patch(path, doc_id: doc.id, reaction_type: "👍").status_code.should eq(200)
+      reaction = ReactionQuery.new.doc_id(doc.id).first
       SaveDoc.update!(doc, content: nil)
 
-      client.patch(path, doc_id: doc.id, vote_type: "👍").status_code.should eq(404)
-      client.patch(path, doc_id: doc.id, vote_type: "👎").status_code.should eq(404)
-      client.patch("/htmx/vote?backdoor_user_id=#{other.id}", doc_id: doc.id, vote_type: "👍").status_code.should eq(404)
-      VoteQuery.new.doc_id(doc.id).map(&.id).should eq([vote.id])
-      DocQuery.find(doc.id).vote_counts.👍.should eq(1)
-      DocQuery.find(doc.id).vote_counts.👎.should eq(0)
+      client.patch(path, doc_id: doc.id, reaction_type: "👍").status_code.should eq(404)
+      client.patch(path, doc_id: doc.id, reaction_type: "👎").status_code.should eq(404)
+      client.patch("/htmx/reaction?backdoor_user_id=#{other.id}", doc_id: doc.id, reaction_type: "👍").status_code.should eq(404)
+      ReactionQuery.new.doc_id(doc.id).map(&.id).should eq([reaction.id])
+      DocQuery.find(doc.id).reaction_counts.👍.should eq(1)
+      DocQuery.find(doc.id).reaction_counts.👎.should eq(0)
 
       DocContent.sync(doc.path_index, "")
 
-      client.patch(path, doc_id: doc.id, vote_type: "invalid").status_code.should eq(400)
-      client.patch(path, doc_id: 0, vote_type: "👍").status_code.should eq(404)
-      client.patch(path, doc_id: doc.id, vote_type: "👍").status_code.should eq(200)
-      VoteQuery.new.doc_id(doc.id).any?.should be_false
-      DocQuery.find(doc.id).vote_counts.👍.should eq(0)
+      client.patch(path, doc_id: doc.id, reaction_type: "invalid").status_code.should eq(400)
+      client.patch(path, doc_id: 0, reaction_type: "👍").status_code.should eq(404)
+      client.patch(path, doc_id: doc.id, reaction_type: "👍").status_code.should eq(200)
+      ReactionQuery.new.doc_id(doc.id).any?.should be_false
+      DocQuery.find(doc.id).reaction_counts.👍.should eq(0)
     end
   end
 
@@ -338,7 +338,7 @@ describe "Soft deletion" do
     client = ApiClient.new
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(200)
+      client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(200)
       SaveDoc.update!(doc, content: nil)
 
       thread.target_visible?.should be_false
@@ -353,11 +353,11 @@ describe "Soft deletion" do
       client.post("/htmx/comments/#{child.id}?#{auth}", content: "不能编辑").status_code.should eq(404)
       client.delete("/htmx/comments/#{child.id}?#{auth}").status_code.should eq(404)
       client.post("/htmx/comments/#{child.id}/withdraw?#{auth}").status_code.should eq(404)
-      client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(404)
+      client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(404)
       CommentQuery.new.select_count.should eq(2)
       CommentQuery.find(child.id).content.should eq(child.content)
-      CommentQuery.find(child.id).vote_counts.👍.should eq(1)
-      VoteQuery.new.comment_id(child.id).select_count.should eq(1)
+      CommentQuery.find(child.id).reaction_counts.👍.should eq(1)
+      ReactionQuery.new.comment_id(child.id).select_count.should eq(1)
 
       DeleteComment.delete!(root, delete_descendants: true)
 
@@ -385,12 +385,12 @@ describe "Soft deletion" do
       CommentQuery.new.publicly_visible_comments.select_count.should eq(2)
       client.get("/comments/#{child.id}").status_code.should eq(303)
       client.get("/htmx/comments?root_id=#{root.id}").status_code.should eq(200)
-      client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(200)
-      VoteQuery.new.comment_id(child.id).any?.should be_false
+      client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(200)
+      ReactionQuery.new.comment_id(child.id).any?.should be_false
     end
   end
 
-  it "blocks comment reads and writes when the root or topic is deleted, without changing votes" do
+  it "blocks comment reads and writes when the root or topic is deleted, without changing reactions" do
     user = UserFactory.create
     node = SaveNode.create!(name: "可见性测试", slug: "comment-visibility", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "评论可见性", content: "内容")
@@ -401,7 +401,7 @@ describe "Soft deletion" do
     client = ApiClient.new
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(200)
+      client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(200)
 
       [:root, :topic].each do |target|
         if target == :root
@@ -416,11 +416,11 @@ describe "Soft deletion" do
         client.post("/htmx/comments/#{child.id}/replies?#{auth}", content: "不能回复").status_code.should eq(404)
         client.post("/htmx/comments/#{child.id}?#{auth}", content: "不能编辑").status_code.should eq(404)
         client.delete("/htmx/comments/#{child.id}?#{auth}").status_code.should eq(404)
-        client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(404)
+        client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(404)
         CommentQuery.new.with_soft_deleted.select_count.should eq(2)
         child.reload.content.should eq(child.content)
-        child.reload.vote_counts.👍.should eq(1)
-        VoteQuery.new.comment_id(child.id).select_count.should eq(1)
+        child.reload.reaction_counts.👍.should eq(1)
+        ReactionQuery.new.comment_id(child.id).select_count.should eq(1)
 
         if target == :root
           root = CommentQuery.new.only_soft_deleted.id(root.id).first.restore
@@ -432,9 +432,9 @@ describe "Soft deletion" do
         client.get("/comments/#{child.id}").status_code.should eq(303)
       end
 
-      client.patch("/htmx/vote?#{auth}", comment_id: child.id, vote_type: "👍").status_code.should eq(200)
-      CommentQuery.find(child.id).vote_counts.👍.should eq(0)
-      VoteQuery.new.comment_id(child.id).any?.should be_false
+      client.patch("/htmx/reaction?#{auth}", comment_id: child.id, reaction_type: "👍").status_code.should eq(200)
+      CommentQuery.find(child.id).reaction_counts.👍.should eq(0)
+      ReactionQuery.new.comment_id(child.id).any?.should be_false
     end
   end
 end

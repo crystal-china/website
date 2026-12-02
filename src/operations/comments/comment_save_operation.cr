@@ -39,7 +39,7 @@ class Comment::SaveOperation
   end
 
   # 主题统计：新增由数据库 trigger 递增；软删除和 restore 在此重算。
-  # 正文编辑和投票不重算统计。
+  # 正文编辑和表情反馈不重算统计。
   private def refresh_topic_activity(*, comment : Comment) : Nil
     if !new_record? && soft_deleted_at.changed?
       TopicActivity.refresh comment.comment_section
@@ -53,9 +53,9 @@ class Comment::SaveOperation
     end
   end
 
-  # 初始化新评论的投票数据。
-  private def initialize_vote_counts : Nil
-    vote_counts.value = Comment::VoteCounts.from_json(
+  # 初始化新评论的表情反馈数据。
+  private def initialize_reaction_counts : Nil
+    reaction_counts.value = Comment::ReactionCounts.from_json(
       {
         👍:  0,
         👎:  0,

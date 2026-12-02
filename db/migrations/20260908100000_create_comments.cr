@@ -1,6 +1,6 @@
 class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(Comment) do
+    create :comments do
       primary_key id : Int64
 
       # 评论所属的唯一评论区。Doc 和 Topic 均通过 CommentSection 共用 comments 表。
@@ -43,16 +43,16 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
-    require_nullability_relation(:both_null_or_both_non_null, "comments", "parent_id", "root_id")
+    require_nullability_relation(:both_null_or_both_non_null, :comments, ["parent_id", "root_id"])
 
     create_index(
-      table_for(Comment),
+      :comments,
       [:comment_section_id, :floor],
       unique: true,
       where_raw: "parent_id IS NULL"
     )
 
-    create_index table_for(Comment), [:root_id, :floor], unique: true
+    create_index :comments, [:root_id, :floor], unique: true
 
     add_counters_for(
       source_table: "comments",
@@ -99,7 +99,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       SQL
 
     create_trigger(
-      table_for(Comment),
+      :comments,
       "assign_comment_floor_before_insert",
       "assign_comment_floor",
       on: [:insert]
@@ -121,7 +121,7 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       SQL
 
     create_trigger(
-      table_for(Comment),
+      :comments,
       "record_topic_reply_after_insert",
       "record_topic_reply",
       callback: :after,
@@ -130,10 +130,10 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
   end
 
   def rollback : Nil
-    drop_trigger table_for(Comment), "record_topic_reply_after_insert"
+    drop_trigger :comments, "record_topic_reply_after_insert"
     drop_function "record_topic_reply"
 
-    drop_trigger table_for(Comment), "assign_comment_floor_before_insert"
+    drop_trigger :comments, "assign_comment_floor_before_insert"
     drop_function "assign_comment_floor"
 
     remove_counters_for(
@@ -154,6 +154,6 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       target_counter_column: "children_count",
     )
 
-    drop table_for(Comment)
+    drop :comments
   end
 end

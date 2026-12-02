@@ -21,7 +21,7 @@ class Htmx::Comments::Restore < CommentAction
 
     query = CommentQuery.new.id(id).preload_user.preload_parent(&.preload_user)
 
-    query.preload_votes(&.user_id(me.id))
+    query.preload_reactions(&.user_id(me.id))
 
     component(
       ::Comments::CardBody,

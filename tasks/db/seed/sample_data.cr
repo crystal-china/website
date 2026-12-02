@@ -191,10 +191,10 @@ class Db::Seed::SampleData < LuckyTask::Task
       Topic::SaveOperation.update!(topic, pinned_at: pinned_at)
     end
 
-    SaveVote.create!(user_id: users[1].id, doc_id: doc.id, vote_type: "👍")
-    doc_vote_counts = doc.vote_counts
-    doc_vote_counts.👍 = 1
-    UpdateDocVoteCounts.update!(doc, vote_counts: doc_vote_counts)
+    seed_topic_reactions(topics: topics, users: users)
+    ToggleReaction.run!(user_id: users[1].id, doc_id: doc.id, reaction_type: "👍")
+    ToggleReaction.run!(user_id: users[1].id, doc_id: doc.id, reaction_type: "❤️")
+    ToggleReaction.run!(user_id: users[3].id, doc_id: doc.id, reaction_type: "👎")
 
     # 准备关注列表、关注者列表和互相关注的对照数据。
     # 在内容和通知样本生成后添加，保留小明的 36 条通知样本。
@@ -381,7 +381,7 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
     end
 
-    seed_comment_votes(root, users)
+    seed_comment_reactions(root, users)
 
     CreateComment.create!(
       comment_section_id: thread.id,
@@ -408,14 +408,14 @@ class Db::Seed::SampleData < LuckyTask::Task
     withdrawn_child = ReplyToComment.create!(
       parent_id: withdrawal_branch.id,
       user_id: author.id,
-      content: "我原先建议捕获所有异常后直接返回空报告，但这会让真正的程序错误也被忽略。先撤回这条建议，保留下面其他人的纠正；恢复时应保留原来的投票和楼层号。"
+      content: "我原先建议捕获所有异常后直接返回空报告，但这会让真正的程序错误也被忽略。先撤回这条建议，保留下面其他人的纠正；恢复时应保留原来的表情反馈和楼层号。"
     )
     ReplyToComment.create!(
       parent_id: withdrawn_child.id,
       user_id: replier.id,
       content: "我更倾向于只捕获预期的文件和解析错误，让意外错误继续暴露。小明可以撤回父评论，但有我这条直接回复时不能单独删除；删除我这条后，父评论应重新出现删除按钮。"
     )
-    seed_comment_votes(withdrawn_child, users)
+    seed_comment_reactions(withdrawn_child, users)
     Comment::SaveOperation.update!(withdrawn_child, withdrawn: true)
 
     delete_ready = CreateComment.create!(
@@ -471,7 +471,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     ReplyToComment.create!(
       parent_id: branch_root.id,
       user_id: reader.id,
-      content: "我是仍然保留的兄弟分支，讨论的是报告格式。其他分支被管理员删除后，我仍然可以阅读、回复和投票，根评论的数量与最后活跃信息也应正确。"
+      content: "我是仍然保留的兄弟分支，讨论的是报告格式。其他分支被管理员删除后，我仍然可以阅读、回复和表情反馈，根评论的数量与最后活跃信息也应正确。"
     )
     DeleteComment.delete!(deleted_branch, actor_id: admin.id, delete_descendants: true)
 
@@ -538,7 +538,35 @@ class Db::Seed::SampleData < LuckyTask::Task
       DeleteComment.delete!(removed, actor_id: index.zero? ? author.id : admin.id)
     end
 
+    seed_comment_score_examples(root: root, users: users)
+
     root
+  end
+
+  # 在主列表和同一条根评论下面各准备高分、同分与负分对照。
+  private def seed_comment_score_examples(*, root : Comment, users : Array(User)) : Nil
+    [
+      {"高赞 A", "两人各选了 👍 和 ❤️，净分为 4；与高赞 B 同分，按 ID 倒序排在它后面。", [{users[1], "👍"}, {users[1], "❤️"}, {users[2], "👍"}, {users[2], "❤️"}]},
+      {"高赞 B", "两人各选了 👍 和 ❤️，净分同样为 4；因为创建得更晚，高赞排序时排在高赞 A 前面。", [{users[0], "👍"}, {users[0], "❤️"}, {users[4], "👍"}, {users[4], "❤️"}]},
+      {"负分", "只有两条 👎，净分为 -2；高赞排序时排在没有表情、净分为 0 的评论后面。", [{users[3], "👎"}, {users[5], "👎"}]},
+    ].each do |label, explanation, reactions|
+      root_sample = CreateComment.create!(
+        comment_section_id: root.comment_section_id,
+        user_id: root.user_id,
+        content: "【#{label}根评论】#{explanation}"
+      )
+      reply_sample = ReplyToComment.create!(
+        parent_id: root.id,
+        user_id: root.user_id,
+        content: "【#{label}子回复】#{explanation}"
+      )
+
+      [root_sample, reply_sample].each do |comment|
+        reactions.each do |user, reaction_type|
+          ToggleReaction.run!(comment_id: comment.id, user_id: user.id, reaction_type: reaction_type)
+        end
+      end
+    end
   end
 
   private def seed_long_comment_examples(thread : CommentSection, author : User) : Nil
@@ -858,15 +886,27 @@ class Db::Seed::SampleData < LuckyTask::Task
     end
   end
 
-  private def seed_comment_votes(comment : Comment, users : Array(User)) : Nil
-    counts = Hash(String, Int32).from_json(comment.vote_counts.to_json)
-
-    [{users[0], "👍"}, {users[2], "👍"}, {users[3], "😄"}, {users[4], "🎉"}, {users[0], "❤️"}].each do |user, vote_type|
-      SaveVote.create!(user_id: user.id, comment_id: comment.id, vote_type: vote_type)
-      counts[vote_type] += 1
+  # 第一篇主题覆盖所有表情，第二篇保留负分，第三篇展示关闭主题仍可点赞。
+  private def seed_topic_reactions(*, topics : Array(Topic), users : Array(User)) : Nil
+    [
+      {users[1], "👍"}, {users[1], "❤️"},
+      {users[2], "👍"}, {users[2], "❤️"},
+      {users[3], "👎"}, {users[4], "😄"},
+      {users[4], "🎉"}, {users[5], "😕"}, {users[5], "👀️"},
+    ].each do |user, reaction_type|
+      ToggleReaction.run!(topic_id: topics.first.id, user_id: user.id, reaction_type: reaction_type)
     end
 
-    # 与投票 Action 一样：先保存投票记录，再通过 Operation 同步 JSON 计数。
-    UpdateCommentVoteCounts.update!(comment, vote_counts: Comment::VoteCounts.from_json(counts.to_json))
+    [users[3], users[5]].each do |user|
+      ToggleReaction.run!(topic_id: topics[1].id, user_id: user.id, reaction_type: "👎")
+    end
+
+    ToggleReaction.run!(topic_id: topics[2].id, user_id: users[4].id, reaction_type: "❤️")
+  end
+
+  private def seed_comment_reactions(comment : Comment, users : Array(User)) : Nil
+    [{users[0], "👍"}, {users[2], "👍"}, {users[3], "😄"}, {users[4], "🎉"}, {users[0], "❤️"}].each do |user, reaction_type|
+      ToggleReaction.run!(user_id: user.id, comment_id: comment.id, reaction_type: reaction_type)
+    end
   end
 end

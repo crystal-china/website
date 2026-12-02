@@ -1,6 +1,6 @@
 class CreateTopicReads::V20261103121000 < Avram::Migrator::Migration::V1
   def migrate : Nil
-    create table_for(TopicRead) do
+    create :topic_reads do
       primary_key id : Int64
       add_belongs_to topic : Topic, on_delete: :cascade, index: false
       add_belongs_to user : User, on_delete: :cascade
@@ -11,10 +11,10 @@ class CreateTopicReads::V20261103121000 < Avram::Migrator::Migration::V1
     end
 
     # 每人每主题只有一个阅读位置；也支持按主题统计独立读者。
-    create_index table_for(TopicRead), [:topic_id, :user_id], unique: true
+    create_index :topic_reads, [:topic_id, :user_id], unique: true
   end
 
   def rollback : Nil
-    drop table_for(TopicRead)
+    drop :topic_reads
   end
 end

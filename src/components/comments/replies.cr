@@ -1,4 +1,4 @@
-# 某一条根评论下面的整个回复区域，不包含根评论自己的正文、投票和操作按钮。
+# 某一条根评论下面的整个回复区域，不包含根评论自己的正文、表情反馈和操作按钮。
 class Comments::Replies < BaseComponent
   needs formatter : Tartrazine::Formatter
   needs root_comment : Comment

@@ -18,6 +18,7 @@ class Htmx::Comments::Index < CommentAction
       return head 404 unless comment_available?(root_comment)
     end
 
+    # 从通知、未读位置或评论链接进入时，按默认的最新顺序定位目标页。
     if (focus_id = comment_id)
       focused_comment = CommentQuery.find(focus_id)
 
@@ -38,7 +39,7 @@ class Htmx::Comments::Index < CommentAction
         preceding = CommentQuery.new.root_id(root_id.not_nil!)
       end
 
-      preceding = order_by == "asc" ? preceding.floor.lt(anchor.floor) : preceding.floor.gt(anchor.floor)
+      preceding = preceding.floor.gt(anchor.floor)
       @focused_page = (preceding.select_count // App::SMALL_PER_PAGE + 1).to_i
       page_number = @focused_page
     end
@@ -46,7 +47,7 @@ class Htmx::Comments::Index < CommentAction
     pagination = comments_pagination(
       comment_section_id: comment_section_id,
       root_id: root_id,
-      order_by: order_by
+      order_by: focused_comment ? "desc" : order_by
     )
 
     if focused_comment.nil?

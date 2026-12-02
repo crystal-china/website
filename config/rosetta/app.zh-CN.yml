@@ -181,6 +181,7 @@ zh-CN:
       oldest: 最早
       reply_count:
         other: "共 %{count} 条回复"
+      top: 高赞
 
   common:
     account_history: 账户记录
@@ -316,6 +317,9 @@ zh-CN:
       follow_help: 关注后接收这个主题的新回复通知
       followed: 已关注
       unfollow_help: 不再接收关注通知，直接回复和提及通知不受影响
+    score_card:
+      help: "得分 = 👍 + ❤️ − 👎"
+      score: 得分
     topic_fields:
       choose_node: 请选择节点
     edit_page:

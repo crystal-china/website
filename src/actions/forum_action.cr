@@ -100,6 +100,8 @@ abstract class ForumAction < BrowserAction
       per_page: App::DEFAULT_PER_PAGE
     )
 
+    selected_reaction_types = me ? ReactionQuery.new.topic_id(topic.id).user_id(me.id).map(&.reaction_type) : [] of String
+
     html(
       Forum::ShowPage,
       topic: topic,
@@ -111,6 +113,7 @@ abstract class ForumAction < BrowserAction
       author_followed: author_followed,
       references: references,
       reference_pages: pages,
+      selected_reaction_types: selected_reaction_types,
       selected_node_slug: selected_node_slug,
       followed_topics: followed_topics,
       only_show_unread: only_show_unread,

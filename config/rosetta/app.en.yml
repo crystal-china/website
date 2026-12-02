@@ -182,6 +182,7 @@ en:
       reply_count:
         one: "%{count} reply"
         other: "%{count} replies"
+      top: Top
 
   common:
     account_history: Account history
@@ -318,6 +319,9 @@ en:
       follow_help: Get notified of new replies to this topic
       followed: Following
       unfollow_help: Stop following notifications; direct replies and mentions still notify you
+    score_card:
+      help: "Score = 👍 + ❤️ − 👎"
+      score: Score
     topic_fields:
       choose_node: Choose a node
     edit_page:
