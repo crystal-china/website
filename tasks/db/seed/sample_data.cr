@@ -191,10 +191,10 @@ class Db::Seed::SampleData < LuckyTask::Task
       Topic::SaveOperation.update!(topic, pinned_at: pinned_at)
     end
 
-    SaveReaction.create!(user_id: users[1].id, doc_id: doc.id, reaction_type: "👍")
-    doc_reaction_counts = doc.reaction_counts
-    doc_reaction_counts.👍 = 1
-    UpdateDocReactionCounts.update!(doc, reaction_counts: doc_reaction_counts)
+    seed_topic_reactions(topics: topics, users: users)
+    ToggleReaction.run!(user_id: users[1].id, doc_id: doc.id, reaction_type: "👍")
+    ToggleReaction.run!(user_id: users[1].id, doc_id: doc.id, reaction_type: "❤️")
+    ToggleReaction.run!(user_id: users[3].id, doc_id: doc.id, reaction_type: "👎")
 
     # 准备关注列表、关注者列表和互相关注的对照数据。
     # 在内容和通知样本生成后添加，保留小明的 36 条通知样本。
@@ -538,7 +538,35 @@ class Db::Seed::SampleData < LuckyTask::Task
       DeleteComment.delete!(removed, actor_id: index.zero? ? author.id : admin.id)
     end
 
+    seed_comment_score_examples(root: root, users: users)
+
     root
+  end
+
+  # 在主列表和同一条根评论下面各准备高分、同分与负分对照。
+  private def seed_comment_score_examples(*, root : Comment, users : Array(User)) : Nil
+    [
+      {"高赞 A", "两人各选了 👍 和 ❤️，净分为 4；与高赞 B 同分，按 ID 倒序排在它后面。", [{users[1], "👍"}, {users[1], "❤️"}, {users[2], "👍"}, {users[2], "❤️"}]},
+      {"高赞 B", "两人各选了 👍 和 ❤️，净分同样为 4；因为创建得更晚，高赞排序时排在高赞 A 前面。", [{users[0], "👍"}, {users[0], "❤️"}, {users[4], "👍"}, {users[4], "❤️"}]},
+      {"负分", "只有两条 👎，净分为 -2；高赞排序时排在没有表情、净分为 0 的评论后面。", [{users[3], "👎"}, {users[5], "👎"}]},
+    ].each do |label, explanation, reactions|
+      root_sample = CreateComment.create!(
+        comment_section_id: root.comment_section_id,
+        user_id: root.user_id,
+        content: "【#{label}根评论】#{explanation}"
+      )
+      reply_sample = ReplyToComment.create!(
+        parent_id: root.id,
+        user_id: root.user_id,
+        content: "【#{label}子回复】#{explanation}"
+      )
+
+      [root_sample, reply_sample].each do |comment|
+        reactions.each do |user, reaction_type|
+          ToggleReaction.run!(comment_id: comment.id, user_id: user.id, reaction_type: reaction_type)
+        end
+      end
+    end
   end
 
   private def seed_long_comment_examples(thread : CommentSection, author : User) : Nil
@@ -858,15 +886,27 @@ class Db::Seed::SampleData < LuckyTask::Task
     end
   end
 
-  private def seed_comment_reactions(comment : Comment, users : Array(User)) : Nil
-    counts = Hash(String, Int32).from_json(comment.reaction_counts.to_json)
-
-    [{users[0], "👍"}, {users[2], "👍"}, {users[3], "😄"}, {users[4], "🎉"}, {users[0], "❤️"}].each do |user, reaction_type|
-      SaveReaction.create!(user_id: user.id, comment_id: comment.id, reaction_type: reaction_type)
-      counts[reaction_type] += 1
+  # 第一篇主题覆盖所有表情，第二篇保留负分，第三篇展示关闭主题仍可点赞。
+  private def seed_topic_reactions(*, topics : Array(Topic), users : Array(User)) : Nil
+    [
+      {users[1], "👍"}, {users[1], "❤️"},
+      {users[2], "👍"}, {users[2], "❤️"},
+      {users[3], "👎"}, {users[4], "😄"},
+      {users[4], "🎉"}, {users[5], "😕"}, {users[5], "👀️"},
+    ].each do |user, reaction_type|
+      ToggleReaction.run!(topic_id: topics.first.id, user_id: user.id, reaction_type: reaction_type)
     end
 
-    # 与表情反馈 Action 一样：先保存表情反馈记录，再通过 Operation 同步 JSON 计数。
-    UpdateCommentReactionCounts.update!(comment, reaction_counts: Comment::ReactionCounts.from_json(counts.to_json))
+    [users[3], users[5]].each do |user|
+      ToggleReaction.run!(topic_id: topics[1].id, user_id: user.id, reaction_type: "👎")
+    end
+
+    ToggleReaction.run!(topic_id: topics[2].id, user_id: users[4].id, reaction_type: "❤️")
+  end
+
+  private def seed_comment_reactions(comment : Comment, users : Array(User)) : Nil
+    [{users[0], "👍"}, {users[2], "👍"}, {users[3], "😄"}, {users[4], "🎉"}, {users[0], "❤️"}].each do |user, reaction_type|
+      ToggleReaction.run!(user_id: user.id, comment_id: comment.id, reaction_type: reaction_type)
+    end
   end
 end
