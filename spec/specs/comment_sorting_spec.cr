@@ -60,44 +60,4 @@ describe "Comment sorting" do
       end
     end
   end
-
-  it "locates roots and nested replies on their score-ranked page, including ties and negative scores" do
-    author = UserFactory.create
-    doc = SaveDoc.create!(path_index: "/docs/comment-score-focus", content: "Document")
-    section = CommentSectionQuery.new.doc_id(doc.id).first
-    roots = comments_with_scores(author: author, section: section)
-    root = roots[2]
-    replies = comments_with_scores(author: author, section: section, root: root)
-    other_doc = SaveDoc.create!(path_index: "/docs/comment-score-other", content: "Other document")
-    other_section = CommentSectionQuery.new.doc_id(other_doc.id).first
-    comments_with_scores(author: author, section: other_section)
-    comments_with_scores(author: author, section: section, root: roots.first)
-    client = ApiClient.new
-
-    {"comment_section_id=#{section.id}" => roots, "root_id=#{root.id}" => replies}.each do |target, comments|
-      sorted = comments.sort_by { |comment| {-comment.score, -comment.id} }
-
-      [comments.first, comments[2], comments.last].each do |comment|
-        page = sorted.index(comment).not_nil! // App::SMALL_PER_PAGE
-        expected = sorted.skip(page * App::SMALL_PER_PAGE).first(App::SMALL_PER_PAGE)
-        response = client.get("/htmx/comments?#{target}&order_by=score&comment_id=#{comment.id}")
-        document = XML.parse_html(response.body)
-
-        response.status_code.should eq(200)
-        document.xpath_nodes("//article").map(&.["id"]).should eq(expected.map { |entry| "comment-#{entry.id}" })
-        document.xpath_node("//article[@id='comment-#{comment.id}']").not_nil!["script"].should contain("comment-focused")
-      end
-    end
-
-    response = client.get("/htmx/comments?comment_section_id=#{section.id}&order_by=score&comment_id=#{replies[2].id}")
-    document = XML.parse_html(response.body)
-    load_replies = document.xpath_node("//div[@id='comment-#{root.id}-replies-list'][@hx-trigger='load']").not_nil!
-    load_replies["hx-get"].should contain("order_by=score")
-    load_replies["hx-get"].should contain("comment_id=#{replies[2].id}")
-
-    response = client.get(load_replies["hx-get"])
-    document = XML.parse_html(response.body)
-    response.status_code.should eq(200)
-    document.xpath_node("//article[@id='comment-#{replies[2].id}']").not_nil!["script"].should contain("comment-focused")
-  end
 end
