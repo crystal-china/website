@@ -61,7 +61,7 @@ HYPER
         if expanded?
           div id: "comment-#{comment.id}-replies-sort", class: "comment-replies-sort" do
             mount(
-              Comments::SortOrder,
+              Comments::SortSelector,
               url: Htmx::Comments::Index.with(root_id: comment.id).path,
               target_id: "comment-#{comment.id}-replies",
               order_by: order_by

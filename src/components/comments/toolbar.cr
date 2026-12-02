@@ -12,7 +12,7 @@ class Comments::Toolbar < BaseComponent
       )
 
       mount(
-        Comments::SortOrder,
+        Comments::SortSelector,
         url: pagination[:url],
         target_id: html_id,
         order_by: pagination[:order_by]

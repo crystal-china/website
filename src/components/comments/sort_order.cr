@@ -1,5 +1,5 @@
 @[Rosetta::Translatable::Config(prefix: "comments.toolbar")]
-class Comments::SortOrder < BaseComponent
+class Comments::SortSelector < BaseComponent
   needs url : String
   needs target_id : String
   needs order_by : String
