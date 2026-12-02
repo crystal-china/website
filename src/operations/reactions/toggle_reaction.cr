@@ -50,15 +50,7 @@ class ToggleReaction < Avram::Operation
         AppDatabase.rollback
       end
 
-      reaction_counts = Hash(String, Int32).from_json(comment.reaction_counts.to_json)
-
-      unless reaction_counts.has_key?(reaction_type)
-        @rejection_reason = RejectionReason::InvalidReactionType
-
-        AppDatabase.rollback
-      end
-
-      reacted_types = toggle_reaction_and_update_counts(comment)
+      reacted_types = toggle_reaction(comment)
     end
 
     return nil unless transaction_committed
@@ -72,15 +64,7 @@ class ToggleReaction < Avram::Operation
 
     transaction_committed = AppDatabase.transaction do
       doc = DocQuery.new.id(doc_id).content.is_not_nil.for_update.first
-      reaction_counts = Hash(String, Int32).from_json(doc.reaction_counts.to_json)
-
-      unless reaction_counts.has_key?(reaction_type)
-        @rejection_reason = RejectionReason::InvalidReactionType
-
-        AppDatabase.rollback
-      end
-
-      reacted_types = toggle_reaction_and_update_counts(doc)
+      reacted_types = toggle_reaction(doc)
     end
 
     return nil unless transaction_committed
@@ -94,15 +78,7 @@ class ToggleReaction < Avram::Operation
 
     transaction_committed = AppDatabase.transaction do
       topic = TopicQuery.new.id(topic_id).for_update.first
-      reaction_counts = Hash(String, Int32).from_json(topic.reaction_counts.to_json)
-
-      unless reaction_counts.has_key?(reaction_type)
-        @rejection_reason = RejectionReason::InvalidReactionType
-
-        AppDatabase.rollback
-      end
-
-      reacted_types = toggle_reaction_and_update_counts(topic)
+      reacted_types = toggle_reaction(topic)
     end
 
     return nil unless transaction_committed
@@ -110,11 +86,19 @@ class ToggleReaction < Avram::Operation
     {reaction_counts: reaction_counts, reacted_types: reacted_types}
   end
 
-  # 按目标变量名称生成表情反馈切换及计数保存代码，返回用户投过的表情。
-  private macro toggle_reaction_and_update_counts(record)
+  # 验证表情类型，切换目标记录的表情反馈并保存计数，返回用户投过的表情。
+  private macro toggle_reaction(record)
     {% foreign_key = "#{record.id}_id".id %}
 
     begin
+      reaction_counts = Hash(String, Int32).from_json({{ record }}.reaction_counts.to_json)
+
+      unless reaction_counts.has_key?(reaction_type)
+        @rejection_reason = RejectionReason::InvalidReactionType
+
+        AppDatabase.rollback
+      end
+
       %reactions = ReactionQuery.new.user_id(user_id).{{ foreign_key }}({{ record }}.id)
 
       if (%reaction = %reactions.reaction_type(reaction_type).first?)
