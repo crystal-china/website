@@ -19,7 +19,7 @@ describe "Comment replies toolbar" do
     expand.content.should contain("共 12 条回复")
     expand["hx-target"].should eq("#comment-#{root.id}-replies")
     toggle.xpath_node(".//a").should be_nil
-    document.xpath_nodes("//a[@hx-target='#comments']").size.should eq(2)
+    document.xpath_nodes("//a[@hx-target='#comments']").size.should eq(3)
     document.xpath_node("//*[@id='comments-count']").not_nil!.content.should eq("共 1 条回复")
 
     response = ApiClient.new.get(expand["hx-get"])
@@ -34,7 +34,7 @@ describe "Comment replies toolbar" do
     document.xpath_node("//*[@id='comment-#{root.id}-replies-list-count']").should be_nil
     collapse.content.should eq("共 12 条回复")
     collapse["script"].should contain("add @hidden to #comment-#{root.id}-replies-sort")
-    sort_links.map { |link| link["hx-target"] }.should eq(Array.new(2, "#comment-#{root.id}-replies"))
+    sort_links.map { |link| link["hx-target"] }.should eq(Array.new(3, "#comment-#{root.id}-replies"))
 
     response = ApiClient.new.get(sort_links.first["hx-get"])
     document = XML.parse_html(response.body)

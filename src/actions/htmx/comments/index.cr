@@ -38,7 +38,18 @@ class Htmx::Comments::Index < CommentAction
         preceding = CommentQuery.new.root_id(root_id.not_nil!)
       end
 
-      preceding = order_by == "asc" ? preceding.floor.lt(anchor.floor) : preceding.floor.gt(anchor.floor)
+      preceding =
+        case order_by
+        when "score"
+          # 高赞排序中，分数更高或同分但 ID 更大的评论排在目标前面。
+          preceding.where do |query|
+            query.score.gt(anchor.score).or(&.score(anchor.score).id.gt(anchor.id))
+          end
+        when "asc"
+          preceding.floor.lt(anchor.floor)
+        else
+          preceding.floor.gt(anchor.floor)
+        end
       @focused_page = (preceding.select_count // App::SMALL_PER_PAGE + 1).to_i
       page_number = @focused_page
     end

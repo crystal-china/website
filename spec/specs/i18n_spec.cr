@@ -267,7 +267,7 @@ describe "Internationalization" do
         html = Comments::Toolbar.new(pagination: pagination, html_id: "comments", current_user: user).render_to_string
         document = XML.parse_html(html)
 
-        document.xpath_nodes("//a[@hx-target='#comments']").size.should eq(2)
+        document.xpath_nodes("//a[@hx-target='#comments']").size.should eq(3)
       end
     end
   end

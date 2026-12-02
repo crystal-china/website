@@ -6,7 +6,7 @@ class Comments::SortOrder < BaseComponent
 
   def render : Nil
     div class: "segmented-control p-0.5" do
-      [{r(".oldest").t, "asc"}, {r(".newest").t, "desc"}].each do |title, order|
+      [{r(".oldest").t, "asc"}, {r(".newest").t, "desc"}, {r(".top").t, "score"}].each do |title, order|
         classes = order_by == order ? "segmented-option segmented-option-active" : "segmented-option"
         path = "#{url}&order_by=#{order}"
 
