@@ -77,7 +77,7 @@ describe ToggleReaction do
     )
 
     result[:reaction_counts]["👎"].should eq(1)
-    result[:reacted_types].should eq(["👎"])
+    result[:selected_reaction_types].should eq(["👎"])
     comment.reload.reaction_counts.👎.should eq(1)
 
     result = ToggleReaction.run!(
@@ -88,7 +88,7 @@ describe ToggleReaction do
 
     result[:reaction_counts]["👎"].should eq(0)
     result[:reaction_counts]["👍"].should eq(1)
-    result[:reacted_types].should eq(["👍"])
+    result[:selected_reaction_types].should eq(["👍"])
     ReactionQuery.new.comment_id(comment.id).map(&.reaction_type).should eq(["👍"])
     comment.reload.reaction_counts.👎.should eq(0)
     comment.reload.reaction_counts.👍.should eq(1)
@@ -100,7 +100,7 @@ describe ToggleReaction do
     )
 
     result[:reaction_counts]["👍"].should eq(0)
-    result[:reacted_types].should be_empty
+    result[:selected_reaction_types].should be_empty
     ReactionQuery.new.comment_id(comment.id).any?.should be_false
     comment.reload.reaction_counts.👍.should eq(0)
     comment.reload.edited_at.should be_nil
@@ -131,7 +131,7 @@ describe ToggleReaction do
       reaction_type: "👍"
     )
 
-    result[:reacted_types].sort.should eq(["👍", "😄"].sort)
+    result[:selected_reaction_types].sort.should eq(["👍", "😄"].sort)
     ReactionQuery.new.comment_id(comment.id).user_id(other.id).map(&.reaction_type).should eq(["👎"])
     comment.reload.reaction_counts.👍.should eq(1)
     comment.reload.reaction_counts.👎.should eq(1)
@@ -166,7 +166,7 @@ describe ToggleReaction do
       saved_comment = comment.reload
       saved_counts = Hash(String, Int32).from_json(saved_comment.reaction_counts.to_json)
 
-      result[:reacted_types].sort.should eq(expected_types.sort)
+      result[:selected_reaction_types].sort.should eq(expected_types.sort)
       ReactionQuery.new.comment_id(comment.id).user_id(user.id).map(&.reaction_type).sort.should eq(expected_types.sort)
       ReactionQuery.new.comment_id(comment.id).user_id(other.id).map(&.reaction_type).sort.should eq(other_types.sort)
       saved_counts.each do |type, count|

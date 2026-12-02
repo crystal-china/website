@@ -15,7 +15,7 @@ class ToggleReaction < Avram::Operation
   getter rejection_reason : RejectionReason?
 
   # 切换用户对评论、文档或主题的表情反馈，同时更新记录和计数；👍、❤️ 可共存，但都与 👎 互斥。
-  def run : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
+  def run : NamedTuple(reaction_counts: Hash(String, Int32), selected_reaction_types: Array(String))?
     if {comment_id, doc_id, topic_id}.count { |id| !id.nil? } != 1
       @rejection_reason = RejectionReason::InvalidTarget
 
@@ -31,9 +31,9 @@ class ToggleReaction < Avram::Operation
     end
   end
 
-  private def toggle_comment_reaction(comment_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
+  private def toggle_comment_reaction(comment_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), selected_reaction_types: Array(String))?
     reaction_counts = {} of String => Int32
-    reacted_types = [] of String
+    selected_reaction_types = [] of String
 
     transaction_committed = AppDatabase.transaction do
       comment = CommentQuery.new.id(comment_id).for_update.first
@@ -50,40 +50,40 @@ class ToggleReaction < Avram::Operation
         AppDatabase.rollback
       end
 
-      reacted_types = toggle_reaction(comment)
+      selected_reaction_types = toggle_reaction(comment)
     end
 
     return nil unless transaction_committed
 
-    {reaction_counts: reaction_counts, reacted_types: reacted_types}
+    {reaction_counts: reaction_counts, selected_reaction_types: selected_reaction_types}
   end
 
-  private def toggle_doc_reaction(doc_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
+  private def toggle_doc_reaction(doc_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), selected_reaction_types: Array(String))?
     reaction_counts = {} of String => Int32
-    reacted_types = [] of String
+    selected_reaction_types = [] of String
 
     transaction_committed = AppDatabase.transaction do
       doc = DocQuery.new.id(doc_id).content.is_not_nil.for_update.first
-      reacted_types = toggle_reaction(doc)
+      selected_reaction_types = toggle_reaction(doc)
     end
 
     return nil unless transaction_committed
 
-    {reaction_counts: reaction_counts, reacted_types: reacted_types}
+    {reaction_counts: reaction_counts, selected_reaction_types: selected_reaction_types}
   end
 
-  private def toggle_topic_reaction(*, topic_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), reacted_types: Array(String))?
+  private def toggle_topic_reaction(*, topic_id : Int64) : NamedTuple(reaction_counts: Hash(String, Int32), selected_reaction_types: Array(String))?
     reaction_counts = {} of String => Int32
-    reacted_types = [] of String
+    selected_reaction_types = [] of String
 
     transaction_committed = AppDatabase.transaction do
       topic = TopicQuery.new.id(topic_id).for_update.first
-      reacted_types = toggle_reaction(topic)
+      selected_reaction_types = toggle_reaction(topic)
     end
 
     return nil unless transaction_committed
 
-    {reaction_counts: reaction_counts, reacted_types: reacted_types}
+    {reaction_counts: reaction_counts, selected_reaction_types: selected_reaction_types}
   end
 
   # 验证表情类型，切换目标记录的表情反馈并保存计数，返回用户投过的表情。

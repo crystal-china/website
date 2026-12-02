@@ -36,7 +36,7 @@ class Comments::CardBody < BaseComponent
     )
 
     me = current_user
-    reacted_types = me ? comment.reactions.map(&.reaction_type) : [] of String
+    selected_reaction_types = me ? comment.reactions.map(&.reaction_type) : [] of String
 
     footer(
       id: "comment-#{comment.id}-footer",
@@ -47,7 +47,7 @@ class Comments::CardBody < BaseComponent
           Shared::ReactionButton,
           reaction_counts: Hash(String, Int32).from_json(comment.reaction_counts.to_json),
           comment_id: comment.id,
-          reacted_types: reacted_types
+          selected_reaction_types: selected_reaction_types
         )
       end
 

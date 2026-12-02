@@ -192,7 +192,7 @@ abstract class DocLayout < MainLayout
   private def print_reactions(doc) : Nil
     me = current_user
 
-    reacted_types =
+    selected_reaction_types =
       if me.nil?
         [] of String
       else
@@ -204,7 +204,7 @@ abstract class DocLayout < MainLayout
         Shared::ReactionButton,
         reaction_counts: Hash(String, Int32).from_json(doc.reaction_counts.to_json),
         doc_id: doc.id,
-        reacted_types: reacted_types
+        selected_reaction_types: selected_reaction_types
       )
     end
   end

@@ -37,7 +37,7 @@ describe ToggleReaction do
       saved_topic = topic.reload
       saved_counts = Hash(String, Int32).from_json(saved_topic.reaction_counts.to_json)
 
-      result[:reacted_types].sort.should eq(expected_types.sort)
+      result[:selected_reaction_types].sort.should eq(expected_types.sort)
       ReactionQuery.new.topic_id(topic.id).user_id(user.id).map(&.reaction_type).sort.should eq(expected_types.sort)
       ReactionQuery.new.topic_id(topic.id).user_id(other.id).map(&.reaction_type).sort.should eq(other_types.sort)
       saved_counts.each do |type, count|
@@ -130,7 +130,7 @@ describe ToggleReaction do
     ToggleReaction.run!(topic_id: topic.id, user_id: author.id, reaction_type: "❤️")
     result = ToggleReaction.run!(topic_id: topic.id, user_id: other.id, reaction_type: "👎")
 
-    result[:reacted_types].should eq(["👎"])
+    result[:selected_reaction_types].should eq(["👎"])
     result[:reaction_counts]["❤️"].should eq(1)
     result[:reaction_counts]["👎"].should eq(1)
     topic.reload.closed?.should be_true

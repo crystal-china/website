@@ -51,7 +51,7 @@ describe ToggleReaction do
       reaction_type: "❤️"
     )
 
-    result[:reacted_types].should eq(["❤️"])
+    result[:selected_reaction_types].should eq(["❤️"])
     result[:reaction_counts]["👎"].should eq(1)
     doc.reload.score.should eq(0)
 
@@ -61,7 +61,7 @@ describe ToggleReaction do
       reaction_type: "👍"
     )
 
-    result[:reacted_types].sort.should eq(["👍", "❤️"].sort)
+    result[:selected_reaction_types].sort.should eq(["👍", "❤️"].sort)
     result[:reaction_counts]["👍"].should eq(1)
     result[:reaction_counts]["👎"].should eq(1)
     result[:reaction_counts]["❤️"].should eq(1)
@@ -77,7 +77,7 @@ describe ToggleReaction do
       reaction_type: "👍"
     )
 
-    result[:reacted_types].should eq(["❤️"])
+    result[:selected_reaction_types].should eq(["❤️"])
     result[:reaction_counts]["👍"].should eq(0)
     ReactionQuery.new.doc_id(doc.id).user_id(user.id).map(&.reaction_type).should eq(["❤️"])
     doc.reload.reaction_counts.👍.should eq(0)
@@ -91,7 +91,7 @@ describe ToggleReaction do
       reaction_type: "👎"
     )
 
-    result[:reacted_types].should eq(["👎"])
+    result[:selected_reaction_types].should eq(["👎"])
     result[:reaction_counts]["👍"].should eq(0)
     result[:reaction_counts]["❤️"].should eq(0)
     result[:reaction_counts]["👎"].should eq(2)
@@ -104,7 +104,7 @@ describe ToggleReaction do
       reaction_type: "👎"
     )
 
-    result[:reacted_types].should be_empty
+    result[:selected_reaction_types].should be_empty
     result[:reaction_counts]["👍"].should eq(0)
     result[:reaction_counts]["❤️"].should eq(0)
     result[:reaction_counts]["👎"].should eq(1)
