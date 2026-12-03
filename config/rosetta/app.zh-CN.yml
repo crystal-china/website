@@ -241,12 +241,19 @@ zh-CN:
       other: "%{count}次阅读"
 
   content_history:
+    diff:
+      too_large: 正文较长，暂不生成差异。请点击“预览原版本”查看已保存的正文。
+      unchanged: 此版本与前一个版本一致。
     dialog:
       title: 编辑历史
     list:
       empty: 暂无已保存的版本。
       loading: 正在读取历史...
       title: 编辑历史
+    preview:
+      compare_previous: 与前一版本比较
+      initial_version: 初始版本
+      preview_version: 预览原版本
     version_label:
       edited_by: 由 %{name} 编辑
       unknown_editor: 编辑者未知

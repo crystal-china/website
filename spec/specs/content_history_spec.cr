@@ -1,5 +1,7 @@
 require "timecop"
 require "../spec_helper"
+require "lucky_task"
+require "../../tasks/db/fix/content_revisions"
 
 private def history_topic(*, author : User, created_at : Time = 30.minutes.ago) : Topic
   node = SaveNode.create!(name: "History", slug: "history", summary: "History", color: "#0284c7", position: 0)
@@ -10,6 +12,51 @@ private def history_topic(*, author : User, created_at : Time = 30.minutes.ago) 
 end
 
 describe "Content history" do
+  it "seeds only missing history without changing content and remains safe to rerun after fifteen minutes" do
+    author = UserFactory.create
+    topic = history_topic(author: author)
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Existing comment")
+    existing_topic = CreateTopic.create!(user_id: author.id, node_id: topic.node_id, title: "Already recorded", content: "Keep this history")
+    existing_revision = ContentRevisionQuery.new.for_source(existing_topic).first
+
+    ContentRevisionQuery.new.for_source(topic).delete
+    ContentRevisionQuery.new.for_source(comment).delete
+    notification_count = NotificationQuery.new.select_count
+    task = Db::Fix::ContentRevisions.new
+    task.output = IO::Memory.new
+    seeded_at = Time.utc.at_beginning_of_minute + 30.minutes
+
+    Timecop.freeze(seeded_at) { task.call }
+
+    topic_revision = ContentRevisionQuery.new.for_source(topic).first
+    topic_revision.title.should eq(topic.title)
+    topic_revision.content.should eq(topic.content)
+    topic_revision.editor_id.should eq(author.id)
+    topic_revision.created_at.should eq(seeded_at)
+    comment_revision = ContentRevisionQuery.new.for_source(comment).first
+    comment_revision.title.should be_nil
+    comment_revision.content.should eq(comment.content)
+    comment_revision.editor_id.should eq(author.id)
+    comment_revision.created_at.should eq(seeded_at)
+
+    Timecop.freeze(seeded_at + 30.minutes) { task.call }
+
+    ContentRevisionQuery.new.for_source(topic).results.map(&.id).should eq([topic_revision.id])
+    ContentRevisionQuery.new.for_source(comment).results.map(&.id).should eq([comment_revision.id])
+    ContentRevisionQuery.new.for_source(existing_topic).results.map(&.id).should eq([existing_revision.id])
+    ContentRevisionQuery.new.for_source(existing_topic).first.created_at.should eq(existing_revision.created_at)
+
+    saved_topic = TopicQuery.find(topic.id)
+    saved_topic.content.should eq(topic.content)
+    saved_topic.updated_at.should eq(topic.updated_at)
+    saved_topic.edited_at.should eq(topic.edited_at)
+    saved_comment = CommentQuery.find(comment.id)
+    saved_comment.content.should eq(comment.content)
+    saved_comment.updated_at.should eq(comment.updated_at)
+    saved_comment.edited_at.should eq(comment.edited_at)
+    NotificationQuery.new.select_count.should eq(notification_count)
+  end
+
   it "spaces snapshots fifteen minutes apart without extending the interval for skipped edits" do
     author = UserFactory.create
     editor = UserFactory.create
@@ -291,7 +338,7 @@ describe "Content history" do
     UpdateTopic.update!(topic, content: "**Changed body**", actor_id: admin.id)
 
     revision = ContentRevisionQuery.new.for_source(topic).id.desc_order.first
-    paths = ["/content_history?topic_id=#{topic.id}", "/content_history/#{revision.id}"]
+    paths = ["/content_history?topic_id=#{topic.id}", "/content_history/#{revision.id}", "/content_history/#{revision.id}?show_diff=true"]
 
     paths.each do |path|
       separator = path.includes?("?") ? "&" : "?"
@@ -329,7 +376,7 @@ describe "Content history" do
       UpdateComment.update!(comment, content: "Updated", actor_id: author.id)
     end
     revision = ContentRevisionQuery.new.for_source(comment).id.desc_order.first
-    paths = ["/content_history?comment_id=#{comment.id}", "/content_history/#{revision.id}"]
+    paths = ["/content_history?comment_id=#{comment.id}", "/content_history/#{revision.id}", "/content_history/#{revision.id}?show_diff=true"]
 
     SetCommentWithdrawal.run!(comment_id: comment.id, actor: author, withdrawn: true)
 
@@ -384,6 +431,117 @@ describe "Content history" do
     NotificationQuery.new.select_count.should eq(notices)
     TopicReferenceQuery.new.select_count.should eq(references)
     TopicReadQuery.new.id(read.id).first.updated_at.should eq(read.updated_at)
+  end
+
+  it "compares a saved version with the previous snapshot of the same topic, not the live body" do
+    author = UserFactory.create
+    topic = history_topic(author: author)
+    original = ContentRevisionQuery.new.for_source(topic).first
+    CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Unrelated comment snapshot")
+    topic = UpdateTopic.update!(topic, content: "First recorded edit", actor_id: author.id)
+    selected = ContentRevisionQuery.new.for_source(topic).id.desc_order.first
+    topic = UpdateTopic.update!(topic, content: "当前正文 👍", actor_id: author.id)
+    ContentRevisionQuery.new.for_source(topic).select_count.should eq(2)
+    snapshots = ContentRevisionQuery.new.select_count
+    notices = NotificationQuery.new.select_count
+    references = TopicReferenceQuery.new.select_count
+    read = TopicReadQuery.new.user_id(author.id).topic_id(topic.id).first
+    client = ApiClient.new.headers("HX-Request-Type": "partial")
+    path = "/content_history/#{selected.id}?backdoor_user_id=#{author.id}"
+    preview = client.get(path)
+    button = XML.parse_html(preview.body).xpath_node("//button[@hx-target='#content-history-preview']").not_nil!
+
+    button.content.should eq("与前一版本比较")
+    button["hx-get"].should contain("show_diff=true")
+    button["hx-push-url"].should eq("false")
+
+    response = client.get("#{path}&show_diff=true")
+    document = XML.parse_html(response.body)
+    response.status_code.should eq(200)
+    document.xpath_nodes("//del").should_not be_empty
+    document.xpath_nodes("//ins").should_not be_empty
+    previous = XML.parse_html(response.body).xpath_node("//pre").not_nil!
+    previous.xpath_nodes(".//ins").each(&.unlink)
+    previous.content.should eq("Original body")
+    current = XML.parse_html(response.body).xpath_node("//pre").not_nil!
+    current.xpath_nodes(".//del").each(&.unlink)
+    current.content.should eq("First recorded edit")
+    back = document.xpath_node("//button[@hx-target='#content-history-preview']").not_nil!
+    back.content.should eq("预览原版本")
+    back["hx-get"].should contain("show_diff=false")
+    ContentRevisionQuery.new.select_count.should eq(snapshots)
+    NotificationQuery.new.select_count.should eq(notices)
+    TopicReferenceQuery.new.select_count.should eq(references)
+    TopicReadQuery.find(read.id).updated_at.should eq(read.updated_at)
+
+    response = client.get(back["hx-get"] + "&backdoor_user_id=#{author.id}")
+    response.status_code.should eq(200)
+    response.body.should contain("First recorded edit")
+    XML.parse_html(response.body).xpath_node("//del | //ins").should be_nil
+
+    ["", "&show_diff=true"].each do |suffix|
+      response = client.get("/content_history/#{original.id}?backdoor_user_id=#{author.id}#{suffix}")
+      response.status_code.should eq(200)
+      response.body.should contain("Original body")
+      XML.parse_html(response.body).xpath_node("//span[text()='初始版本']").should_not be_nil
+      XML.parse_html(response.body).xpath_node("//button[@hx-target='#content-history-preview']").should be_nil
+      XML.parse_html(response.body).xpath_node("//del | //ins").should be_nil
+    end
+  end
+
+  it "compares comment snapshots without using another comment's history or the live body" do
+    author = UserFactory.create
+    topic = history_topic(author: author)
+    comment = Timecop.freeze(topic.created_at) do
+      CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Original comment")
+    end
+    CreateComment.create!(user_id: author.id, comment_section_id: comment.comment_section_id, content: "Unrelated comment snapshot")
+    comment = UpdateComment.update!(comment, content: "Recorded comment", actor_id: author.id)
+    selected = ContentRevisionQuery.new.for_source(comment).id.desc_order.first
+    UpdateComment.update!(comment, content: "Current comment", actor_id: author.id)
+
+    response = ApiClient.new.get("/content_history/#{selected.id}?show_diff=true&backdoor_user_id=#{author.id}")
+    response.status_code.should eq(200)
+    document = XML.parse_html(response.body)
+    document.xpath_nodes("//del").map(&.content).join.should eq("Original comment")
+    document.xpath_nodes("//ins").map(&.content).join.should eq("Recorded comment")
+  end
+
+  it "escapes HTML in comparisons and handles identical empty and oversized bodies" do
+    html = ContentHistory::Diff.new(previous: "删除的中文❤️<script>alert(1)</script>", current: "新增的中文👍").context(time_zone_context).render_to_string
+    html.should_not contain("<script>")
+    html.should contain("&lt;")
+    previous = XML.parse_html(html).xpath_node("//pre").not_nil!
+    previous.xpath_nodes(".//ins").each(&.unlink)
+    previous.content.should eq("删除的中文❤️<script>alert(1)</script>")
+    current = XML.parse_html(html).xpath_node("//pre").not_nil!
+    current.xpath_nodes(".//del").each(&.unlink)
+    current.content.should eq("新增的中文👍")
+
+    html = ContentHistory::Diff.new(previous: "相同", current: "相同").context(time_zone_context).render_to_string
+    html.should contain("此版本与前一个版本一致")
+    XML.parse_html(html).xpath_node("//del | //ins").should be_nil
+    html = ContentHistory::Diff.new(previous: "", current: "新增正文").context(time_zone_context).render_to_string
+    XML.parse_html(html).xpath_nodes("//ins").map(&.content).join.should eq("新增正文")
+    html = ContentHistory::Diff.new(previous: "删除正文", current: "").context(time_zone_context).render_to_string
+    XML.parse_html(html).xpath_nodes("//del").map(&.content).join.should eq("删除正文")
+    html = ContentHistory::Diff.new(previous: "旧" * 2000, current: "新" * 2000).context(time_zone_context).render_to_string
+    XML.parse_html(html).xpath_nodes("//del").map(&.content).join.should eq("旧" * 2000)
+    XML.parse_html(html).xpath_nodes("//ins").map(&.content).join.should eq("新" * 2000)
+    html = ContentHistory::Diff.new(previous: "a" * 500_001, current: "b" * 500_001).context(time_zone_context).render_to_string
+    html.should contain("正文较长，暂不生成差异")
+    XML.parse_html(html).xpath_node("//pre").should be_nil
+  end
+
+  it "renders separate hunks for distant edits and keeps each diff line within its byte length" do
+    previous = (1..30).map { |number| "line #{number}\n" }.join
+    current = previous.sub("line 4\n", "edited 4\n").sub("line 25\n", "edited 25\n")
+    html = ContentHistory::Diff.new(previous: previous, current: current).context(time_zone_context).render_to_string
+    document = XML.parse_html(html)
+
+    document.xpath_nodes("//pre").size.should eq(2)
+    document.xpath_nodes("//del").map(&.content).should eq(["line 4\n", "line 25\n"])
+    document.xpath_nodes("//ins").map(&.content).should eq(["edited 4\n", "edited 25\n"])
   end
 
   it "shows the menu only to eligible viewers without replacing the edit control" do

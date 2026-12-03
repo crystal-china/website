@@ -7,7 +7,7 @@ shards:
 
   avram: # Overridden
     git: https://github.com/luckyframework/avram.git
-    version: 1.5.0+git.commit.daf2566cde5638f4d395e79709f4b901fdcfc379
+    version: 1.5.0+git.commit.fb9c7efe01bfb21f6d7d6702692022fddcd159fb
 
   backtracer:
     git: https://github.com/sija/backtracer.cr.git
@@ -93,6 +93,10 @@ shards:
     git: https://github.com/crystal-loot/exception_page.git
     version: 0.5.0
 
+  git:
+    git: https://github.com/crystal-china/libgit2.cr.git
+    version: 0.1.0+git.commit.df06b74642482da147173c8b879a1c6e009dcdf2
+
   habitat:
     git: https://github.com/luckyframework/habitat.git
     version: 0.4.9
@@ -107,7 +111,7 @@ shards:
 
   jwt:
     git: https://github.com/crystal-community/jwt.git
-    version: 1.7.2
+    version: 1.8.0
 
   lucky:
     git: https://github.com/luckyframework/lucky.git
@@ -147,7 +151,7 @@ shards:
 
   openssl_ext:
     git: https://github.com/spider-gazelle/openssl_ext.git
-    version: 2.8.5
+    version: 2.10.0
 
   pg:
     git: https://github.com/will/crystal-pg.git
@@ -159,7 +163,7 @@ shards:
 
   rosetta:
     git: https://github.com/wout/rosetta.git
-    version: 1.1.0
+    version: 1.1.1
 
   sanitize:
     git: https://github.com/straight-shoota/sanitize.git
@@ -179,7 +183,7 @@ shards:
 
   splay_tree_map:
     git: https://github.com/wyhaines/splay_tree_map.cr.git
-    version: 0.4.0
+    version: 1.0.0
 
   tartrazine:
     git: https://github.com/ralsina/tartrazine.git

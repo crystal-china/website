@@ -243,12 +243,19 @@ en:
       other: "%{count} views"
 
   content_history:
+    diff:
+      too_large: This content is too long to compare. Use Preview version to read the saved version.
+      unchanged: This version matches the previous version.
     dialog:
       title: Edit history
     list:
       empty: No saved versions yet.
       loading: Loading history...
       title: Edit history
+    preview:
+      compare_previous: Compare with previous version
+      initial_version: Initial version
+      preview_version: Preview version
     version_label:
       edited_by: Edited by %{name}
       unknown_editor: Editor unknown
