@@ -92,8 +92,8 @@ describe "Notification targets" do
     doc_notification.url.should eq("/comments/#{doc_comment.id}")
     NotificationQuery.new.user_id(recipient.id).topic_id(topic.id).select_count.should eq(2)
 
-    UpdateTopic.update!(topic, content: "@#{recipient.login_name} 再次提及")
-    UpdateComment.update!(comment, content: "@#{recipient.login_name} 再次提及")
+    UpdateTopic.update!(topic, content: "@#{recipient.login_name} 再次提及", actor_id: topic.user_id)
+    UpdateComment.update!(comment, content: "@#{recipient.login_name} 再次提及", actor_id: comment.user_id)
     NotificationQuery.new.user_id(recipient.id).select_count.should eq(3)
     TopicQuery.new.id(topic.id).delete
     CommentQuery.new.id(doc_comment.id).delete

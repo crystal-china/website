@@ -240,6 +240,24 @@ zh-CN:
     view_count:
       other: "%{count}次阅读"
 
+  content_history:
+    diff:
+      too_large: 正文较长，暂不生成差异。请点击“预览原版本”查看已保存的正文。
+      unchanged: 此版本与前一个版本一致。
+    dialog:
+      title: 编辑历史
+    list:
+      empty: 暂无已保存的版本。
+      loading: 正在读取历史...
+      title: 编辑历史
+    preview:
+      compare_previous: 与前一版本比较
+      initial_version: 初始版本
+      preview_version: 预览原版本
+    version_label:
+      edited_by: 由 %{name} 编辑
+      unknown_editor: 编辑者未知
+
   doc_layout:
     comments_invitation: 欢迎在评论区留下你的见解、问题或建议
     created_at: "创建于：%Y年%m月%d日"
@@ -317,9 +335,6 @@ zh-CN:
       follow_help: 关注后接收这个主题的新回复通知
       followed: 已关注
       unfollow_help: 不再接收关注通知，直接回复和提及通知不受影响
-    score_card:
-      help: "得分 = 👍 + ❤️ − 👎"
-      score: 得分
     topic_fields:
       choose_node: 请选择节点
     edit_page:
@@ -504,6 +519,9 @@ zh-CN:
         other: "游客 %{count} 人"
       users:
         other: 在线用户 %{count} 人
+    score_card:
+      help: "得分 = 👍 + ❤️ − 👎"
+      score: 得分
     user_profile_form:
       confirm_remove_password: 确定移除本站密码？旧登录会话将失效，之后需通过第三方登录或重置密码登录。
       confirmation_placeholder: 再次输入新密码

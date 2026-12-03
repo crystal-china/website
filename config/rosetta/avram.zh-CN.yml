@@ -86,6 +86,7 @@ zh-CN:
     view_count: 浏览量
   avram:
     attribute_variants: *fields
+    default_error_message: 无效
     error: "%{field} %{message}"
     validate_acceptance_of: 必须接受
     validate_at_most_one_filled: 必须为空

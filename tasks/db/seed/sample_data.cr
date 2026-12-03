@@ -140,6 +140,12 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
     end.to_a
 
+    long_topic = seed_long_topic(
+      author: users[1],
+      admin: users[0],
+      node: nodes["general"]
+    )
+
     # 小明关注第一篇和第二篇主题；管理员关注小明的第一篇主题。
     [{topics[0], users[1]}, {topics[1], users[1]}, {topics[0], users[0]}].each do |topic, follower|
       SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
@@ -177,7 +183,8 @@ class Db::Seed::SampleData < LuckyTask::Task
         topic,
         title: "【#{label}】#{topic.title}",
         closed_at: now - 1.hour,
-        closed_by_id: closer.id
+        closed_by_id: closer.id,
+        actor_id: closer.id
       )
     end
 
@@ -211,6 +218,7 @@ class Db::Seed::SampleData < LuckyTask::Task
 
     puts "示例数据已重建，可登录账号密码：temp1234。"
     puts "文档：/docs/index；主题：/forum/#{topics.first.id}；#{topics.last.title.size} 字符长标题：/forum/#{topics.last.id}。"
+    puts "240 行长文与编辑历史：/forum/#{long_topic.id}。"
     puts "场景说明：docs/sample_data.md"
   end
 
@@ -303,6 +311,63 @@ class Db::Seed::SampleData < LuckyTask::Task
       created_at: now - 1.day,
       updated_at: now - 1.day
     )
+  end
+
+  # 创建 240 行正文及三个历史版本，展示相隔较远的三处修改。
+  private def seed_long_topic(*, author : User, admin : User, node : Node) : Topic
+    sections = {
+      "准备目录", "读取配置", "检查编码", "解析 JSON", "校验必填项",
+      "验证字段类型", "处理默认值", "校验文件路径", "检查重复条目", "收集错误",
+      "生成报告", "保存文件", "设计退出码", "处理异常", "重复执行",
+      "记录日志", "测试正常输入", "测试错误输入", "确认部署步骤", "整理说明",
+    }
+    lines = [] of String
+
+    sections.each_with_index do |section, index|
+      lines.concat([
+        "## 第 #{index + 1} 节：#{section}",
+        "",
+        "这一节讨论配置检查流程中的「#{section}」。先明确需求，再用可以独立运行的示例验证结果，不急着抽取公共代码。",
+        "",
+        "- 操作：为「#{section}」准备最小输入，再运行对应的 Crystal 示例。",
+        "- 预期：正常输入得到明确结果，错误输入保留原始信息并说明失败原因。",
+        "- 检查：确认「#{section}」的输入、输出和错误提示。",
+        "",
+        "> 保留可重现的步骤，方便后续版本逐项对照。",
+        "",
+        "本节编号 #{index + 1}，后面的章节继续补充配置检查、测试和部署过程。",
+        "",
+      ])
+    end
+
+    lines[-1] = "以上二十节构成长文样例，编辑历史用于检查相隔较远的修改。"
+    now = Time.utc
+    topic = CreateTopic.create!(
+      user_id: author.id,
+      node_id: node.id,
+      title: "【240 行长文／编辑历史】配置检查实践，包含三处分散修改",
+      created_at: now - 3.hours,
+      last_active_at: now - 3.hours,
+      content: lines.join("\n")
+    )
+    SaveContentRevision.update!(
+      ContentRevisionQuery.new.for_source(topic).first,
+      created_at: now - 3.hours
+    )
+
+    lines[18] = "- 检查：文件不存在时，错误信息必须包含完整路径。"
+    lines[126] = "- 检查：报告同时列出通过项和失败项，不能只返回一个布尔值。"
+    lines[222] = "- 检查：部署前准备备份，并确认数据库迁移的执行顺序。"
+    topic = UpdateTopic.update!(topic, content: lines.join("\n"), actor_id: author.id)
+    SaveContentRevision.update!(
+      ContentRevisionQuery.new.for_source(topic).id.desc_order.first,
+      created_at: now - 2.hours
+    )
+
+    lines[18] = "- 检查：区分文件不存在、没有读取权限和内容为空，分别显示路径与原因。"
+    lines[126] = "- 检查：报告先显示检查总数，再逐项列出结果和失败原因。"
+    lines[222] = "- 检查：部署前验证备份可恢复，迁移完成后再启动新版本。"
+    UpdateTopic.update!(topic, content: lines.join("\n"), actor_id: admin.id)
   end
 
   private def seed_comment_examples(users : Array(User), thread : CommentSection, source : String) : Comment
@@ -514,6 +579,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     edited = CreateComment.create!(
       comment_section_id: thread.id,
       user_id: author.id,
+      created_at: Time.utc - 1.hour,
       content: "【作者编辑】建议先分别测试有效配置、文件不存在、JSON 无效和字段类型错误，再决定是否抽取统一的错误对象。"
     )
     UpdateComment.update!(
@@ -693,7 +759,8 @@ class Db::Seed::SampleData < LuckyTask::Task
         topic,
         title: "【#{label}】#{topic.title}",
         created_at: at,
-        last_active_at: at
+        last_active_at: at,
+        actor_id: users[0].id
       )
 
       if read

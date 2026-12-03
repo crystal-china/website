@@ -7,8 +7,18 @@ class Comment::SaveOperation
   # 转换 HTML, 同时处理 @user, #123 以及 info block, 保存到 content_html 字段作为缓存。
   before_save prepare_rendered_content
 
+  before_save do
+    validate_required actor_id if !new_record? && content.changed?
+  end
+
   # 保存后统一准备评论区，再依次同步引用、更新统计和执行新建／编辑业务。
   after_save do |comment|
+    if new_record?
+      ContentRevisions.record(source: comment, editor_id: comment.user_id)
+    elsif content.changed?
+      ContentRevisions.record(source: comment, editor_id: actor_id.value.not_nil!)
+    end
+
     if content.changed? || soft_deleted_at.changed?
       # preload_comment_section(comment), Avram 提供的给已有对象补充预加载的类方法
       comment = CommentQuery.preload_comment_section(comment, &.preload_doc.preload_topic)

@@ -53,6 +53,9 @@ dependencies:
     github: zw963/multi_auth
   rosetta:
     github: wout/rosetta
+  git:
+    github: crystal-china/libgit2.cr
+    branch: add_patch_from_strings
 development_dependencies:
   lucky_flow:
     github: luckyframework/lucky_flow

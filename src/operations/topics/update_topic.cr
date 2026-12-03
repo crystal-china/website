@@ -1,9 +1,6 @@
 class UpdateTopic < Topic::SaveOperation
   permit_columns node_id, title, content
 
-  # 仅用于本次操作，不写入 Topic；Action 从当前登录用户传入，不能信任表单中的操作者。
-  attribute actor_id : Int64
-
   before_save do
     validate_required node_id, title, content
     edited_at.value = Time.utc if title.changed? || content.changed?

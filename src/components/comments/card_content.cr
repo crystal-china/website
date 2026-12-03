@@ -57,6 +57,13 @@ class Comments::CardContent < BaseComponent
       end
 
       div class: "ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 text-xs leading-none" do
+        mount(
+          Shared::ScoreCard,
+          id: "comment-#{comment.id}-score",
+          score: comment.score,
+          compact: true
+        )
+
         a(
           href: "#comment-#{comment.id}",
           class: "inline-flex items-center text-sky-700 underline decoration-dotted underline-offset-2"
@@ -68,10 +75,10 @@ class Comments::CardContent < BaseComponent
         end
 
         if (edited_at = comment.edited_at)
-          local_time(
-            edited_at,
-            r(".edited_at").t(time: relative_time(edited_at)),
-            class: "text-gray-500"
+          mount(
+            Shared::EditHistory,
+            record: comment,
+            label: r(".edited_at").t(time: relative_time(edited_at))
           )
         end
 

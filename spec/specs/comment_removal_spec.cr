@@ -96,7 +96,7 @@ describe "Comment deletion and withdrawal" do
 
       client.post("/htmx/comments/#{child.id}?backdoor_user_id=#{author.id}", content: " ").status_code.should eq(400)
       client.post("/htmx/comments?backdoor_user_id=#{author.id}", comment_section_id: thread.id, content: " ").status_code.should eq(400)
-      UpdateComment.update(withdrawn, content: "") do |operation, _|
+      UpdateComment.update(withdrawn, content: "", actor_id: withdrawn.user_id) do |operation, _|
         operation.saved?.should be_false
         operation.content.errors.should_not be_empty
       end

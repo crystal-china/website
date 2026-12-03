@@ -105,8 +105,8 @@ describe "Topic activity" do
     TopicQuery.new.last_active_at.desc_order.id.desc_order.first.id.should eq(topic.id)
     TopicQuery.new.id(topic.id).preload_last_reply_user.first.last_reply_user.not_nil!.id.should eq(author.id)
 
-    UpdateComment.update!(grandchild, content: "编辑不改变活跃时间")
-    UpdateTopic.update!(topic, title: "编辑后的主题")
+    UpdateComment.update!(grandchild, content: "编辑不改变活跃时间", actor_id: grandchild.user_id)
+    UpdateTopic.update!(topic, title: "编辑后的主题", actor_id: topic.user_id)
     activity.call.should eq({3, author.id, grandchild_at})
 
     DeleteComment.delete!(grandchild)

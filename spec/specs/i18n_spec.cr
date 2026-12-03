@@ -40,6 +40,7 @@ describe "Internationalization" do
 
   it "covers every standard Avram validation, including URLs and decimal limits" do
     keys = %i[
+      default_error_message
       validate_acceptance_of validate_at_most_one_filled validate_confirmation_of
       validate_exact_size_of validate_exactly_one_filled validate_format_of
       validate_inclusion_of validate_max_size_of validate_min_size_of
@@ -59,15 +60,15 @@ describe "Internationalization" do
     end
   end
 
-  it "localizes upstream type-casting errors when they are created" do
+  it "localizes default attribute and type-casting errors when they are created" do
     Rosetta.available_locales.each do |locale|
       Rosetta.with_locale(locale) do
         operation = SaveNode.new(Avram::Params.new({"position" => "not-a-number"}))
 
-        operation.position.errors.should eq([Rosetta.find("avram.validate_format_of").t])
+        operation.position.errors.should eq([Rosetta.find("avram.default_error_message").t])
         attribute = Avram::Attribute(String).new(:name, nil, "node")
         attribute.add_error
-        attribute.errors.should eq([Rosetta.find("avram.validate_format_of").t])
+        attribute.errors.should eq([Rosetta.find("avram.default_error_message").t])
       end
     end
   end

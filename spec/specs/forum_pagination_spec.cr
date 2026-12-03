@@ -14,7 +14,7 @@ describe "Community pagination" do
     DeleteTopic.delete!(deleted_topic)
     thread = CommentSectionQuery.new.topic_id(topics.last.id).first
     CreateComment.create!(user_id: replier.id, comment_section_id: thread.id, content: "最后回复")
-    UpdateTopic.update!(topics.last, content: "更新正文以显示编辑时间")
+    UpdateTopic.update!(topics.last, content: "更新正文以显示编辑时间", actor_id: topics.last.user_id)
 
     {"/forum" => 2, "/forum?node=#{node.slug}" => 1}.each do |path, last_page_count|
       response = ApiClient.new.get(path)

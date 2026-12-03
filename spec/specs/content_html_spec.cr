@@ -32,8 +32,8 @@ describe "Stored content HTML" do
     original = html_topic(author)
     expected_html = original.content_html
 
-    UpdateTopic.update!(original, content: "goodbye")
-    saved = UpdateTopic.update!(original, content: "__hello__")
+    UpdateTopic.update!(original, content: "goodbye", actor_id: original.user_id)
+    saved = UpdateTopic.update!(original, content: "__hello__", actor_id: original.user_id)
 
     saved.content.should eq("__hello__")
     saved.content_html.should eq(expected_html)
@@ -47,8 +47,8 @@ describe "Stored content HTML" do
     original = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**hello**")
     expected_html = original.content_html
 
-    UpdateComment.update!(original, content: "goodbye")
-    saved = UpdateComment.update!(original, content: "__hello__")
+    UpdateComment.update!(original, content: "goodbye", actor_id: original.user_id)
+    saved = UpdateComment.update!(original, content: "__hello__", actor_id: original.user_id)
 
     saved.content.should eq("__hello__")
     saved.content_html.should eq(expected_html)
@@ -62,7 +62,7 @@ describe "Stored content HTML" do
     comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "**hello**")
     html = comment.content_html
 
-    topic = UpdateTopic.update!(topic, title: "Changed title")
+    topic = UpdateTopic.update!(topic, title: "Changed title", actor_id: topic.user_id)
     topic.content_html.should eq(html)
     counts = comment.reaction_counts
     counts.👍 = 1
@@ -76,10 +76,10 @@ describe "Stored content HTML" do
     CommentQuery.find(comment.id).content_html.should eq(html)
     CommentQuery.find(comment.id).edited_at.should be_nil
 
-    updated = UpdateComment.update!(comment, content: "**new body**")
+    updated = UpdateComment.update!(comment, content: "**new body**", actor_id: comment.user_id)
     updated.content_html.not_nil!.should contain("<strong>new body</strong>")
     updated.edited_at.should_not be_nil
-    topic = UpdateTopic.update!(topic, content: "**new topic**")
+    topic = UpdateTopic.update!(topic, content: "**new topic**", actor_id: topic.user_id)
     topic.content_html.not_nil!.should contain("<strong>new topic</strong>")
   end
 
@@ -88,7 +88,7 @@ describe "Stored content HTML" do
     topic = html_topic(user, "[unused]: https://example.com")
 
     topic.content_html.should eq("")
-    topic = UpdateTopic.update!(topic, content: "[changed]: https://example.org")
+    topic = UpdateTopic.update!(topic, content: "[changed]: https://example.org", actor_id: topic.user_id)
     topic.content_html.should eq("")
     TopicQuery.find(topic.id).content_html.should eq("")
   end

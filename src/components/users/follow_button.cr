@@ -29,9 +29,6 @@ class Users::FollowButton < BaseComponent
         alt: followed? ? r(".followed").t : r(".follow").t,
         class: "icon-action-image"
       )
-
-      # 作者卡片通过外层样式显示状态文字，其他位置只显示图标。
-      span followed? ? r(".followed").t : r(".follow").t, class: "hidden text-sm font-medium"
     end
   end
 end

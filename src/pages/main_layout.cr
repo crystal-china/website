@@ -57,6 +57,8 @@ abstract class MainLayout
       )
     end
 
+    mount ContentHistory::Dialog if current_user
+
     mount Shared::Common, page_title: page_title
   end
 

@@ -44,7 +44,7 @@ class Forum::AuthorCard < BaseComponent
       end
 
       if (me = current_user) && me.id != user.id
-        div class: "mt-4 flex justify-center [&>button]:w-auto [&>button]:min-w-24 [&>button]:gap-2 [&>button]:border [&>button]:border-gray-300 [&>button]:px-3 [&>button>span]:inline" do
+        div class: "mt-4 flex justify-center [&>button]:border [&>button]:border-gray-300 [&>button>img]:h-5 [&>button>img]:w-5" do
           mount(
             Users::FollowButton,
             user: user,

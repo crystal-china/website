@@ -9,7 +9,7 @@ describe "Topic title length" do
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: title, content: "正文")
 
     topic.title.should eq(title)
-    UpdateTopic.update!(topic, title: edited_title).title.should eq(edited_title)
+    UpdateTopic.update!(topic, title: edited_title, actor_id: topic.user_id).title.should eq(edited_title)
   end
 
   it "rejects titles above the length limit without creating or changing a topic" do
@@ -27,7 +27,7 @@ describe "Topic title length" do
 
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "原来的标题", content: "正文")
 
-    UpdateTopic.update(topic, title: title) do |operation, updated_topic|
+    UpdateTopic.update(topic, title: title, actor_id: topic.user_id) do |operation, updated_topic|
       updated_topic.title.should eq("原来的标题")
       operation.saved?.should be_false
       operation.errors[:title].should_not be_empty
@@ -54,7 +54,7 @@ describe "Topic title length" do
           record.should be_nil
         end
 
-        UpdateTopic.update(topic, title: title) do |operation, record|
+        UpdateTopic.update(topic, title: title, actor_id: topic.user_id) do |operation, record|
           operation.saved?.should be_false
           operation.title.errors.should eq([message])
           record.title.should eq(topic.title)
