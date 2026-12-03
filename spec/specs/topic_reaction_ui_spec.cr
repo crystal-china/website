@@ -132,26 +132,25 @@ describe "Topic reactions" do
 
           response.status_code.should eq(200)
           partial.xpath_node("./div[contains(@id, '-score')]").should be_nil
-          if key == "comment_id"
-            document.xpath_nodes("//hx-partial").size.should eq(2)
-            score_partial = document.xpath_node("//hx-partial[@hx-target='#comment-#{id}-score']").not_nil!
-            score_card = score_partial.xpath_node("./div[@id='comment-#{id}-score']").not_nil!
+          document.xpath_nodes("//hx-partial").size.should eq(2)
+          score_id = key == "comment_id" ? "comment-#{id}-score" : "doc-#{id}-score"
+          score_partial = document.xpath_node("//hx-partial[@hx-target='##{score_id}']").not_nil!
+          score_card = score_partial.xpath_node("./div[@id='#{score_id}']").not_nil!
 
-            score_partial["hx-swap"].should eq("outerHTML show:none")
-            score_card.xpath_node("./span").not_nil!.content.should eq(expected_score.to_s)
-            score_card.xpath_node("./span").not_nil!["class"].split.should contain(expected_color)
-            score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
-            score_card.xpath_node("./img").not_nil!["class"].split.should contain(expected_opacity)
-            score_card.xpath_node("./img").not_nil!["class"].split.should contain("h-4")
-            score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
-            score_card["title"].should eq("得分 = 👍 + ❤️ − 👎")
-            score_card["class"].split.should contain("flex-row-reverse")
-            score_card["class"].split.should_not contain("border")
-            score_card["class"].split.should_not contain("bg-gray-50")
-          else
-            document.xpath_nodes("//hx-partial").size.should eq(1)
-            document.xpath_node("//*[contains(@id, '-score')]").should be_nil
-          end
+          score_partial["hx-swap"].should eq("outerHTML show:none")
+          score_card.xpath_node("./span").not_nil!.content.should eq(expected_score.to_s)
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain(expected_color)
+          score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+          score_card.xpath_node("./img").not_nil!["class"].split.should contain(expected_opacity)
+          score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
+          score_card["title"].should eq("得分 = 👍 + ❤️ − 👎")
+
+          score_card.xpath_node("./img").not_nil!["class"].split.should contain("h-5")
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain("w-[4ch]")
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain("text-left")
+          score_card["class"].split.should contain("bg-transparent")
+          score_card["class"].split.should_not contain("flex-row-reverse")
+          score_card.xpath_nodes("./*").map(&.name).should eq(["img", "span"])
           document.xpath_node("//*[starts-with(@id, 'topic-')][contains(@id, '-score')]").should be_nil
           partial["hx-swap"].should eq("innerHTML show:none")
           buttons.size.should eq(button_count)
@@ -197,9 +196,11 @@ describe "Topic reactions" do
 
           document.xpath_nodes("//div[@id='comment-#{comment.id}-score']").size.should eq(1)
           document.xpath_node("//footer[@id='comment-#{comment.id}-footer']//div[@id='comment-#{comment.id}-score']").should be_nil
-          score_card["class"].split.should contain("flex-row-reverse")
-          score_card["class"].split.should_not contain("border")
-          score_card["class"].split.should_not contain("bg-gray-50")
+          score_card["class"].split.should contain("bg-transparent")
+          score_card["class"].split.should_not contain("flex-row-reverse")
+          score_card.xpath_nodes("./*").map(&.name).should eq(["img", "span"])
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain("w-[4ch]")
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain("text-left")
           score_card.xpath_node("./span").not_nil!.content.should eq(score.to_s)
           score_card.xpath_node("./span").not_nil!["class"].split.should contain(color)
           score_card.xpath_node("./img").not_nil!["class"].split.should contain(opacity)

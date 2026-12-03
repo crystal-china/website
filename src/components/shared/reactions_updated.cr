@@ -5,7 +5,7 @@ class Shared::ReactionsUpdated < BaseComponent
   needs reaction_counts_hash : Hash(String, Int32)
   needs selected_reaction_types : Array(String)
 
-  # 更新表情按钮，并同步主题侧栏或评论头部的得分。
+  # 更新表情按钮及当前内容的得分。
   def render : Nil
     tag(
       "hx-partial",
@@ -27,6 +27,9 @@ class Shared::ReactionsUpdated < BaseComponent
       compact = false
     elsif (id = comment_id)
       score_id = "comment-#{id}-score"
+      compact = true
+    elsif (id = doc_id)
+      score_id = "doc-#{id}-score"
       compact = true
     else
       return

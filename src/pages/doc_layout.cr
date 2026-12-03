@@ -168,14 +168,14 @@ abstract class DocLayout < MainLayout
   end
 
   private def print_doc_info(doc) : Nil
-    para class: "doc-page-meta-text" do
+    div class: "doc-page-meta-text" do
       local_time(
         doc.created_at,
         r("doc_layout.created_at").t(time: time_in_zone(doc.created_at))
       )
 
       if (modified_at = doc.content_updated_at)
-        text " "
+        text " | "
         local_time(
           modified_at,
           r("doc_layout.updated_at").t(time: time_in_zone(modified_at))
@@ -186,6 +186,14 @@ abstract class DocLayout < MainLayout
         text " | "
         text r("common.view_count").t(count: view_count)
       end
+
+      text " | "
+      mount(
+        Shared::ScoreCard,
+        id: "doc-#{doc.id}-score",
+        score: doc.score,
+        compact: true
+      )
     end
   end
 

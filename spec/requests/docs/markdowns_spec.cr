@@ -13,7 +13,7 @@ describe Docs::Markdowns do
       2.times do
         Avram::Events::QueryEvent.logged_events.clear
         response = ApiClient.new.get("/docs/index?locale=en")
-        metadata = XML.parse_html(response.body).xpath_node("//p[@class='doc-page-meta-text']").not_nil!
+        metadata = XML.parse_html(response.body).xpath_node("//div[@class='doc-page-meta-text']").not_nil!
         queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
         response.status_code.should eq(200)

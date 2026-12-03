@@ -15,12 +15,12 @@ class Shared::ScoreCard < BaseComponent
 
     card_classes =
       if compact?
-        "inline-flex shrink-0 flex-row-reverse items-center gap-1"
+        "inline-flex shrink-0 items-center gap-1 bg-transparent px-1 py-0.5 align-middle"
       else
         "app-panel mt-4 flex flex-col items-center gap-2 bg-gradient-to-br from-white to-gray-50 px-4 py-5"
       end
-    icon_size = compact? ? "h-4 w-4" : "h-14 w-14"
-    number_size = compact? ? "text-sm" : "text-3xl"
+    icon_size = compact? ? "h-5 w-5 shrink-0" : "h-14 w-14"
+    number_size = compact? ? "w-[4ch] shrink-0 text-left text-lg whitespace-nowrap" : "text-3xl"
 
     div(
       id: id,

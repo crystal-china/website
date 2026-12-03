@@ -125,4 +125,60 @@ describe "Document partial navigation" do
       document.xpath_node("//hx-partial[@hx-target='#notification-status']").should be_nil
     end
   end
+
+  it "shows a compact score badge after document metadata on full and partial pages" do
+    user = UserFactory.create
+
+    {"/docs/index", "/docs/standalone"}.each do |path|
+      ApiClient.new.get(path).status_code.should eq(200)
+      doc = DocQuery.new.path_index(path).first
+      ToggleReaction.run!(doc_id: doc.id, user_id: user.id, reaction_type: "❤️")
+      ToggleReaction.run!(doc_id: doc.id, user_id: user.id, reaction_type: "👍")
+
+      {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+        {nil, user}.each do |viewer|
+          request_path = viewer ? "#{path}?backdoor_user_id=#{viewer.id}" : path
+          response = client.get(request_path)
+          document = XML.parse_html(response.body)
+          header = document.xpath_node("//header[@class='doc-page-header']").not_nil!
+          score = header.xpath_node(".//div[@id='doc-#{doc.id}-score']").not_nil!
+          reactions = header.xpath_node(".//div[@class='doc-page-reactions']").not_nil!
+          buttons = reactions.xpath_nodes("./button")
+
+          response.status_code.should eq(200)
+          document.xpath_nodes("//div[@id='doc-#{doc.id}-score']").size.should eq(1)
+          score.xpath_node("./span").not_nil!.content.should eq("2")
+          score.xpath_node("./span").not_nil!["class"].split.should contain("text-black")
+          score.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+          score.xpath_node("./img").not_nil!["class"].split.should contain("h-5")
+          score.xpath_node("./span").not_nil!["class"].split.should contain("text-lg")
+          score.xpath_node("./span").not_nil!["class"].split.should contain("w-[4ch]")
+          score.xpath_node("./span").not_nil!["class"].split.should contain("text-left")
+          score["class"].split.should contain("bg-transparent")
+          score["class"].split.should contain("px-1")
+          score["class"].split.should contain("py-0.5")
+          score["class"].split.should contain("align-middle")
+          score["class"].split.should_not contain("flex-row-reverse")
+          score.xpath_nodes("./*").map(&.name).should eq(["img", "span"])
+          score["title"].should eq("得分 = 👍 + ❤️ − 👎")
+          score.xpath_node(".//button | .//*[@hx-patch]").should be_nil
+          score.xpath_node("ancestor::div[@class='doc-page-reactions']").should be_nil
+          score.xpath_node("parent::div[@class='doc-page-meta-text']").should_not be_nil
+          score.xpath_node("preceding-sibling::text()[1]").not_nil!.content.should end_with(" | ")
+          score.xpath_node("../span[text()='|']").should be_nil
+          buttons.size.should eq(3)
+          buttons.map { |button| button.xpath_node("./span[1]").not_nil!.content }.should eq(["❤️", "👍", "👎"])
+
+          if viewer
+            selected = buttons.select(&.["class"].includes?("reaction-button-selected")).map do |button|
+              JSON.parse(button["hx-vals"])["reaction_type"].as_s
+            end
+            selected.should eq(["❤️", "👍"])
+          else
+            reactions.xpath_node(".//*[@hx-patch]").should be_nil
+          end
+        end
+      end
+    end
+  end
 end

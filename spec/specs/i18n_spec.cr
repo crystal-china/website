@@ -180,13 +180,14 @@ describe "Internationalization" do
         SaveDoc.update!(doc, view_count: count)
         response = ApiClient.new.get("/docs/index?locale=#{locale}")
         document = XML.parse_html(response.body)
-        metadata = document.xpath_node("//p[@class='doc-page-meta-text']").not_nil!
+        metadata = document.xpath_node("//div[@class='doc-page-meta-text']").not_nil!
 
         response.status_code.should eq(200)
         metadata.xpath_nodes("./time").size.should eq(2)
         metadata.content.should contain(labels[0])
         metadata.content.should contain(labels[1])
         metadata.content.should contain(labels[count + 1])
+        metadata.content.count('|').should eq(3)
       end
     end
   end
