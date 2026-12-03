@@ -30,6 +30,10 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       add view_count : Int32, default: 0
       add closed_at : Time?
       add_belongs_to closed_by : User?, on_delete: :nullify, index: false
+      add pinned_at : Time?
+      add reaction_counts : JSON::Any, default: JSON.parse({
+        "❤️" => 0, "👍" => 0, "👎" => 0, "😄" => 0, "😕" => 0, "👀️" => 0, "🎉" => 0,
+      }.to_json)
 
       # 当前可见回复总数，包含子评论；根评论已删除的整个分支不参与统计。
       # record_topic_reply AFTER INSERT trigger 在新增时递增；软删除和恢复由 callback 重算。
@@ -49,11 +53,25 @@ class CreateTopics::V20260908090000 < Avram::Migrator::Migration::V1
       add_timestamps
     end
 
+    # 根据各表情的缓存计数生成净分，计数变化时由数据库自动更新。
+    execute <<-SQL
+      ALTER TABLE topics
+      ADD score integer GENERATED ALWAYS AS (
+        COALESCE((reaction_counts ->> '👍')::integer, 0)
+        + COALESCE((reaction_counts ->> '❤️')::integer, 0)
+        - COALESCE((reaction_counts ->> '👎')::integer, 0)
+      ) STORED NOT NULL
+      SQL
+
     # 主题编号从 1000 开始；TRUNCATE RESTART IDENTITY 后仍使用这个起点。
     execute "ALTER SEQUENCE topics_id_seq START WITH 1000 RESTART WITH 1000"
 
     create_index :topics, [:last_active_at, :id]
     create_index :topics, [:node_id, :last_active_at, :id]
+    create_index :topics, [:score, :id], where_raw: "soft_deleted_at IS NULL"
+
+    # 独立置顶区只查询置顶主题；普通列表继续使用原有活动时间索引。
+    create_index :topics, :pinned_at, where: Topic::BaseQuery.new.pinned_at.is_not_nil
 
     # 标题与正文合并索引，支持跨字段的多关键词查询；软删除主题不参与搜索。
     execute <<-SQL

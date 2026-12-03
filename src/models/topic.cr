@@ -11,9 +11,9 @@ class Topic < BaseModel
     property 👍 : Int32 = 0
     property 👎 : Int32 = 0
     property 😄 : Int32 = 0
-    property 🎉 : Int32 = 0
     property 😕 : Int32 = 0
     property 👀️ : Int32 = 0
+    property 🎉 : Int32 = 0
   end
 
   table do

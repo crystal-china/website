@@ -3,7 +3,6 @@ class ReplyToComment < Comment::SaveOperation
 
   before_save do
     validate_comment_target
-    initialize_reaction_counts
 
     parent_id.value.try do |parent_id|
       parent_comment = CommentQuery.find(parent_id)

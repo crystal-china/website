@@ -14,33 +14,13 @@ describe "Topic pinning" do
     end
   end
 
-  it "creates a partial pin index and rolls back without removing the activity indexes" do
-    AppDatabase.transaction do
-      AppDatabase.exec "CREATE SCHEMA topic_pinning_migration_spec"
-      AppDatabase.exec "SET LOCAL search_path TO topic_pinning_migration_spec"
-      AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, node_id bigint, last_active_at timestamptz NOT NULL)"
-      AppDatabase.exec "CREATE INDEX topics_last_active_at_id_index ON topics (last_active_at, id)"
-      AppDatabase.exec "CREATE INDEX topics_node_id_last_active_at_id_index ON topics (node_id, last_active_at, id)"
+  it "keeps the partial pin index separate from the activity indexes" do
+    indexes = AppDatabase.query_all("SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'topics'", as: String)
 
-      migration = AddTopicPinning::V20261128150000.new
-
-      migration.migrate
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-      indexes = AppDatabase.query_all("SELECT indexdef FROM pg_indexes WHERE schemaname = 'topic_pinning_migration_spec'", as: String)
-
-      indexes.count(&.includes?("pinned_at")).should eq(1)
-      indexes.any? { |index| index.includes?("topics_pinned_at_index") && index.includes?("(pinned_at) WHERE (pinned_at IS NOT NULL)") }.should be_true
-
-      migration.reset_prepared_statements
-      migration.rollback
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-      index_names = AppDatabase.query_all("SELECT indexname FROM pg_indexes WHERE schemaname = 'topic_pinning_migration_spec'", as: String)
-
-      index_names.sort.should eq(["topics_last_active_at_id_index", "topics_node_id_last_active_at_id_index", "topics_pkey"])
-      AppDatabase.query_one("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'topic_pinning_migration_spec' AND table_name = 'topics' AND column_name = 'pinned_at'", as: Int64).should eq(0)
-
-      AppDatabase.rollback
-    end
+    indexes.count(&.includes?("pinned_at")).should eq(1)
+    indexes.any? { |index| index.includes?("topics_pinned_at_index") && index.includes?("(pinned_at) WHERE (pinned_at IS NOT NULL)") }.should be_true
+    indexes.any? { |index| index.includes?("topics_last_active_at_id_index") && index.includes?("(last_active_at, id)") }.should be_true
+    indexes.any? { |index| index.includes?("topics_node_id_last_active_at_id_index") && index.includes?("(node_id, last_active_at, id)") }.should be_true
   end
 
   it "lets admins set an explicit pin state without changing activity, content, counters, notifications or read positions" do

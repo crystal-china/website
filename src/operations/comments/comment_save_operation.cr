@@ -62,19 +62,4 @@ class Comment::SaveOperation
       add_error :comment_section_id_or_parent_id, r("validations.comment_target_conflict").t
     end
   end
-
-  # 初始化新评论的表情反馈数据。
-  private def initialize_reaction_counts : Nil
-    reaction_counts.value = Comment::ReactionCounts.from_json(
-      {
-        👍:  0,
-        👎:  0,
-        😄:  0,
-        ❤️: 0,
-        🎉:  0,
-        😕:  0,
-        👀️: 0,
-      }.to_json
-    )
-  end
 end

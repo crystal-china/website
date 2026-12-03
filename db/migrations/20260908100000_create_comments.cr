@@ -39,9 +39,21 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
       add children_count : Int32, default: 0
 
       # 各 emoji 票数的反规范化汇总，由投票事务同步维护，避免渲染时逐票聚合。
-      add vote_counts : JSON::Any
+      add reaction_counts : JSON::Any, default: JSON.parse({
+        "❤️" => 0, "👍" => 0, "👎" => 0, "😄" => 0, "😕" => 0, "👀️" => 0, "🎉" => 0,
+      }.to_json)
       add_timestamps
     end
+
+    # 根据各表情的缓存计数生成净分，计数变化时由数据库自动更新。
+    execute <<-SQL
+      ALTER TABLE comments
+      ADD score integer GENERATED ALWAYS AS (
+        COALESCE((reaction_counts ->> '👍')::integer, 0)
+        + COALESCE((reaction_counts ->> '❤️')::integer, 0)
+        - COALESCE((reaction_counts ->> '👎')::integer, 0)
+      ) STORED NOT NULL
+      SQL
 
     require_nullability_relation(:both_null_or_both_non_null, :comments, ["parent_id", "root_id"])
 
@@ -53,6 +65,8 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     )
 
     create_index :comments, [:root_id, :floor], unique: true
+    create_index :comments, [:comment_section_id, :score, :id], where_raw: "soft_deleted_at IS NULL"
+    create_index :comments, [:root_id, :score, :id], where_raw: "soft_deleted_at IS NULL"
 
     add_counters_for(
       source_table: "comments",
