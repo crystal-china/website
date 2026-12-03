@@ -140,6 +140,27 @@ class Db::Seed::SampleData < LuckyTask::Task
       )
     end.to_a
 
+    # 第一篇主题保留作者和管理员各一次编辑，可从编辑时间打开历史预览。
+    # 拉开示例快照时间，避免连续执行的 seed 编辑被十五分钟间隔跳过。
+    SaveContentRevision.update!(
+      ContentRevisionQuery.new.for_source(topics[0]).id.desc_order.first,
+      created_at: topics[0].created_at
+    )
+    topics[0] = UpdateTopic.update!(
+      topics[0],
+      content: "#{topics[0].content}\n\n【作者补充】先完成配置读取，再逐步增加校验与报告。",
+      actor_id: users[1].id
+    )
+    SaveContentRevision.update!(
+      ContentRevisionQuery.new.for_source(topics[0]).id.desc_order.first,
+      created_at: now - 1.hour
+    )
+    topics[0] = UpdateTopic.update!(
+      topics[0],
+      content: "#{topics[0].content}\n\n【管理员整理】补充内容已保留，欢迎继续讨论具体示例。",
+      actor_id: users[0].id
+    )
+
     # 小明关注第一篇和第二篇主题；管理员关注小明的第一篇主题。
     [{topics[0], users[1]}, {topics[1], users[1]}, {topics[0], users[0]}].each do |topic, follower|
       SaveTopicFollow.create!(topic_id: topic.id, follower_id: follower.id)
@@ -177,7 +198,8 @@ class Db::Seed::SampleData < LuckyTask::Task
         topic,
         title: "【#{label}】#{topic.title}",
         closed_at: now - 1.hour,
-        closed_by_id: closer.id
+        closed_by_id: closer.id,
+        actor_id: closer.id
       )
     end
 
@@ -514,7 +536,12 @@ class Db::Seed::SampleData < LuckyTask::Task
     edited = CreateComment.create!(
       comment_section_id: thread.id,
       user_id: author.id,
+      created_at: Time.utc - 1.hour,
       content: "【作者编辑】建议先分别测试有效配置、文件不存在、JSON 无效和字段类型错误，再决定是否抽取统一的错误对象。"
+    )
+    SaveContentRevision.update!(
+      ContentRevisionQuery.new.for_source(edited).id.desc_order.first,
+      created_at: edited.created_at
     )
     UpdateComment.update!(
       edited,
@@ -693,7 +720,8 @@ class Db::Seed::SampleData < LuckyTask::Task
         topic,
         title: "【#{label}】#{topic.title}",
         created_at: at,
-        last_active_at: at
+        last_active_at: at,
+        actor_id: users[0].id
       )
 
       if read

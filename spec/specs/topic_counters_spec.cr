@@ -45,7 +45,7 @@ describe "Topic counters" do
     deleted = counter_topic(user, node, soft_deleted_at: Time.utc)
     topic_counter_values(user, node).should eq({1, 1, 1})
     topic_counter_values(other, empty_node).should eq({1, 0, 0})
-    UpdateTopic.update!(kept, title: "编辑不影响数量")
+    UpdateTopic.update!(kept, title: "编辑不影响数量", actor_id: kept.user_id)
     topic_counter_values(user, node).should eq({1, 1, 1})
     DeleteTopic.delete!(kept)
     topic_counter_values(user, node).should eq({0, 0, 0})
@@ -74,7 +74,7 @@ describe "Topic counters" do
     topic = UpdateTopic.update!(topic, node_id: second.id)
     topic_counter_values(user, first).should eq({1, 0, 1})
     second.reload.topics_count.should eq(1)
-    topic = UpdateTopic.update!(topic, node_id: second.id, title: "同一节点重复保存")
+    topic = UpdateTopic.update!(topic, node_id: second.id, title: "同一节点重复保存", actor_id: topic.user_id)
     topic_counter_values(user, second).should eq({1, 1, 1})
     edited_at = topic.edited_at
 
@@ -96,7 +96,7 @@ describe "Topic counters" do
     second = counter_node("failed-destination")
     topic = counter_topic(user, first)
 
-    UpdateTopic.update(topic, node_id: second.id, content: "") do |operation, _|
+    UpdateTopic.update(topic, node_id: second.id, content: "", actor_id: topic.user_id) do |operation, _|
       operation.saved?.should be_false
     end
 

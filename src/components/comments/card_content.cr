@@ -68,10 +68,10 @@ class Comments::CardContent < BaseComponent
         end
 
         if (edited_at = comment.edited_at)
-          local_time(
-            edited_at,
-            r(".edited_at").t(time: relative_time(edited_at)),
-            class: "text-gray-500"
+          mount(
+            Shared::EditHistory,
+            record: comment,
+            label: r(".edited_at").t(time: relative_time(edited_at))
           )
         end
 

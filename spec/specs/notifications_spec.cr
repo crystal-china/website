@@ -771,9 +771,9 @@ describe "Notifications" do
     notification.user_id.should eq(author.id)
     notification.kind.should eq(Notification::Kind::Mention)
 
-    UpdateComment.update!(root, content: "@xiaoming 编辑时提及自己")
+    UpdateComment.update!(root, content: "@xiaoming 编辑时提及自己", actor_id: root.user_id)
     NotificationQuery.new.for_target(root).first.user_id.should eq(author.id)
-    UpdateTopic.update!(topic, content: "@xiaoming 主题里提及自己")
+    UpdateTopic.update!(topic, content: "@xiaoming 主题里提及自己", actor_id: topic.user_id)
     NotificationQuery.new.for_target(topic).first.user_id.should eq(author.id)
     new_topic = CreateTopic.create!(user_id: author.id, node_id: topic.node_id, title: "自我提及", content: "@xiaoming")
     NotificationQuery.new.for_target(new_topic).first.user_id.should eq(author.id)
@@ -824,8 +824,8 @@ describe "Notifications" do
     NotificationQuery.new.user_id(code_user.id).any?.should be_false
     NotificationQuery.new.user_id(mentioned.id).update(read_at: Time.utc)
 
-    comment = UpdateComment.update!(comment, content: "@xiaoming @new_friend @new_friend")
-    UpdateComment.update!(comment, content: "@xiaoming @new_friend 再次编辑")
+    comment = UpdateComment.update!(comment, content: "@xiaoming @new_friend @new_friend", actor_id: comment.user_id)
+    UpdateComment.update!(comment, content: "@xiaoming @new_friend 再次编辑", actor_id: comment.user_id)
     NotificationQuery.new.for_target(comment).select_count.should eq(2)
     NotificationQuery.new.user_id(mentioned.id).first.read_at.should_not be_nil
     NotificationQuery.new.user_id(added.id).first.kind.should eq(Notification::Kind::Mention)
@@ -835,9 +835,9 @@ describe "Notifications" do
     author = UserFactory.create
     users = Array.new(7) { |index| UserFactory.create &.nickname("被提及#{index}") }
     topic = notification_topic(author)
-    topic = UpdateTopic.update!(topic, content: users.map { |user| "@#{user.login_name}" }.join(" "))
+    topic = UpdateTopic.update!(topic, content: users.map { |user| "@#{user.login_name}" }.join(" "), actor_id: topic.user_id)
     NotificationQuery.new.for_target(topic).select_count.should eq(5)
-    UpdateTopic.update!(topic, content: "#{topic.content} 再次编辑")
+    UpdateTopic.update!(topic, content: "#{topic.content} 再次编辑", actor_id: topic.user_id)
     NotificationQuery.new.for_target(topic).select_count.should eq(5)
 
     new_topic = CreateTopic.create!(user_id: author.id, node_id: topic.node_id, title: "提及", content: "@#{users.last.login_name}")
@@ -854,7 +854,7 @@ describe "Notifications" do
     topic = notification_topic(author)
     content = users.map { |user| "@#{user.login_name}" }.join(" ")
 
-    UpdateTopic.update!(topic, content: content)
+    UpdateTopic.update!(topic, content: content, actor_id: topic.user_id)
 
     recipients = NotificationQuery.new.for_target(topic).results.map(&.user_id)
     recipients.to_set.should eq(users.first(5).map(&.id).to_set)
@@ -882,7 +882,7 @@ describe "Notifications" do
 
     正文里提及 @#{mentioned.login_name}中文。
     MARKDOWN
-    topic = UpdateTopic.update!(topic, content: content)
+    topic = UpdateTopic.update!(topic, content: content, actor_id: topic.user_id)
 
     notifications = NotificationQuery.new.for_target(topic).results
     notifications.map(&.user_id).should eq([mentioned.id])
@@ -897,7 +897,8 @@ describe "Notifications" do
     topic = notification_topic(author)
     topic = UpdateTopic.update!(
       topic,
-      content: "[@#{mentioned.login_name}]\n\n[@#{mentioned.login_name.upcase}]: https://example.com/profile"
+      content: "[@#{mentioned.login_name}]\n\n[@#{mentioned.login_name.upcase}]: https://example.com/profile",
+      actor_id: author.id
     )
 
     topic.content_html.not_nil!.should contain(%(href="https://example.com/profile"))
@@ -1005,7 +1006,7 @@ describe "Notifications" do
     response.status_code.should eq(404)
     response.body.should contain("评论已删除或暂不可见")
 
-    topic = UpdateTopic.update!(topic, content: "@#{responder.login_name}")
+    topic = UpdateTopic.update!(topic, content: "@#{responder.login_name}", actor_id: topic.user_id)
     notification = NotificationQuery.new.for_target(topic).first
 
     TopicQuery.new.id(topic.id).delete
@@ -1031,8 +1032,8 @@ describe "Notifications" do
     notification.excerpt.size.should eq(120)
 
     UpdateUser.update!(responder, nickname: "新名字")
-    UpdateTopic.update!(topic, title: "新主题标题", content: "编辑后的主题正文")
-    UpdateComment.update!(comment, content: "编辑后的评论正文")
+    UpdateTopic.update!(topic, title: "新主题标题", content: "编辑后的主题正文", actor_id: topic.user_id)
+    UpdateComment.update!(comment, content: "编辑后的评论正文", actor_id: comment.user_id)
     notification = NotificationQuery.find(notification.id)
     notification.actor_id.should eq(responder.id)
     notification.source_title.should eq(topic.title)

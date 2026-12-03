@@ -72,9 +72,10 @@ HYPER
               )
 
               if (edited_at = topic.edited_at)
-                local_time(
-                  edited_at,
-                  r(".edited_at").t(time: relative_time(edited_at))
+                mount(
+                  Shared::EditHistory,
+                  record: topic,
+                  label: r(".edited_at").t(time: relative_time(edited_at))
                 )
               end
             end

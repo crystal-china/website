@@ -240,6 +240,17 @@ zh-CN:
     view_count:
       other: "%{count}次阅读"
 
+  content_history:
+    dialog:
+      title: 编辑历史
+    list:
+      empty: 暂无已保存的版本。
+      loading: 正在读取历史...
+      title: 编辑历史
+    version_label:
+      edited_by: 由 %{name} 编辑
+      unknown_editor: 编辑者未知
+
   doc_layout:
     comments_invitation: 欢迎在评论区留下你的见解、问题或建议
     created_at: "创建于：%Y年%m月%d日"

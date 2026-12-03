@@ -242,6 +242,17 @@ en:
       one: "%{count} view"
       other: "%{count} views"
 
+  content_history:
+    dialog:
+      title: Edit history
+    list:
+      empty: No saved versions yet.
+      loading: Loading history...
+      title: Edit history
+    version_label:
+      edited_by: Edited by %{name}
+      unknown_editor: Editor unknown
+
   doc_layout:
     comments_invitation: Share your thoughts, questions and suggestions in the comments
     created_at: "Created: %Y-%m-%d"

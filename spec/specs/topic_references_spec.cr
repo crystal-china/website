@@ -110,12 +110,12 @@ describe "Topic references" do
     TopicReferenceQuery.new.any?.should be_false
     NotificationQuery.new.user_id(owner.id).any?.should be_false
 
-    source = UpdateTopic.update!(source, content: "参考 ##{target.id}")
+    source = UpdateTopic.update!(source, content: "参考 ##{target.id}", actor_id: source.user_id)
 
     TopicReferenceQuery.new.topic_id(target.id).select_count.should eq(1)
     NotificationQuery.new.user_id(owner.id).select_count.should eq(1)
 
-    UpdateTopic.update!(source, content: "[相关主题](/forum/#{target.id})")
+    UpdateTopic.update!(source, content: "[相关主题](/forum/#{target.id})", actor_id: source.user_id)
 
     TopicReferenceQuery.new.any?.should be_false
     NotificationQuery.new.user_id(owner.id).select_count.should eq(1)
@@ -138,16 +138,16 @@ describe "Topic references" do
     notice.url.should eq("/forum/#{source.id}")
     owner.reload.unread_notifications_count.should eq(1)
 
-    source = UpdateTopic.update!(source, content: "补充说明 ##{target.id}")
+    source = UpdateTopic.update!(source, content: "补充说明 ##{target.id}", actor_id: source.user_id)
 
     TopicReferenceQuery.new.topic_id(target.id).first.id.should eq(reference.id)
     NotificationQuery.new.user_id(owner.id).select_count.should eq(1)
 
-    source = UpdateTopic.update!(source, content: "移除引用")
+    source = UpdateTopic.update!(source, content: "移除引用", actor_id: source.user_id)
 
     TopicReferenceQuery.new.topic_id(target.id).any?.should be_false
 
-    UpdateTopic.update!(source, content: "重新引用 ##{target.id}")
+    UpdateTopic.update!(source, content: "重新引用 ##{target.id}", actor_id: source.user_id)
 
     TopicReferenceQuery.new.topic_id(target.id).select_count.should eq(1)
     NotificationQuery.new.user_id(owner.id).select_count.should eq(1)
@@ -309,7 +309,7 @@ describe "Topic references" do
 
     source = reference_topic(author, node, "##{own_target.id} ##{deleted_target.id} #9223372036854775807")
 
-    UpdateTopic.update!(source, content: "引用自己 ##{source.id}，以及自己的其他主题 ##{own_target.id}")
+    UpdateTopic.update!(source, content: "引用自己 ##{source.id}，以及自己的其他主题 ##{own_target.id}", actor_id: source.user_id)
 
     TopicReferenceQuery.new.select_count.should eq(1)
     TopicReferenceQuery.new.first.topic_id.should eq(own_target.id)
@@ -387,7 +387,7 @@ describe "Topic references" do
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
 
-    operation = UpdateTopic.new(source, title: "x" * (Topic::MAX_TITLE_LENGTH + 1), content: "##{target.id}")
+    operation = UpdateTopic.new(source, title: "x" * (Topic::MAX_TITLE_LENGTH + 1), content: "##{target.id}", actor_id: source.user_id)
 
     operation.save.should be_false
 
@@ -397,7 +397,7 @@ describe "Topic references" do
     TopicQuery.find(source.id).content.should eq("正文")
 
     AppDatabase.transaction do
-      UpdateTopic.update!(source, content: "##{target.id}")
+      UpdateTopic.update!(source, content: "##{target.id}", actor_id: source.user_id)
       TopicReferenceQuery.new.select_count.should eq(1)
       NotificationQuery.new.user_id(owner.id).select_count.should eq(1)
 
