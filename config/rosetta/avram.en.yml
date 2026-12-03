@@ -86,6 +86,7 @@ en:
     view_count: View count
   avram:
     attribute_variants: *fields
+    default_error_message: is invalid
     error: "%{field} %{message}"
     validate_acceptance_of: must be accepted
     validate_at_most_one_filled: must be blank
