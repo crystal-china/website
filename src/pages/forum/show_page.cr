@@ -213,8 +213,8 @@ HYPER
         )
 
         mount(
-          Forum::ScoreCard,
-          topic_id: topic.id,
+          Shared::ScoreCard,
+          id: "topic-#{topic.id}-score",
           score: topic.score
         )
       end

@@ -32,9 +32,12 @@ describe "Topic reactions" do
         buttons.first.xpath_node("./span[2]").not_nil!.content.should eq("1")
         score_card.xpath_nodes("./span").size.should eq(1)
         score_card.xpath_node("./span[1]").not_nil!.content.should eq("2")
-        score_card.xpath_node("./img").not_nil!["src"].should contain("/svgs/score")
+        score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+        score_card.xpath_node("./img").not_nil!["class"].split.should contain("opacity-100")
+        score_card.xpath_node("./span[1]").not_nil!["class"].split.should contain("text-black")
         score_card.xpath_node("./img").not_nil!["alt"].should eq("得分")
         score_card["title"].should eq("得分 = 👍 + ❤️ − 👎")
+        score_card["class"].split.should_not contain("flex-row-reverse")
         score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
         score_card["hx-patch"]?.should be_nil
 
@@ -69,12 +72,12 @@ describe "Topic reactions" do
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       [
-        {"❤️", ["❤️"], 1},
-        {"👍", ["❤️", "👍"], 2},
-        {"👎", ["👎"], -1},
-        {"❤️", ["❤️"], 1},
-        {"❤️", [] of String, 0},
-      ].each do |reaction_type, expected_types, expected_score|
+        {"❤️", ["❤️"], 1, "text-black", "opacity-100"},
+        {"👍", ["❤️", "👍"], 2, "text-black", "opacity-100"},
+        {"👎", ["👎"], -1, "text-red-700", "opacity-100"},
+        {"❤️", ["❤️"], 1, "text-black", "opacity-100"},
+        {"❤️", [] of String, 0, "text-gray-500", "opacity-40"},
+      ].each do |reaction_type, expected_types, expected_score, expected_color, expected_opacity|
         response = client.patch(path, topic_id: topic.id, reaction_type: reaction_type)
         document = XML.parse_html(response.body)
         reaction_partial = document.xpath_node("//hx-partial[@hx-target='closest div']").not_nil!
@@ -96,6 +99,9 @@ describe "Topic reactions" do
         end
         score_card["id"].should eq("topic-#{topic.id}-score")
         score_card.xpath_node("./span[1]").not_nil!.content.should eq(expected_score.to_s)
+        score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+        score_card.xpath_node("./img").not_nil!["class"].split.should contain(expected_opacity)
+        score_card.xpath_node("./span[1]").not_nil!["class"].split.should contain(expected_color)
         score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
         topic.reload.score.should eq(expected_score)
         ReactionQuery.new.topic_id(topic.id).user_id(reader.id).map(&.reaction_type).sort.should eq(expected_types.sort)
@@ -114,21 +120,45 @@ describe "Topic reactions" do
       [{"comment_id", comment.id, 7}, {"doc_id", doc.id, 3}].each do |key, id, button_count|
         path = "/htmx/reaction?#{key}=#{id}&backdoor_user_id=#{author.id}"
 
-        [1, 0].each do |expected_count|
-          response = client.patch(path, reaction_type: "👍")
+        [
+          {"👍", "👍", 1, "text-black", "opacity-100"},
+          {"👍", nil, 0, "text-gray-500", "opacity-40"},
+          {"👎", "👎", -1, "text-red-700", "opacity-100"},
+        ].each do |reaction_type, selected_type, expected_score, expected_color, expected_opacity|
+          response = client.patch(path, reaction_type: reaction_type)
           document = XML.parse_html(response.body)
           partial = document.xpath_node("//hx-partial[@hx-target='closest div']").not_nil!
           buttons = partial.xpath_nodes("./button")
 
           response.status_code.should eq(200)
-          document.xpath_nodes("//hx-partial").size.should eq(1)
-          document.xpath_node("//*[contains(@id, '-score')]").should be_nil
+          partial.xpath_node("./div[contains(@id, '-score')]").should be_nil
+          if key == "comment_id"
+            document.xpath_nodes("//hx-partial").size.should eq(2)
+            score_partial = document.xpath_node("//hx-partial[@hx-target='#comment-#{id}-score']").not_nil!
+            score_card = score_partial.xpath_node("./div[@id='comment-#{id}-score']").not_nil!
+
+            score_partial["hx-swap"].should eq("outerHTML show:none")
+            score_card.xpath_node("./span").not_nil!.content.should eq(expected_score.to_s)
+            score_card.xpath_node("./span").not_nil!["class"].split.should contain(expected_color)
+            score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+            score_card.xpath_node("./img").not_nil!["class"].split.should contain(expected_opacity)
+            score_card.xpath_node("./img").not_nil!["class"].split.should contain("h-4")
+            score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
+            score_card["title"].should eq("得分 = 👍 + ❤️ − 👎")
+            score_card["class"].split.should contain("flex-row-reverse")
+            score_card["class"].split.should_not contain("border")
+            score_card["class"].split.should_not contain("bg-gray-50")
+          else
+            document.xpath_nodes("//hx-partial").size.should eq(1)
+            document.xpath_node("//*[contains(@id, '-score')]").should be_nil
+          end
+          document.xpath_node("//*[starts-with(@id, 'topic-')][contains(@id, '-score')]").should be_nil
           partial["hx-swap"].should eq("innerHTML show:none")
           buttons.size.should eq(button_count)
           buttons.each do |button|
             values = JSON.parse(button["hx-vals"])
             type = values["reaction_type"].as_s
-            count = type == "👍" ? expected_count : 0
+            count = type == selected_type ? 1 : 0
 
             values[key].as_i64.should eq(id)
             values.as_h.has_key?("topic_id").should be_false
@@ -136,6 +166,45 @@ describe "Topic reactions" do
             button.xpath_node("./span[2]").not_nil!.content.should eq(count.to_s)
             button["class"].includes?("reaction-button-selected").should eq(count == 1)
           end
+        end
+      end
+    end
+  end
+
+  it "renders compact scores for roots and replies before any reaction request" do
+    author = UserFactory.create
+    doc = SaveDoc.create!(path_index: "/docs/comment-score-ui", content: "Document")
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Root")
+    reply = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Long reply " * 30)
+    zero_reply = ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Zero score")
+    ToggleReaction.run!(comment_id: root.id, user_id: author.id, reaction_type: "👎")
+    ToggleReaction.run!(comment_id: reply.id, user_id: author.id, reaction_type: "❤️")
+
+    {nil, author}.each do |viewer|
+      {
+        "comment_section_id=#{section.id}" => [{root, -1, "text-red-700", "opacity-100"}],
+        "root_id=#{root.id}"               => [{reply, 1, "text-black", "opacity-100"}, {zero_reply, 0, "text-gray-500", "opacity-40"}],
+      }.each do |target, expected|
+        path = "/htmx/comments?#{target}"
+        path += "&backdoor_user_id=#{viewer.id}" if viewer
+        response = ApiClient.new.get(path)
+        document = XML.parse_html(response.body)
+
+        response.status_code.should eq(200)
+        expected.each do |comment, score, color, opacity|
+          score_card = document.xpath_node("//article[@id='comment-#{comment.id}']//header//div[@id='comment-#{comment.id}-score']").not_nil!
+
+          document.xpath_nodes("//div[@id='comment-#{comment.id}-score']").size.should eq(1)
+          document.xpath_node("//footer[@id='comment-#{comment.id}-footer']//div[@id='comment-#{comment.id}-score']").should be_nil
+          score_card["class"].split.should contain("flex-row-reverse")
+          score_card["class"].split.should_not contain("border")
+          score_card["class"].split.should_not contain("bg-gray-50")
+          score_card.xpath_node("./span").not_nil!.content.should eq(score.to_s)
+          score_card.xpath_node("./span").not_nil!["class"].split.should contain(color)
+          score_card.xpath_node("./img").not_nil!["class"].split.should contain(opacity)
+          score_card.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/star.svg"))
+          score_card.xpath_node(".//button | .//*[@hx-patch]").should be_nil
         end
       end
     end

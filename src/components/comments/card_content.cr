@@ -57,6 +57,13 @@ class Comments::CardContent < BaseComponent
       end
 
       div class: "ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 text-xs leading-none" do
+        mount(
+          Shared::ScoreCard,
+          id: "comment-#{comment.id}-score",
+          score: comment.score,
+          compact: true
+        )
+
         a(
           href: "#comment-#{comment.id}",
           class: "inline-flex items-center text-sky-700 underline decoration-dotted underline-offset-2"
