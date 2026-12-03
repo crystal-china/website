@@ -17,15 +17,16 @@ script=build_scripts/bin/crystal_build_arm64_binary
 # 保留远端同名的未压缩归档，供下次 rsync 增量传输使用。
 rm -f -- bin/crystal-china.tar
 podman save -o bin/crystal-china.tar localhost/crystal-china:latest
-ssh pi 'mkdir -p ~/apps/crystal_china_production/bin'
+ssh crystal_china 'mkdir -p ~/apps/crystal_china_production/bin'
 
-rsync -vz --progress --stats bin/crystal-china.tar pi:apps/crystal_china_production/bin/crystal-china.tar
+rsync -vz --progress --stats bin/crystal-china.tar crystal_china:apps/crystal_china_production/bin/crystal-china.tar
 
-ssh pi 'podman load -i ~/apps/crystal_china_production/bin/crystal-china.tar'
+ssh crystal_china 'podman load -i ~/apps/crystal_china_production/bin/crystal-china.tar'
 
 # podman save localhost/crystal-china | ssh pi 'podman load'
 
 # podman image scp localhost/crystal-china:latest pi::
 
+echo
 echo 'Build task run:'
 echo "$script ./tasks.cr -o bin/tasks"
