@@ -3,6 +3,7 @@ class Comments::Created < BaseComponent
   needs pagination : Comments::Pagination
   needs comment_id : Int64
   needs topic : Topic?
+  needs flash : Lucky::FlashStore
 
   def render : Nil
     mount(
@@ -28,6 +29,10 @@ class Comments::Created < BaseComponent
           )
         end
       end
+    end
+
+    tag("hx-partial", hx_target: "#page-flash", hx_swap: "innerHTML show:none") do
+      mount Shared::FlashMessages, flash: flash
     end
   end
 end

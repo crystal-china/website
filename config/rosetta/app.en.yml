@@ -172,6 +172,9 @@ en:
       floor: "#%{floor}"
       reply_to: 'Reply to #%{floor} @%{login_name}'
       reply_to_deleted: Reply to a deleted comment
+    feedback:
+      posted: Posted successfully
+      updated: Updated successfully
     load_more_button:
       load_more: Load more comments
       no_more: No more comments

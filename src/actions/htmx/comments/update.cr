@@ -28,15 +28,16 @@ class Htmx::Comments::Update < CommentAction
     end
 
     context.response.headers["X-Draft-Saved"] = "true"
+    flash.success = r("comments.feedback.updated").t
 
     q = CommentQuery.new.id(comment.id).preload_user
     q = q.preload_parent &.preload_user
 
     component(
-      ::Comments::CardContent,
+      ::Comments::Updated,
       formatter: formatter,
       comment: q.first,
-      highlight: true,
+      flash: flash,
     )
   end
 end

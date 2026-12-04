@@ -37,13 +37,15 @@ class Htmx::Comments::Create < CommentAction
     end
 
     context.response.headers["X-Draft-Saved"] = "true"
+    flash.success = r("comments.feedback.posted").t
 
     component(
       ::Comments::Created,
       formatter: formatter,
       pagination: pagination,
       comment_id: comment.id,
-      topic: topic
+      topic: topic,
+      flash: flash
     )
   end
 end

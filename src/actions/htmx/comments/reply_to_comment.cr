@@ -32,13 +32,15 @@ class Htmx::Comments::ReplyToComment < CommentAction
     root_comment = CommentQuery.find(root_id)
 
     context.response.headers["X-Draft-Saved"] = "true"
+    flash.success = r("comments.feedback.posted").t
 
     component(
       ::Comments::ChildCreated,
       formatter: formatter,
       pagination: pagination,
       comment_id: reply.id,
-      root_comment: root_comment
+      root_comment: root_comment,
+      flash: flash
     )
   end
 end
