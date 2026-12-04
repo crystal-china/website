@@ -59,6 +59,35 @@ describe UserHtmlSanitizer do
     html.should contain(%(style="user-select: none;"))
   end
 
+  it "preserves diff code blocks and highlighting after sanitizing" do
+    rendered = UserMarkdown.render(<<-MARKDOWN)
+    测试一下 diff
+
+    ```diff
+    diff --git a/app.yml b/app.yml
+    --- a/app.yml
+    +++ b/app.yml
+    @@ -1,2 +1,3 @@
+    -  newest: Newest
+    +  sort_selector:
+    +    newest: Newest
+    +#1234 @example
+    ```
+    MARKDOWN
+    document = XML.parse_html(rendered[:html])
+    code = document.xpath_node("//pre/code").not_nil!
+
+    code.xpath_nodes(".//span[@class='gd']").map(&.content).join.should contain("-  newest: Newest")
+    code.xpath_nodes(".//span[@class='gi']").map(&.content).join.should contain("+  sort_selector:")
+    code.xpath_nodes(".//span[@class='gh']").map(&.content).join.should contain("diff --git")
+    code.xpath_nodes(".//span[@class='gu']").map(&.content).join.should contain("@@ -1,2 +1,3 @@")
+    code.content.should contain("+#1234 @example")
+    code.content.should_not contain("```")
+    code.xpath_nodes(".//a").should be_empty
+    rendered[:mentions].should be_empty
+    rendered[:referenced_topic_ids].should be_empty
+  end
+
   it "links valid mentions without requiring an existing user or changing the source" do
     content = "谢谢 @_zw_963，感谢你_。还有 @a_b_c、@Some.User-23 和 @Crystalist_123456。"
     original = content.dup
