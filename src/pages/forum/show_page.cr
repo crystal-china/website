@@ -138,15 +138,15 @@ HYPER
         id: "form_with_comments",
         class: "mt-10 space-y-6 [&:has([data-topic-closed])_[data-comment-reply]]:hidden"
       ) do
-        render_comments_placeholder(
-          comment_section_id: comment_section.id,
-          focused_comment_id: focused_comment_id
-        )
-
         mount(
           Forum::ReplyForm,
           topic: topic,
           comment_section_id: comment_section.id
+        )
+
+        render_comments_placeholder(
+          comment_section_id: comment_section.id,
+          focused_comment_id: focused_comment_id
         )
       end
     end

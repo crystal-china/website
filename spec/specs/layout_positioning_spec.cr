@@ -89,7 +89,7 @@ describe "Page positioning" do
     end
   end
 
-  it "puts topic replies before the editor but keeps the document editor first" do
+  it "puts the editor before comments on both topics and documents" do
     user = UserFactory.create
     node = SaveNode.create!(name: "评论布局", slug: "comment-layout", summary: "评论布局测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "评论顺序", content: "测试正文")
@@ -105,7 +105,7 @@ describe "Page positioning" do
       section.xpath_node(".//form//div[@id='comments']").should be_nil
 
       if path.starts_with?("/forum/")
-        section.xpath_node("./div[@id='comments']/following-sibling::div[@id='topic-#{topic.id}-reply-form']/form[@id='tab-form']").should_not be_nil
+        section.xpath_node("./div[@id='topic-#{topic.id}-reply-form']/following-sibling::div[@id='comments']").should_not be_nil
       else
         section.xpath_node("./form[@id='tab-form']/following-sibling::div[@id='comments']").should_not be_nil
       end
