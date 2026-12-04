@@ -177,12 +177,9 @@ en:
       load_more: Load more comments
       no_more: No more comments
     toolbar:
-      newest: Newest
-      oldest: Oldest
       reply_count:
         one: "%{count} reply"
         other: "%{count} replies"
-      top: Top
 
   common:
     account_history: Account history
@@ -528,6 +525,10 @@ en:
     score_card:
       help: "Score = 👍 + ❤️ − 👎"
       score: Score
+    sort_selector:
+      newest: Newest
+      oldest: Oldest
+      top: Top
     user_profile_form:
       confirm_remove_password: Remove the local password? Old sessions will be invalidated. The user will need OAuth or a password reset to sign in.
       confirmation_placeholder: Enter the new password again

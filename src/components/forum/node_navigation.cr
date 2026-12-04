@@ -3,6 +3,7 @@ class Forum::NodeNavigation < BaseComponent
   needs node : Node? = nil
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
+  needs order_by : String = "desc"
   needs unread_node_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -33,8 +34,9 @@ class Forum::NodeNavigation < BaseComponent
     li class: "shrink-0" do
       link(
         to: Forum::Index.with(
-          following: followed_topics? ? true : nil,
-          only_show_unread: only_show_unread? ? true : nil
+          following: followed_topics?,
+          only_show_unread: only_show_unread?,
+          order_by: order_by
         ),
         class: node_link_classes(active: node.nil?)
       ) do
@@ -48,8 +50,9 @@ class Forum::NodeNavigation < BaseComponent
       link(
         to: Forum::Index.with(
           node: listed_node.slug,
-          following: followed_topics? ? true : nil,
-          only_show_unread: only_show_unread? ? true : nil
+          following: followed_topics?,
+          only_show_unread: only_show_unread?,
+          order_by: order_by
         ),
         class: node_link_classes(active: node.try(&.id) == listed_node.id)
       ) do

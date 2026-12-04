@@ -6,6 +6,7 @@ abstract class ForumLayout < MainLayout
   # 左侧节点导航，需要知道当前筛选状态
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
+  needs order_by : String = "desc"
   needs unread_node_ids : Set(Int64) = Set(Int64).new
 
   abstract def forum_content : Nil
@@ -38,6 +39,7 @@ abstract class ForumLayout < MainLayout
             node: current_node,
             followed_topics: followed_topics?,
             only_show_unread: only_show_unread?,
+            order_by: order_by,
             unread_node_ids: unread_node_ids
           )
 

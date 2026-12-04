@@ -59,10 +59,14 @@ HYPER
 
         # 排序按钮，只在展开的时候显示。
         if expanded?
+          paths = {"desc", "score", "asc"}.to_h do |order|
+            {order, Htmx::Comments::Index.with(root_id: comment.id, order_by: order).path}
+          end
+
           div id: "comment-#{comment.id}-replies-sort", class: "comment-replies-sort" do
             mount(
-              Comments::SortSelector,
-              url: Htmx::Comments::Index.with(root_id: comment.id).path,
+              Shared::SortSelector,
+              paths: paths,
               target_id: "comment-#{comment.id}-replies",
               order_by: order_by
             )

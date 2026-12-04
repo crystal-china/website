@@ -63,7 +63,7 @@ describe "Forum topic header" do
     reader = UserFactory.create
     node = SaveNode.create!(name: "返回列表", slug: "back-to-list", summary: "返回测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "返回入口", content: "正文")
-    fallback_path = Forum::Index.with(node: node.slug, following: true, only_show_unread: true).path
+    fallback_path = Forum::Index.with(node: node.slug, following: true, only_show_unread: true, order_by: "desc").path
     path = "/forum/#{topic.id}?node=#{node.slug}&following=true&only_show_unread=true&backdoor_user_id=#{reader.id}"
 
     {"zh-CN" => "返回", "en" => "Back"}.each do |locale, label|

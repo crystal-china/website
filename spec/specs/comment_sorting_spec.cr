@@ -43,7 +43,7 @@ describe "Comment sorting" do
 
         response.status_code.should eq(200)
         document.xpath_nodes("//article").map(&.["id"]).should eq(expected.first(App::SMALL_PER_PAGE).map { |comment| "comment-#{comment.id}" })
-        document.xpath_nodes("//a[contains(@href, 'order_by=')]").map(&.content).should eq(["最早", "最新", "高赞"])
+        document.xpath_nodes("//a[contains(@href, 'order_by=')]").map(&.content).should eq(["最新", "高赞", "最早"])
         document.xpath_node("//input[@name='order_by']").not_nil!["value"].should eq(order)
 
         if order == "score"

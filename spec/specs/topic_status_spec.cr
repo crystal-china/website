@@ -396,7 +396,7 @@ describe "Topic status" do
       reopen_button.xpath_node("./img").not_nil!["class"].should eq("icon-action-image")
 
       response = ApiClient.new.get("/forum?locale=#{locale}")
-      item = XML.parse_html(response.body).xpath_node("//article[.//h2/a[@href='/forum/#{topic.id}']]").not_nil!
+      item = XML.parse_html(response.body).xpath_node("//article[.//h2/a[@href='/forum/#{topic.id}?following=false&only_show_unread=false&order_by=desc']]").not_nil!
 
       item.content.should contain(labels[0])
     end

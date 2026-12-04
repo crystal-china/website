@@ -36,7 +36,8 @@ describe "Comment replies toolbar" do
     collapse["script"].should contain("add @hidden to #comment-#{root.id}-replies-sort")
     sort_links.map { |link| link["hx-target"] }.should eq(Array.new(3, "#comment-#{root.id}-replies"))
 
-    response = ApiClient.new.get(sort_links.first["hx-get"])
+    oldest_link = sort_links.find { |link| URI.parse(link["hx-get"]).query_params["order_by"]? == "asc" }.not_nil!
+    response = ApiClient.new.get(oldest_link["hx-get"])
     document = XML.parse_html(response.body)
 
     response.status_code.should eq(200)

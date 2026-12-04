@@ -11,9 +11,13 @@ class Comments::Toolbar < BaseComponent
         class: "text-base font-medium text-gray-900"
       )
 
+      paths = {"desc", "score", "asc"}.to_h do |order|
+        {order, "#{pagination[:url]}&order_by=#{order}"}
+      end
+
       mount(
-        Comments::SortSelector,
-        url: pagination[:url],
+        Shared::SortSelector,
+        paths: paths,
         target_id: html_id,
         order_by: pagination[:order_by]
       )

@@ -177,11 +177,8 @@ zh-CN:
       load_more: 加载更多评论
       no_more: 没有更多评论了
     toolbar:
-      newest: 最新
-      oldest: 最早
       reply_count:
         other: "共 %{count} 条回复"
-      top: 高赞
 
   common:
     account_history: 账户记录
@@ -522,6 +519,10 @@ zh-CN:
     score_card:
       help: "得分 = 👍 + ❤️ − 👎"
       score: 得分
+    sort_selector:
+      newest: 最新
+      oldest: 最早
+      top: 高赞
     user_profile_form:
       confirm_remove_password: 确定移除本站密码？旧登录会话将失效，之后需通过第三方登录或重置密码登录。
       confirmation_placeholder: 再次输入新密码

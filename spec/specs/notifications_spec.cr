@@ -661,7 +661,7 @@ describe "Notifications" do
       response.headers["Location"]?.should be_nil
       response.body.should contain("弹窗通知20")
       response.body.should contain("第 1 / 2 页")
-      response.body.should contain(%(href="/notifications?page=2"))
+      XML.parse_html(response.body).xpath_node("//a[@href='/notifications?only_show_unread=false&page=2']").should_not be_nil
       response.body.should contain(%(hx-target="#notification-status"))
       response.body.should_not contain("条未读通知")
       XML.parse_html(response.body).xpath_node("//hx-partial[@hx-target='#notifications-controls']/div/button[@disabled]").should_not be_nil

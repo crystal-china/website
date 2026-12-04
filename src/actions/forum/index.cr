@@ -4,11 +4,24 @@ class Forum::Index < ForumAction
   param node : String?
   param following : Bool = false
   param only_show_unread : Bool = false
+  param order_by : String = "desc"
 
   before require_sign_in_for_filters
 
   get "/forum" do
     query = TopicQuery.new
+    query =
+      case order_by
+      when "asc"
+        query.id.asc_order
+      when "score"
+        query.score.desc_order.id.desc_order
+      when "desc"
+        query.last_active_at.desc_order.id.desc_order
+      else
+        return error_response(status: 400)
+      end
+
     me = current_user
 
     if following && me
@@ -25,8 +38,6 @@ class Forum::Index < ForumAction
     end
 
     query = query
-      .last_active_at.desc_order
-      .id.desc_order
       .preload_user
       .preload_node
       .preload_last_reply_user
@@ -86,6 +97,7 @@ class Forum::Index < ForumAction
       node: current_node,
       followed_topics: following,
       only_show_unread: only_show_unread,
+      order_by: order_by,
       unread_node_ids: unread_node_ids(following),
       unread_topic_ids: unread_topic_ids
     )

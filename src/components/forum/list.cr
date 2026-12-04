@@ -6,6 +6,7 @@ class Forum::List < BaseComponent
   needs node : Node? = nil
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
+  needs order_by : String = "desc"
   needs unread_topic_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -59,8 +60,9 @@ class Forum::List < BaseComponent
         to: Forum::Show.with(
           id: topic.id,
           node: node.try(&.slug),
-          following: followed_topics? ? true : nil,
-          only_show_unread: only_show_unread? ? true : nil
+          following: followed_topics?,
+          only_show_unread: only_show_unread?,
+          order_by: order_by
         ),
         hx_target: "#forum-content",
         hx_swap: "outerHTML show:top showTarget:body",
@@ -94,8 +96,9 @@ class Forum::List < BaseComponent
             to: Forum::Show.with(
               id: topic.id,
               node: node.try(&.slug),
-              following: followed_topics? ? true : nil,
-              only_show_unread: only_show_unread? ? true : nil
+              following: followed_topics?,
+              only_show_unread: only_show_unread?,
+              order_by: order_by
             ),
             hx_target: "#forum-content",
             hx_swap: "outerHTML show:top showTarget:body",
@@ -119,8 +122,9 @@ class Forum::List < BaseComponent
             topic.node.name,
             to: Forum::Index.with(
               node: topic.node.slug,
-              following: followed_topics? ? true : nil,
-              only_show_unread: only_show_unread? ? true : nil
+              following: followed_topics?,
+              only_show_unread: only_show_unread?,
+              order_by: order_by
             ),
             title: topic.node.name,
             "aria-label": r(".node_label").t(name: topic.node.name),

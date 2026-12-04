@@ -28,10 +28,12 @@ class Admin::Nodes::Delete < AdminAction
   end
 
   private def render_migration_page(node : Node) : Lucky::Response
+    nodes = NodeQuery.new.sorted.results.reject { |candidate| candidate.id == node.id }
+
     html(
       Admin::Nodes::DeletePage,
       node: node,
-      nodes: NodeQuery.new.sorted.results.reject { |candidate| candidate.id == node.id }
+      nodes: nodes
     )
   end
 end

@@ -48,6 +48,7 @@ abstract class ForumAction < BrowserAction
     selected_node_slug : String? = nil,
     followed_topics : Bool = false,
     only_show_unread : Bool = false,
+    order_by : String = "desc",
     current_user : User? = self.current_user,
   ) : Lucky::Response
     topic = TopicQuery.preload_last_reply_user(topic)
@@ -117,6 +118,7 @@ abstract class ForumAction < BrowserAction
       selected_node_slug: selected_node_slug,
       followed_topics: followed_topics,
       only_show_unread: only_show_unread,
+      order_by: order_by,
       unread_node_ids: unread_node_ids(followed_topics)
     )
   end

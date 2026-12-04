@@ -14,7 +14,8 @@ class Forum::IndexPage < ForumLayout
       Forum::ListHeader,
       node: node,
       followed_topics: followed_topics?,
-      only_show_unread: only_show_unread?
+      only_show_unread: only_show_unread?,
+      order_by: order_by
     )
 
     mount(
@@ -25,6 +26,7 @@ class Forum::IndexPage < ForumLayout
       node: node,
       followed_topics: followed_topics?,
       only_show_unread: only_show_unread?,
+      order_by: order_by,
       unread_topic_ids: unread_topic_ids
     )
   end

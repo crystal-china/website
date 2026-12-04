@@ -33,7 +33,7 @@ describe "Community partial navigation" do
         node_color_dot["class"].should contain("rounded-full")
         node_color_dot["style"].should eq("background-color: #{node.color}")
         category_link.content.should eq(node.name)
-        category_link["href"].should eq(Forum::Index.with(node: node.slug).path)
+        category_link["href"].should eq(Forum::Index.with(node: node.slug, following: false, only_show_unread: false, order_by: "desc").path)
         category_link["class"].should contain("border-x-2")
         category_link["class"].should contain("bg-gray-100")
         category_link["style"].should eq("border-color: #{node.color}")
@@ -119,6 +119,7 @@ describe "Community partial navigation" do
       target = link.xpath_node("ancestor::div[@*[name()='hx-target:inherited']]").not_nil!
 
       query["node"].should eq(node.slug)
+      query["order_by"].should eq("desc")
       query["page"]?.should be_nil
       target["hx-target:inherited"].should eq("#forum-content")
       target["hx-sync:inherited"].should eq("#forum-content:replace")
@@ -129,6 +130,7 @@ describe "Community partial navigation" do
 
       query["following"].should eq("true")
       query["only_show_unread"].should eq("true")
+      query["order_by"].should eq("desc")
       query["page"]?.should be_nil
     end
 

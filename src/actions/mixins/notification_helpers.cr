@@ -17,7 +17,7 @@ module NotificationHelpers
       # 如果使用 paginate 方法，会使用当前请求地址 full_path: context.request.resource
       # 这这对 read_all, 会 GET /notifications/read_all?page=2, 这是错误的。
       # 因此，固定使用通知列表地址
-      full_path: only_show_unread ? Notifications::Index.with(only_show_unread: true).path : Notifications::Index.path
+      full_path: Notifications::Index.with(only_show_unread: only_show_unread).path
     )
     notifications = query.id.desc_order.preload_actor.limit(pages.per_page).offset(pages.offset)
 

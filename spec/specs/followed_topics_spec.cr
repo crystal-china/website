@@ -21,13 +21,13 @@ describe "Followed topics list" do
 
     response = ApiClient.new.get("/forum?backdoor_user_id=#{user.id}")
     document = XML.parse_html(response.body)
-    entry = document.xpath_node("//main//header//div[@class='segmented-control']/a[@href='/forum?following=true']").not_nil!
+    entry = document.xpath_node("//main//header//div[@class='segmented-control']/a[@href='/forum?following=true&only_show_unread=false&order_by=desc']").not_nil!
 
     entry.content.should eq("仅关注")
     entry["class"].should_not contain("segmented-option-active")
-    document.xpath_node("//main//header//div[@class='segmented-control']/a[@href='/forum']").not_nil!["class"].should contain("segmented-option-active")
-    document.xpath_node("//main//aside//a[@href='/forum?following=true']").should be_nil
-    document.xpath_node("//main//aside//a[@href='/forum']").not_nil!["class"].should contain("bg-gray-900")
+    document.xpath_node("//main//header//div[@class='segmented-control']/a[@href='/forum?following=false&only_show_unread=false&order_by=desc']").not_nil!["class"].should contain("segmented-option-active")
+    document.xpath_node("//main//aside//a[@href='/forum?following=true&only_show_unread=false&order_by=desc']").should be_nil
+    document.xpath_node("//main//aside//a[@href='/forum?following=false&only_show_unread=false&order_by=desc']").not_nil!["class"].should contain("bg-gray-900")
   end
 
   it "lists only the current account's explicitly followed topics and selects the following filter" do
@@ -51,7 +51,7 @@ describe "Followed topics list" do
     list.content.should contain(followed.title)
     list.content.should_not contain(others_topic.title)
     list.content.should_not contain(own_topic.title)
-    document.xpath_nodes("//main//aside//a[contains(@class, 'bg-gray-900')]").map(&.["href"]).should eq(["/forum?following=true"])
+    document.xpath_nodes("//main//aside//a[contains(@class, 'bg-gray-900')]").map(&.["href"]).should eq(["/forum?following=true&only_show_unread=false&order_by=desc"])
     document.xpath_node("//main//header//div[@class='segmented-control']/a[contains(@class, 'segmented-option-active')]").not_nil!.content.should eq("仅关注")
     document.xpath_node("//main//header//a[@href='/forum/new']").should_not be_nil
   end
@@ -79,7 +79,7 @@ describe "Followed topics list" do
     document.xpath_node("//main//h1").not_nil!.content.should eq(node.name)
     active_node.content.should contain(node.name)
     URI.parse(all_path).query_params["node"].should eq(node.slug)
-    URI.parse(all_path).query_params["following"]?.should be_nil
+    URI.parse(all_path).query_params["following"].should eq("false")
     URI.parse(following_path).query_params["node"].should eq(node.slug)
     URI.parse(following_path).query_params["following"].should eq("true")
     [all_path, following_path, other_node_path].each do |path|
@@ -187,11 +187,11 @@ describe "Followed topics list" do
     response.status_code.should eq(200)
     document.xpath_node("//button[@hx-delete='#{path}/follow']").should_not be_nil
     document.xpath_nodes("//main//aside/nav//a").each do |link|
-      URI.parse(link["href"]).query_params["following"]?.should be_nil
+      URI.parse(link["href"]).query_params["following"].should eq("false")
     end
     response = ApiClient.new.get("/forum?backdoor_user_id=#{user.id}")
     topic_path = XML.parse_html(response.body).xpath_node("//section[@id='forum-topics']//h2/a").not_nil!["href"]
-    URI.parse(topic_path).query_params["following"]?.should be_nil
+    URI.parse(topic_path).query_params["following"].should eq("false")
   end
 
   it "preserves both filters while paginating and supports full-page history restoration" do
