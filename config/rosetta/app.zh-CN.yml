@@ -172,7 +172,6 @@ zh-CN:
       floor: "%{floor} 楼"
       reply_to: 回复 %{floor} 楼 @%{login_name}
       reply_to_deleted: 回复已删除的评论
-      updated: 更新成功
     load_more_button:
       load_more: 加载更多评论
       no_more: 没有更多评论了

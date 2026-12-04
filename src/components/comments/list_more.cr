@@ -26,7 +26,7 @@ class Comments::ListMore < BaseComponent
         formatter: formatter,
         comment: comment,
         order_by: pagination[:order_by],
-        show_update_success: comment_id == comment.id,
+        highlight: comment_id == comment.id,
         reply_expanded: reply_expanded,
         focused_comment_id: focus_id
       )

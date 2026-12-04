@@ -36,7 +36,7 @@ class Htmx::Comments::Update < CommentAction
       ::Comments::CardContent,
       formatter: formatter,
       comment: q.first,
-      show_update_success: true,
+      highlight: true,
     )
   end
 end

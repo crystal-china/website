@@ -2,7 +2,7 @@ class Comments::CardBody < BaseComponent
   needs formatter : Tartrazine::Formatter
   needs comment : Comment
   needs order_by : String
-  needs show_update_success : Bool = false
+  needs highlight : Bool = false
 
   def render : Nil
     div(
@@ -32,7 +32,7 @@ class Comments::CardBody < BaseComponent
       Comments::CardContent,
       formatter: formatter,
       comment: comment,
-      show_update_success: show_update_success?,
+      highlight: highlight?,
     )
 
     me = current_user

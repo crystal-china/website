@@ -1,10 +1,26 @@
 class Comments::CardContent < BaseComponent
   needs formatter : Tartrazine::Formatter
   needs comment : Comment
-  needs show_update_success : Bool = false
+  needs highlight : Bool = false
 
   def render : Nil
-    div id: "comment-#{comment.id}-content" do
+    options = {} of String => String
+
+    if highlight?
+      highlight_saved_comment_script = <<-HYPER
+init
+  wait a tick
+  set card to the closest <article/>
+  add .comment-focused to card
+  wait 2s
+  remove .comment-focused from card
+end
+HYPER
+
+      options["script"] = highlight_saved_comment_script
+    end
+
+    div options, id: "comment-#{comment.id}-content" do
       render_comment_header = ->(show_expand : Bool) { render_avatar_name_and_time(show_expand) }
       render_full_comment_body = -> do
         div class: "prose-neutral max-w-none prose text-base leading-7" do
@@ -27,7 +43,6 @@ class Comments::CardContent < BaseComponent
 
   private def render_avatar_name_and_time(show_expand : Bool) : Nil
     user = comment.user
-    fade_comment_update_success_message_script = "init transition my opacity to 0% over 3 seconds"
 
     header class: "mb-2 flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap" do
       div class: "comment-author flex min-w-0 items-center gap-[8px]" do
@@ -86,15 +101,6 @@ class Comments::CardContent < BaseComponent
           r(".floor").t(floor: comment.floor.to_s),
           class: "inline-flex items-center rounded-full border border-gray-300 bg-white px-2.5 py-0.5 font-medium text-gray-800"
         )
-
-        if show_update_success?
-          output(
-            class: "text-xs font-medium text-green-600",
-            script: fade_comment_update_success_message_script
-          ) do
-            text r(".updated").t
-          end
-        end
       end
     end
   end

@@ -2,7 +2,7 @@ class Comments::Card < BaseComponent
   needs formatter : Tartrazine::Formatter
   needs comment : Comment
   needs order_by : String
-  needs show_update_success : Bool = false
+  needs highlight : Bool = false
   needs focused_comment_id : Int64? = nil
 
   # 通知定位子评论时，自动展开所属根评论的回复。
@@ -36,7 +36,7 @@ HYPER
         formatter: formatter,
         comment: comment,
         order_by: order_by,
-        show_update_success: show_update_success?,
+        highlight: highlight?,
       )
 
       if comment.parent_id.nil?
