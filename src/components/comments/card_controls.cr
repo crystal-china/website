@@ -47,6 +47,7 @@ class Comments::CardControls < BaseComponent
   end
 
   private def render_comment_actions(me : User) : Nil
+    root_id = comment.root_id || comment.id
     opts = {
       type:       "button",
       class:      "icon-action-button",
@@ -62,7 +63,8 @@ class Comments::CardControls < BaseComponent
         title: r("common.reply").t,
         data_comment_reply: "",
         class: "icon-action-button icon-action-primary",
-        hx_get: Htmx::Comments::New.with(id: comment.id, order_by: order_by).path
+        hx_get: Htmx::Comments::New.with(id: comment.id).path,
+        hx_include: "#comment-#{root_id}-replies-order-by"
       ) do
         img(
           src: asset("svgs/notifications/reply.svg"),

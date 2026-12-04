@@ -17,13 +17,15 @@ end
 HYPER
 
     div id: "comment-#{comment.id}-replies-toggle", class: wrapper_class do
-      if comment.descendants_count > 0
-        input(
-          type: "hidden",
-          name: "order_by",
-          value: order_by
-        )
+      # 保存该子回复区当前排序，供展开和新建回复请求读取。
+      input(
+        type: "hidden",
+        id: "comment-#{comment.id}-replies-order-by",
+        name: "order_by",
+        value: order_by
+      )
 
+      if comment.descendants_count > 0
         # + 按钮，以及数量，展开的时候隐藏
         button(
           type: "button",
