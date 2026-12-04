@@ -3,6 +3,12 @@
 set -euo pipefail
 
 podman run --rm -v "$PWD:/app" -w /app docker.io/oven/bun:1 bun run prod
+
+if ! grep -q '"js/app-' public/bun-manifest.json; then
+    echo 'Assets are not production assets; aborting deployment.' >&2
+    exit 1
+fi
+
 build_folder=build_scripts/bin
 script=build_scripts/bin/crystal_build_arm64_binary
 
