@@ -75,7 +75,9 @@ describe "Admin topics" do
       edit.content.strip.should be_empty
       edit["title"].should eq(labels[9])
       edit.xpath_node("./img").not_nil!["alt"].should eq(labels[9])
-      URI.parse(delete["hx-delete"]).path.should eq("/admin/topics/#{topic.id}")
+      delete["hx-delete"].should eq("/admin/topics/#{topic.id}")
+      delete["hx-target"].should eq("closest tr")
+      delete["hx-swap"].should eq("delete")
       delete.content.strip.should be_empty
       delete["title"].should eq(labels[10])
       delete.xpath_node("./img").not_nil!["alt"].should eq(labels[10])
@@ -187,7 +189,7 @@ describe "Admin topics" do
     end
   end
 
-  it "soft deletes topics with replies, notifies the author, and returns HTMX to the filtered list" do
+  it "soft deletes topics with replies and notifies the author without redirecting or returning replacement content" do
     admin = UserFactory.create &.email("topics-admin@example.com")
     author = UserFactory.create
     node = SaveNode.create!(name: "Deletion", slug: "deletion", summary: "Topics", color: "#16a34a", position: 0)
@@ -196,37 +198,16 @@ describe "Admin topics" do
     comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Reply")
     response = ApiClient.new.headers("HX-Request-Type": "full").delete(
       "/admin/topics/#{topic.id}?backdoor_user_id=#{admin.id}",
-      q: "Delete target",
-      login_name: author.login_name,
-      node_id: node.id,
       actor_id: author.id
     )
-    path = response.headers["HX-Redirect"]
-    filters = URI.parse(path).query_params
 
     response.status_code.should eq(200)
-    URI.parse(path).path.should eq("/admin/topics")
-    filters["q"].should eq("Delete target")
-    filters["login_name"].should eq(author.login_name)
-    filters["node_id"].should eq(node.id.to_s)
-    filters["page"]?.should be_nil
+    response.body.should be_empty
+    response.headers["HX-Redirect"]?.should be_nil
     response.headers["Location"]?.should be_nil
     TopicQuery.new.id(topic.id).none?.should be_true
     TopicQuery.new.only_soft_deleted.id(topic.id).any?.should be_true
     CommentQuery.new.id(comment.id).publicly_visible_comments.none?.should be_true
     NotificationQuery.new.user_id(author.id).for_target(topic).kind(Notification::Kind::TopicDeleted).actor_id(admin.id).any?.should be_true
-
-    headers = HTTP::Headers.new
-
-    HTTP::Cookies.from_server_headers(response.headers).add_request_headers(headers)
-
-    response = ApiClient.new.headers(Cookie: headers["Cookie"]).get(path)
-    document = XML.parse_html(response.body)
-
-    response.status_code.should eq(200)
-    document.xpath_node("//div[contains(@class, 'flash-message--success')]").should_not be_nil
-    document.xpath_node("//a[@href='/forum/#{topic.id}']").should be_nil
-    document.xpath_node("//input[@name='q']").not_nil!["value"].should eq("Delete target")
-    document.xpath_node("//input[@name='login_name']").not_nil!["value"].should eq(author.login_name)
   end
 end

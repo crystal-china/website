@@ -169,15 +169,10 @@ class Admin::Topics::IndexPage < AdminLayout
             type: "button",
             title: r("common.delete").t,
             class: "icon-action-button icon-action-danger",
-            hx_delete: Admin::Topics::Delete.with(
-              id: topic.id,
-              q: keyword.presence,
-              login_name: login_name.presence,
-              node_id: node_id
-            ).path,
+            hx_delete: Admin::Topics::Delete.with(id: topic.id).path,
             hx_confirm: r("forum.show_page.confirm_delete").t,
-            hx_target: "body",
-            hx_swap: "innerHTML show:none",
+            hx_target: "closest tr",
+            hx_swap: "delete",
             hx_disable: "this"
           ) do
             img(
