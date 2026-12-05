@@ -216,6 +216,7 @@ en:
     pinned: Pinned
     previous_page: Previous
     profile: Profile
+    quote: Quote
     reopen_topic: Reopen topic
     reply: Reply
     reset_password: Reset password
@@ -334,9 +335,9 @@ en:
       joined: Joined %{date}
     follow_button:
       follow: Follow
-      follow_help: Get notified of new replies to this topic
+      follow_help: Follow new replies; muted topics stay silent
       followed: Following
-      unfollow_help: Stop following notifications; direct replies and mentions still notify you
+      unfollow_help: Stop following replies; use Mute to silence all discussion notifications
     topic_fields:
       choose_node: Choose a node
     edit_page:
@@ -344,14 +345,17 @@ en:
     index_page:
       all: All
       all_read_states: Any state
+      all_reply_states: Any replies
       description: Discuss Crystal and its ecosystem.
       edited_at: "Edited %{time}"
       following: Following
       last_reply: Last reply by
       no_followed_topics: No followed topics here. Click Follow on a topic to add it.
+      no_unanswered_topics: No unanswered topics match these filters.
       no_unread_topics: No unread topics here. Topics must be active in the last seven days. Opening a topic marks it as read.
       node_label: 'Node: %{name}'
       node_title: "%{name} - Community"
+      only_unanswered: Unanswered
       only_unread: Unread (7 days)
       posted_at: " Posted %{time}"
       replied_at: "%{time}"
@@ -359,6 +363,11 @@ en:
         one: "%{count} reply"
         other: "%{count} replies"
       unread: Unread
+    latest_topics:
+      title: Latest topics
+    mute_button:
+      mute_help: Mute all discussion notifications from this topic; moderation notices still arrive
+      unmute_help: Unmute this topic; previous notification preferences are preserved
     new_page:
       publish: Publish
     show_page:
@@ -499,12 +508,18 @@ en:
       placeholder: Enter keywords to search
       topics_title: Search community
     results:
+      comment_in: "Comment in %{title}"
+      comments: Comments
+      limit_hint: "Showing up to %{count} results in this group. Refine your search for more specific matches."
       no_matches: No matching content found.
-      too_short: The query is too short. Keep typing.
+      too_short: Enter at least 2 characters.
 
   shared:
     comment_preview:
       expand_content: Read more
+    draft_notice:
+      discard: Discard draft
+      restored: Your saved draft has been restored.
     markdown_editor:
       markdown_supported: Markdown supported
       placeholder: "Markdown supported; reference a topic with #123. Type @name for suggestions; mention up to %{count} users, extra mentions won't notify."
