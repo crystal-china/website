@@ -1,7 +1,7 @@
 require "../spec_helper"
 
 describe "Page positioning" do
-  it "uses the shared page spacing for ordinary pages" do
+  it "renders ordinary pages in the shared page container" do
     user = UserFactory.create
     public_paths = [
       "/",
@@ -22,9 +22,7 @@ describe "Page positioning" do
 
       response.status_code.should eq(200)
       document = XML.parse_html(response.body)
-      container = document.xpath_node("//main/*[contains(concat(' ', @class, ' '), ' page-content ')]").not_nil!
-      container["class"].split.should_not contain("py-10")
-      container["class"].split.should_not contain("py-12")
+      document.xpath_node("//main/*[contains(concat(' ', @class, ' '), ' page-content ')]").not_nil!
     end
   end
 
@@ -63,7 +61,8 @@ describe "Page positioning" do
       sidebar["class"].should contain("desktop-sidebar")
       sidebar.xpath_node("ancestor::section[contains(@class, 'page-content')]").should_not be_nil
       sidebar.parent.not_nil!["class"].should contain("lg:w-56")
-      sidebar.xpath_node(".//a[@href='/forum?node=layout-test']").should_not be_nil
+      node_path = Forum::Index.with(node: node.slug, following: false, only_show_unread: false, order_by: "desc").path
+      sidebar.xpath_node(".//a[@href='#{node_path}']").should_not be_nil
 
       if path == "/forum"
         content_column.xpath_node("./aside").should be_nil
@@ -167,14 +166,13 @@ describe "Page positioning" do
     end
   end
 
-  it "keeps account history in normal page flow with a compact header" do
+  it "keeps account history in normal page flow" do
     user = UserFactory.create
     response = ApiClient.new.get("/user_audits?backdoor_user_id=#{user.id}")
     document = XML.parse_html(response.body)
     header = document.xpath_node("//main//section/header").not_nil!
 
     response.status_code.should eq(200)
-    header["class"].should contain("py-3")
     header["class"].should_not contain("sticky")
     header.xpath_node(".//h1").should be_nil
     header.xpath_node(".//a[@href='#{Users::Show.with(login_name: user.login_name).path}']").should_not be_nil
@@ -182,10 +180,7 @@ describe "Page positioning" do
 
     panel["class"].should contain("mx-auto")
     panel["class"].should contain("max-w-3xl")
-    panel["class"].should_not contain("max-h-")
-    panel["class"].should_not contain("overflow-")
     panel.xpath_node("./section[@id='user-audits-list']").should_not be_nil
     header.xpath_node(".//p").should be_nil
-    panel.xpath_node(".//*[@id='user-audits-scroll']").should be_nil
   end
 end

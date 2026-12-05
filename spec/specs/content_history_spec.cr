@@ -15,7 +15,7 @@ describe "Content history" do
   it "seeds only missing history without changing content and remains safe to rerun after fifteen minutes" do
     author = UserFactory.create
     topic = history_topic(author: author)
-    comment = CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Existing comment")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Existing comment")
     existing_topic = CreateTopic.create!(user_id: author.id, node_id: topic.node_id, title: "Already recorded", content: "Keep this history")
     existing_revision = ContentRevisionQuery.new.for_source(existing_topic).first
 
@@ -63,7 +63,7 @@ describe "Content history" do
     created_at = Time.utc(2026, 12, 3, 10)
     topic = history_topic(author: author, created_at: created_at)
     comment = Timecop.freeze(created_at) do
-      CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Original comment")
+      CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Original comment")
     end
 
     Timecop.freeze(created_at + 15.minutes - 1.microsecond) do
@@ -242,7 +242,7 @@ describe "Content history" do
     created_at = Time.utc
     topic = history_topic(author: author, created_at: created_at)
     comment = Timecop.freeze(created_at) do
-      CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Original comment")
+      CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Original comment")
     end
 
     [1.minute, 16.minutes].each do |age|
@@ -310,7 +310,7 @@ describe "Content history" do
   it "keeps comment snapshots but not withdrawal, reaction or document edits" do
     author = UserFactory.create
     topic = history_topic(author: author)
-    comment = CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Original comment")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Original comment")
     updated = Timecop.freeze(comment.created_at + 16.minutes) do
       UpdateComment.update!(comment, content: "Changed comment", actor_id: author.id)
     end
@@ -371,7 +371,7 @@ describe "Content history" do
     author = UserFactory.create
     admin = User::SaveOperation.update!(UserFactory.create, role: :admin)
     doc = SaveDoc.create!(path_index: "/docs/private-history", content: "Doc")
-    comment = CreateComment.create!(user_id: author.id, comment_section_id: doc.comment_section.not_nil!.id, content: "Original")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.doc_id(doc.id).first.id, content: "Original")
     comment = Timecop.freeze(comment.created_at + 16.minutes) do
       UpdateComment.update!(comment, content: "Updated", actor_id: author.id)
     end
@@ -420,7 +420,7 @@ describe "Content history" do
     document.xpath_node("//button[contains(@hx-get, 'page=2')]").should_not be_nil
     ContentRevisionQuery.new.for_source(topic).select_count.should eq(App::SMALL_PER_PAGE + 2)
 
-    revision = SaveContentRevision.create!(topic_id: topic.id, editor_id: author.id, content: "<script>alert(1)</script> **Safe** #1234")
+    revision = SaveContentRevision.create!(topic_id: topic.id, editor_id: author.id, content: "<script>alert(1)</script>\n\n**Safe** #1234")
     notices = NotificationQuery.new.select_count
     references = TopicReferenceQuery.new.select_count
     read = TopicReadQuery.new.user_id(author.id).topic_id(topic.id).first
@@ -437,7 +437,7 @@ describe "Content history" do
     author = UserFactory.create
     topic = history_topic(author: author)
     original = ContentRevisionQuery.new.for_source(topic).first
-    CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Unrelated comment snapshot")
+    CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Unrelated comment snapshot")
     topic = UpdateTopic.update!(topic, content: "First recorded edit", actor_id: author.id)
     selected = ContentRevisionQuery.new.for_source(topic).id.desc_order.first
     topic = UpdateTopic.update!(topic, content: "当前正文 👍", actor_id: author.id)
@@ -493,7 +493,7 @@ describe "Content history" do
     author = UserFactory.create
     topic = history_topic(author: author)
     comment = Timecop.freeze(topic.created_at) do
-      CreateComment.create!(user_id: author.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Original comment")
+      CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Original comment")
     end
     CreateComment.create!(user_id: author.id, comment_section_id: comment.comment_section_id, content: "Unrelated comment snapshot")
     comment = UpdateComment.update!(comment, content: "Recorded comment", actor_id: author.id)

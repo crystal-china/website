@@ -17,7 +17,7 @@ describe "Comment business operations" do
     replier = UserFactory.create
     node = SaveNode.create!(name: "Comments", slug: "comment-business", summary: "Comments", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Comments", content: "Topic")
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "**root**")
     child = CreateCommentReply.run!(parent: root, user_id: replier.id, content: "child")
     grandchild = CreateCommentReply.run!(parent: child, user_id: replier.id, content: "grandchild")
@@ -91,7 +91,7 @@ describe "Comment business operations" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Deleted", slug: "comment-business-deleted", summary: "Deleted", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Deleted", content: "Topic")
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
 
     DeleteTopic.delete!(topic)
@@ -292,7 +292,7 @@ describe "Comment business operations" do
     replier = UserFactory.create
     node = SaveNode.create!(name: "Rollback", slug: "comment-business-rollback", summary: "Rollback", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Rollback", content: "Topic")
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "root")
 
     AppDatabase.transaction do

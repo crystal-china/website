@@ -167,7 +167,7 @@ describe "Local editor drafts" do
       form.xpath_node(".//textarea[@name='content']").should_not be_nil
       form.xpath_nodes(".//input[@name='_csrf']").size.should eq(1)
       submit = form.xpath_node(".//button[@type='submit']").not_nil!
-      submit_label = path.starts_with?("/htmx/comments/edit/") ? "更新" : "回复"
+      submit_label = path.starts_with?("/htmx/comments/edit/") ? "修改" : "回复"
 
       submit.content.strip.should eq(submit_label)
       submit["class"].should contain("form-submit")

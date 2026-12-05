@@ -98,8 +98,8 @@ describe "Admin node saves" do
 
       response.status_code.should eq(200)
       headers[3].content.should eq(label)
-      rows.map { |row| row.xpath_node("./td[2]").not_nil!.content }.should eq([populated.slug, empty.slug])
-      rows.map { |row| row.xpath_node("./td[4]").not_nil!.content }.should eq(["1", "0"])
+      rows.map { |row| row.xpath_node("./td[2]").not_nil!.content }.should eq([empty.slug, populated.slug])
+      rows.map { |row| row.xpath_node("./td[4]").not_nil!.content }.should eq(["0", "1"])
     end
   end
 

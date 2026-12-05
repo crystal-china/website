@@ -175,7 +175,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    comment = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "Original comment").not_nil!
+    comment = CreateRootComment.run!(comment_section: CommentSectionQuery.new.topic_id(source.id).first, user_id: author.id, content: "Original comment").not_nil!
 
     comment = UpdateComment.update!(comment, content: "Added ##{target.id}", actor_id: author.id)
 
@@ -207,29 +207,32 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(author, node)
     source = reference_topic(author, node)
-    comment = CreateComment.create!(user_id: author.id, comment_section_id: source.comment_section.not_nil!.id, content: "Comment")
+    comment = CreateComment.create!(user_id: author.id, comment_section_id: CommentSectionQuery.new.topic_id(source.id).first.id, content: "Comment")
 
-    [{nil, nil}, {source.id, comment.id}].each do |source_topic_id, source_comment_id|
-      AppDatabase.exec "SAVEPOINT invalid_reference_source"
+    AppDatabase.transaction do
+      [{nil, nil}, {source.id, comment.id}].each do |source_topic_id, source_comment_id|
+        AppDatabase.exec "SAVEPOINT invalid_reference_source"
 
-      error = expect_raises(PQ::PQError) do
-        AppDatabase.exec(
-          <<-SQL,
-            INSERT INTO topic_references (topic_id, source_topic_id, source_comment_id, created_at, updated_at)
-            VALUES ($1, $2, $3, NOW(), NOW())
-            SQL
-          target.id,
-          source_topic_id,
-          source_comment_id
-        )
+        error = expect_raises(PQ::PQError) do
+          AppDatabase.exec(
+            <<-SQL,
+              INSERT INTO topic_references (topic_id, source_topic_id, source_comment_id, created_at, updated_at)
+              VALUES ($1, $2, $3, NOW(), NOW())
+              SQL
+            target.id,
+            source_topic_id,
+            source_comment_id
+          )
+        end
+
+        AppDatabase.exec "ROLLBACK TO SAVEPOINT invalid_reference_source"
+        AppDatabase.exec "RELEASE SAVEPOINT invalid_reference_source"
+        error.message.to_s.should contain("topic_references_source_topic_id_source_comment_id_check")
       end
 
-      AppDatabase.exec "ROLLBACK TO SAVEPOINT invalid_reference_source"
-      AppDatabase.exec "RELEASE SAVEPOINT invalid_reference_source"
-      error.message.to_s.should contain("topic_references_source_topic_id_source_comment_id_check")
+      TopicReferenceQuery.new.any?.should be_false
+      AppDatabase.rollback
     end
-
-    TopicReferenceQuery.new.any?.should be_false
   end
 
   it "uses document comment visibility and renders a generic source label with a comment link" do
@@ -247,7 +250,7 @@ describe "Topic references" do
       {"zh-CN" => "在评论", "en" => "in comment"}.each do |locale, label|
         response = client.get("/forum/#{target.id}?locale=#{locale}")
         document = XML.parse_html(response.body)
-        link = document.xpath_node("//main//a[@href='/comments/#{comment.id}']").not_nil!
+        link = document.xpath_node("//section[@id='forum-content']//a[@href='/comments/#{comment.id}']").not_nil!
 
         response.status_code.should eq(200)
         link.content.should eq("##{comment.id}")
@@ -315,7 +318,7 @@ describe "Topic references" do
     TopicReferenceQuery.new.first.topic_id.should eq(own_target.id)
     NotificationQuery.new.any?.should be_false
 
-    comment = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{source.id}").not_nil!
+    comment = CreateRootComment.run!(comment_section: CommentSectionQuery.new.topic_id(source.id).first, user_id: author.id, content: "##{source.id}").not_nil!
 
     TopicReferenceQuery.new.source_comment_id(comment.id).any?.should be_false
   end
@@ -326,7 +329,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    root = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(comment_section: CommentSectionQuery.new.topic_id(source.id).first, user_id: author.id, content: "##{target.id}").not_nil!
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "##{target.id}").not_nil!
     query = TopicReferenceQuery.new.topic_id(target.id).publicly_visible
     notifications = NotificationQuery.new.user_id(owner.id).kind(Notification::Kind::TopicReferenced).results
@@ -360,7 +363,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node, "##{target.id}")
-    root = CreateRootComment.run!(comment_section: source.comment_section.not_nil!, user_id: author.id, content: "##{target.id}").not_nil!
+    root = CreateRootComment.run!(comment_section: CommentSectionQuery.new.topic_id(source.id).first, user_id: author.id, content: "##{target.id}").not_nil!
 
     {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
       response = client.get("/forum/#{target.id}?locale=zh-CN")
@@ -440,7 +443,7 @@ describe "Topic references" do
     node = reference_node
     target = reference_topic(owner, node)
     source = reference_topic(author, node)
-    thread = source.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(source.id).first
     comments = Array.new(3) do
       CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Old comment")
     end

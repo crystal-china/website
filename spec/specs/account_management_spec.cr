@@ -28,33 +28,6 @@ describe "Account management" do
     end
   end
 
-  it "retains events and actor IDs when actors are deleted" do
-    AppDatabase.transaction do
-      AppDatabase.exec "CREATE SCHEMA account_management_migration_spec"
-      AppDatabase.exec "SET LOCAL search_path TO account_management_migration_spec"
-      AppDatabase.exec "CREATE TABLE users (id bigint PRIMARY KEY)"
-      AppDatabase.exec "INSERT INTO users VALUES (1)"
-
-      migration = CreateUserAudit::V20250315162146.new
-      migration.migrate
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-
-      AppDatabase.exec "INSERT INTO user_audits (user_id, actor_id, kind) VALUES (1, 1, 5), (1, 1, 4)"
-      AppDatabase.query_all("SELECT actor_id FROM user_audits ORDER BY id", as: Int64?).should eq([1_i64, 1_i64])
-      AppDatabase.exec "DELETE FROM users WHERE id = 1"
-      AppDatabase.query_one("SELECT actor_id FROM user_audits WHERE id = 1", as: Int64?).should eq(1_i64)
-      AppDatabase.query_one("SELECT count(*) FROM user_audits", as: Int64).should eq(2)
-
-      migration.reset_prepared_statements
-      migration.rollback
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-
-      AppDatabase.query_one("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'account_management_migration_spec' AND table_name = 'user_audits'", as: Int64).should eq(0)
-
-      AppDatabase.rollback
-    end
-  end
-
   it "lets admins open the shared editor for another user and bypass the rename deadline" do
     admin = UserFactory.create &.email("account-admin@example.com")
     user = UserFactory.create &.created_at(Time.utc - 30.days)

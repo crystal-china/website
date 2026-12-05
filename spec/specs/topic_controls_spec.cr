@@ -1,6 +1,29 @@
 require "../spec_helper"
 
 describe "Topic controls after commenting" do
+  it "preserves the deletion success message across an HTMX redirect" do
+    author = UserFactory.create
+    node = SaveNode.create!(name: "Delete feedback", slug: "delete-feedback", summary: "Topics", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Delete feedback", content: "Body")
+
+    Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
+      response = ApiClient.new.headers("HX-Request": "true").delete("/forum/#{topic.id}?backdoor_user_id=#{author.id}")
+
+      response.status_code.should eq(200)
+      response.headers["HX-Redirect"].should eq(Forum::Index.path)
+      TopicQuery.new.only_soft_deleted.id(topic.id).any?.should be_true
+
+      headers = HTTP::Headers.new
+      HTTP::Cookies.from_server_headers(response.headers).add_request_headers(headers)
+      response = ApiClient.new.headers(Cookie: headers["Cookie"]).get(response.headers["HX-Redirect"])
+      document = XML.parse_html(response.body)
+
+      response.status_code.should eq(200)
+      flash = document.xpath_node("//div[contains(@class, 'flash-message--success')]").not_nil!
+      flash.content.should contain(Rosetta.find("forum.delete.topic_deleted").t)
+    end
+  end
+
   it "removes the author's delete button without replacing the topic or redirecting" do
     author = UserFactory.create
     node = SaveNode.create!(name: "主题操作", slug: "topic-controls", summary: "测试", color: "#16a34a", position: 0)

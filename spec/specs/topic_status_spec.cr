@@ -24,7 +24,7 @@ describe "Topic status" do
     author = UserFactory.create
     reader = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
 
     CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing reply")
     SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
@@ -64,8 +64,8 @@ describe "Topic status" do
     reopened.last_reply_id.should eq(original.last_reply_id)
     reopened.replies_count.should eq(original.replies_count)
     reopened.view_count.should eq(original.view_count)
-    reopened.node.topics_count.should eq(1)
-    reopened.space.topics_count.should eq(1)
+    NodeQuery.find(reopened.node_id).topics_count.should eq(1)
+    Space::BaseQuery.find(reopened.space_id).topics_count.should eq(1)
     thread.reload.root_comments_count.should eq(1)
     NotificationQuery.new.select_count.should eq(notifications_count)
     read.reload.last_read_reply_id.should eq(read.last_read_reply_id)
@@ -177,7 +177,7 @@ describe "Topic status" do
   it "updates only status controls and the reply form without reloading existing comments" do
     author = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Keep this root comment")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Keep this expanded reply")
     client = ApiClient.new.headers("HX-Request-Type": "partial")
@@ -291,12 +291,12 @@ describe "Topic status" do
     author = UserFactory.create
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Root")
     child = CreateCommentReply.run!(parent: root, user_id: author.id, content: "Child")
     client = ApiClient.new
 
-    thread.topic.not_nil!.closed?.should be_false
+    TopicQuery.find(thread.topic_id.not_nil!).closed?.should be_false
     client.get("/htmx/comments/new?id=#{child.id}&backdoor_user_id=#{author.id}").status_code.should eq(200)
     SetTopicStatus.run!(topic_id: topic.id, actor: admin, status: :closed)
 
@@ -357,7 +357,7 @@ describe "Topic status" do
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     reader = UserFactory.create
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     root = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing root")
     close_path = Forum::UpdateStatus.with(id: topic.id, status: "closed").path
     reopen_path = Forum::UpdateStatus.with(id: topic.id, status: "open").path
@@ -436,7 +436,7 @@ describe "Topic status" do
     author = UserFactory.create
     admin = UserFactory.create &.email("topic-status-admin@example.com")
     topic = create_topic_for_status_changes(author)
-    thread = topic.comment_section.not_nil!
+    thread = CommentSectionQuery.new.topic_id(topic.id).first
     comment = CreateRootComment.run!(comment_section: thread, user_id: author.id, content: "Existing comment")
 
     SetTopicStatus.run!(topic_id: topic.id, actor: admin, status: :closed)

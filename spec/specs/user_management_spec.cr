@@ -236,7 +236,7 @@ describe "User management" do
     member = UserFactory.create
     node = SaveNode.create!(name: "Kept content", slug: "kept-content", summary: "Retained discussions", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: member.id, node_id: node.id, title: "Retained topic", content: "Topic body")
-    comment = CreateComment.create!(user_id: member.id, comment_section_id: topic.comment_section.not_nil!.id, content: "Retained comment")
+    comment = CreateComment.create!(user_id: member.id, comment_section_id: CommentSectionQuery.new.topic_id(topic.id).first.id, content: "Retained comment")
     token = UserToken.generate(member)
     response = ApiClient.new.delete("/admin/users/#{member.id}?backdoor_user_id=#{admin.id}")
     deleted = member.reload

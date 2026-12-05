@@ -115,12 +115,11 @@ describe "User follows" do
     end
 
     response = client.get("#{profile}?backdoor_user_id=#{reader.id}")
+    response.status_code.should eq(200)
     button = XML.parse_html(response.body).xpath_node("//button[@hx-post='#{path}']").not_nil!
     icon = button.xpath_node("./img").not_nil!
-    label = button.xpath_node("./span").not_nil!
 
-    label.content.should eq("关注")
-    label["class"].should contain("hidden")
+    button.content.strip.should be_empty
     icon["alt"].should eq("关注")
     icon["src"].should contain("/svgs/actions/follow")
     icon["src"].should_not contain("/svgs/actions/followed")
@@ -131,6 +130,7 @@ describe "User follows" do
     SaveUserFollow.create!(followed_user_id: author.id, follower_id: reader.id)
     author = UpdateUser.update!(author, nickname: "新昵称", login_name: "renamed_author")
     response = client.get("/users/#{author.login_name}/profile?backdoor_user_id=#{reader.id}&locale=en")
+    response.status_code.should eq(200)
     followed_icon = XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']/img").not_nil!
 
     followed_icon["alt"].should eq("Following")
@@ -138,7 +138,6 @@ describe "User follows" do
     followed_icon["src"].should contain("/svgs/actions/followed")
     followed_icon.parent.not_nil!["class"].should eq(button["class"])
     followed_icon.parent.not_nil!["class"].should_not contain("bg-blue-50")
-    followed_icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("Following")
 
     User.super_admin_email = admin.email
     response = client.get("/users/#{author.login_name}/profile?backdoor_user_id=#{admin.id}")
@@ -326,18 +325,13 @@ describe "User follows" do
     wrapper = icon.parent.not_nil!.parent.not_nil!
 
     icon["alt"].should eq("关注")
-    icon.parent.not_nil!.xpath_node("./span").not_nil!.content.should eq("关注")
-    wrapper["class"].should contain("[&>button]:w-auto")
-    wrapper["class"].should contain("[&>button]:min-w-24")
     wrapper["class"].should contain("[&>button]:border")
     wrapper["class"].should contain("[&>button]:border-gray-300")
-    wrapper["class"].should contain("[&>button]:px-3")
-    wrapper["class"].should contain("[&>button>span]:inline")
 
     response = client.post("#{path}?backdoor_user_id=#{reader.id}")
     returned_button = XML.parse_html(response.body).xpath_node("//button[@hx-delete='#{path}']").not_nil!
 
-    returned_button.xpath_node("./span").not_nil!.content.should eq("已关注")
+    returned_button.xpath_node("./img").not_nil!["alt"].should eq("已关注")
     returned_button["class"].should eq("icon-action-button")
     returned_button.xpath_node("./img").not_nil!["src"].should contain("/svgs/actions/followed")
 
@@ -345,12 +339,11 @@ describe "User follows" do
     document = XML.parse_html(response.body)
 
     document.xpath_node("//aside//button[@hx-delete='#{path}']/img").not_nil!["alt"].should eq("已关注")
-    document.xpath_node("//aside//button[@hx-delete='#{path}']/span").not_nil!.content.should eq("已关注")
 
     response = client.delete("#{path}?backdoor_user_id=#{reader.id}")
     returned_button = XML.parse_html(response.body).xpath_node("//button[@hx-post='#{path}']").not_nil!
 
-    returned_button.xpath_node("./span").not_nil!.content.should eq("关注")
+    returned_button.xpath_node("./img").not_nil!["alt"].should eq("关注")
     returned_button["class"].should_not contain("bg-blue-50")
     returned_button.xpath_node("./img").not_nil!["src"].should eq(icon["src"])
 

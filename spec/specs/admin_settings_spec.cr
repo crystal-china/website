@@ -76,7 +76,7 @@ describe "Admin site settings" do
       form.xpath_node(".//template[@id='footer-link-template']").should_not be_nil
       form.xpath_node(".//div[@id='footer-link-rows']//input[@name='footer_links[0]:title']").should_not be_nil
       form.xpath_node(".//input[@type='hidden'][@name='footer_links']").not_nil!["value"].should eq("")
-      form.xpath_nodes(".//div[@class][contains(@class, 'footer-link-row')]").size.should eq(3)
+      form.xpath_nodes(".//div[@id='footer-link-rows']/div[contains(@class, 'footer-link-row')]").size.should eq(3)
       delete = form.xpath_node(".//div[contains(@class, 'footer-link-row')]/button").not_nil!
 
       delete.content.strip.should be_empty
@@ -192,7 +192,7 @@ describe "Admin site settings" do
 
     response.status_code.should eq(200)
     document.xpath_node("//p[contains(@class, 'error')]").should_not be_nil
-    document.xpath_nodes("//div[contains(@class, 'footer-link-row')]").size.should eq(1)
+    document.xpath_nodes("//div[@id='footer-link-rows']/div[contains(@class, 'footer-link-row')]").size.should eq(1)
 
     {"logo_url", "contact_email", "source_url"}.each do |field|
       document.xpath_node("//input[@name='space:#{field}']").not_nil!["value"].should eq("")
@@ -444,7 +444,8 @@ describe "Admin site settings" do
     )
 
     response.status_code.should eq(200)
-    space.reload.contact_email.should eq("contact@example.com")
+    space = space.reload
+    space.contact_email.should eq("contact@example.com")
     space.smtp_host.should eq("smtp.example.com")
     space.email_from.should eq("sender@example.com")
     EncryptedSecret.decrypt(space.encrypted_smtp_password.not_nil!).should eq("original-password")
@@ -460,7 +461,8 @@ describe "Admin site settings" do
     )
 
     response.status_code.should eq(200)
-    space.reload.smtp_host.should eq("new-smtp.example.com")
+    space = space.reload
+    space.smtp_host.should eq("new-smtp.example.com")
     space.logo_url.should eq("https://example.com/original.svg")
     space.contact_email.should eq("contact@example.com")
     space.footer_links.not_nil!.map(&.title).should eq(["Blog"])

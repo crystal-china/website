@@ -122,7 +122,8 @@ describe "Site branding" do
 
     document = XML.parse_html(ApiClient.new.get("/").body)
 
-    space.reload.logo_url.should eq("")
+    space = space.reload
+    space.logo_url.should eq("")
     space.contact_email.should eq("")
     space.source_url.should eq("")
     document.xpath_node("//header[@class='site-navbar']/div/a[@href='/']").should be_nil

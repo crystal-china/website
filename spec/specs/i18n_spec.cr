@@ -198,7 +198,7 @@ describe "Internationalization" do
     thread = CommentSectionQuery.new.doc_id(doc.id).first
     comment = CreateComment.create!(user_id: user.id, comment_section_id: thread.id, content: "root")
 
-    {"zh-CN" => "最多提及 5 人", "en" => "Mention up to 5 users"}.each do |locale, limit|
+    {"zh-CN" => "最多提及 5 人", "en" => "mention up to 5 users"}.each do |locale, limit|
       response = ApiClient.new.get("/htmx/comments/new?id=#{comment.id}&locale=#{locale}&backdoor_user_id=#{user.id}")
       document = XML.parse_html(response.body)
       editor = document.xpath_node("//textarea").not_nil!

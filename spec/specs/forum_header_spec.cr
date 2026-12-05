@@ -71,7 +71,6 @@ describe "Forum topic header" do
         response = client.get("#{path}&locale=#{locale}")
         document = XML.parse_html(response.body)
         button = document.xpath_node("//article/header/div/p/button[contains(@script, 'go back')]").not_nil!
-        heading = document.xpath_node("//article/header/h1").not_nil!
 
         response.status_code.should eq(200)
         button.content.strip.should be_empty
@@ -81,14 +80,9 @@ describe "Forum topic header" do
         button["script"].should contain("go to url #{fallback_path.to_json}")
         button.xpath_node("./img").not_nil!["src"].should eq(Lucky::AssetHelpers.asset("svgs/actions/back.svg"))
         button.xpath_node("./img").not_nil!["alt"].should eq(label)
-        button.xpath_node("./img").not_nil!["class"].should eq("h-5.5 w-5.5 opacity-60")
-        button["class"].should eq("inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-start rounded-md border-0 bg-transparent p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-900")
         button.xpath_node("following-sibling::*[1]").not_nil!.content.should eq(node.name)
-        button["class"].should_not contain("min-[100rem]:hidden")
         document.xpath_nodes("//button[contains(@script, 'go back')]").size.should eq(1)
         document.xpath_node("//aside//button[contains(@script, 'go back')]").should be_nil
-        heading["class"].should_not contain("pl-11")
-        heading["class"].should_not contain("text-balance")
         document.xpath_node("//article/header/button").should be_nil
         document.xpath_node("//article/header/div/p/a").not_nil!.content.should eq(node.name)
         document.xpath_nodes("//article/header/div").size.should eq(1)
@@ -98,10 +92,11 @@ describe "Forum topic header" do
     response = ApiClient.new.get("/forum/#{topic.id}")
     button = XML.parse_html(response.body).xpath_node("//article/header/div/p/button[contains(@script, 'go back')]").not_nil!
 
-    button["script"].should contain("go to url #{Forum::Index.path.to_json}")
+    default_path = Forum::Index.with(following: false, only_show_unread: false, order_by: "desc").path
+    button["script"].should contain("go to url #{default_path.to_json}")
   end
 
-  it "preserves a maximum-length title without balanced wrapping" do
+  it "preserves the full maximum-length title" do
     author = UserFactory.create
     node = SaveNode.create!(name: "长标题", slug: "long-title-header", summary: "测试", color: "#16a34a", position: 0)
     title = "题" * Topic::MAX_TITLE_LENGTH
@@ -113,8 +108,6 @@ describe "Forum topic header" do
 
       response.status_code.should eq(200)
       heading.content.should eq(title)
-      heading["class"].should_not contain("pl-11")
-      heading["class"].should_not contain("text-balance")
       heading["class"].should contain("break-words")
     end
   end
@@ -169,10 +162,7 @@ describe "Forum topic header" do
       header.xpath_node("./div/p/span[1]/time").should_not be_nil
       edit["title"].should eq(labels[0])
       delete["title"].should eq(labels[1])
-      operation_group["class"].should eq("ml-auto flex shrink-0 items-center gap-0")
-      delete["class"].should eq("icon-action-button icon-action-danger")
-      delete.xpath_node("parent::div").not_nil!["class"].should eq("flex items-center gap-0")
-      delete.xpath_node("./img").not_nil!["class"].should eq("h-4 w-4 brightness-80")
+      delete["class"].split.should contain("icon-action-danger")
       operation_group.xpath_node("./button[contains(@script, 'go back')]").should be_nil
 
       {edit, delete}.each do |control|

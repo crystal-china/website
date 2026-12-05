@@ -11,6 +11,7 @@ class Forum::Delete < BrowserAction
     flash.success = r(".topic_deleted").t
 
     if context.request.headers["HX-Request"]?
+      flash.keep
       context.response.headers["HX-Redirect"] = Forum::Index.path
       head 200
     else

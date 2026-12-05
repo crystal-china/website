@@ -9,6 +9,7 @@ class Admin::Topics::Delete < AdminAction
 
     DeleteTopic.delete!(topic, actor_id: current_user.id)
     flash.success = r("forum.delete.topic_deleted").t
+    flash.keep
 
     context.response.headers["HX-Redirect"] = Admin::Topics::Index.with(
       q: q.presence,

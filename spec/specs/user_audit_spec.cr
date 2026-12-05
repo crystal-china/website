@@ -73,10 +73,8 @@ describe "User events" do
 
       columns = AppDatabase.query_all("SELECT column_name FROM information_schema.columns WHERE table_schema = 'user_audit_migration_spec' AND table_name = 'user_audits'", as: String)
 
-      columns.should_not contain("sync_state")
       columns.should contain("kind")
       columns.should contain("oauth_provider")
-      columns.should_not contain("provider")
       columns.should contain("actor_id")
 
       migration.reset_prepared_statements

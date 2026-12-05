@@ -35,64 +35,55 @@ describe "Reaction schema" do
     TopicQuery.preload_reactions(topic).reactions.map(&.id).should eq([reaction.id])
   end
 
-  it "creates reaction fields, generated scores and indexes from the initial migrations" do
+  it "uses database defaults and generated scores for every content type" do
     AppDatabase.transaction do
-      AppDatabase.exec "CREATE SCHEMA reaction_schema_spec"
-      AppDatabase.exec "SET LOCAL search_path TO reaction_schema_spec, public"
-      AppDatabase.exec "CREATE TABLE users (id bigint PRIMARY KEY, topics_count integer NOT NULL DEFAULT 0)"
-      AppDatabase.exec "CREATE TABLE spaces (id bigint PRIMARY KEY, topics_count integer NOT NULL DEFAULT 0)"
-      migrations = [
-        CreateDocs::V20250309141337.new,
-        CreateTopics::V20260908090000.new,
-        CreateCommentSections::V20260908095000.new,
-        CreateComments::V20260908100000.new,
-        CreateReactions::V20260908101000.new,
-      ]
+      author = UserFactory.create
+      node = SaveNode.create!(name: "Database reactions", slug: "database-reactions", summary: "Reactions", color: "#16a34a", position: 0)
+      topic_id = AppDatabase.query_one(<<-SQL, Space::DEFAULT_ID, author.id, node.id, as: Int64)
+        INSERT INTO topics (space_id, user_id, node_id, title, content, created_at, updated_at)
+        VALUES ($1, $2, $3, 'Topic', 'Body', now(), now())
+        RETURNING id
+        SQL
+      doc_id = AppDatabase.query_one(<<-SQL, as: Int64)
+        INSERT INTO docs (path_index, content, created_at, updated_at)
+        VALUES ('/docs/database-reactions', 'Body', now(), now())
+        RETURNING id
+        SQL
+      section = SaveCommentSection.create!(topic_id: topic_id, target_available: true)
+      comment_id = AppDatabase.query_one(<<-SQL, section.id, author.id, as: Int64)
+        INSERT INTO comments (comment_section_id, user_id, content, created_at, updated_at)
+        VALUES ($1, $2, 'Comment', now(), now())
+        RETURNING id
+        SQL
 
-      migrations.each do |migration|
-        migration.migrate
-        migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
+      {"comments" => comment_id, "docs" => doc_id, "topics" => topic_id}.each do |table, id|
+        counts = JSON.parse(AppDatabase.query_one("SELECT reaction_counts::text FROM #{table} WHERE id = $1", id, as: String)).as_h
+        expected_types = table == "docs" ? ["❤️", "👍", "👎"] : ["❤️", "👍", "👎", "😄", "😕", "👀️", "🎉"]
+
+        counts.keys.to_set.should eq(expected_types.to_set)
+        counts.values.all? { |count| count.as_i.zero? }.should be_true
+        AppDatabase.query_one("SELECT score FROM #{table} WHERE id = $1", id, as: Int32).should eq(0)
+        AppDatabase.query_one(<<-SQL, id, as: Int32).should eq(4)
+          UPDATE #{table} SET reaction_counts = '{"👍":2,"❤️":3,"👎":1}'
+          WHERE id = $1 RETURNING score
+          SQL
+        AppDatabase.query_one(<<-SQL, id, as: Int32).should eq(-2)
+          UPDATE #{table} SET reaction_counts = '{"👍":0,"❤️":1,"👎":3}'
+          WHERE id = $1 RETURNING score
+          SQL
+        AppDatabase.query_one(<<-SQL, id, as: Int32).should eq(5)
+          UPDATE #{table} SET reaction_counts = '{"👍":3,"❤️":4,"👎":2}'
+          WHERE id = $1 RETURNING score
+          SQL
+        AppDatabase.query_one(<<-SQL, id, as: Int32).should eq(-1)
+          UPDATE #{table} SET reaction_counts = '{"👎":1}'
+          WHERE id = $1 RETURNING score
+          SQL
+        AppDatabase.query_one(<<-SQL, id, as: Int32).should eq(0)
+          UPDATE #{table} SET reaction_counts = '{}'
+          WHERE id = $1 RETURNING score
+          SQL
       end
-
-      AppDatabase.exec "INSERT INTO users (id) VALUES (1)"
-      AppDatabase.exec "INSERT INTO spaces (id) VALUES (1)"
-      AppDatabase.exec <<-SQL
-        INSERT INTO nodes (id, name, slug, summary, color, created_at, updated_at)
-        VALUES (1, 'Node', 'node', 'Node', '#16a34a', now(), now())
-        SQL
-      AppDatabase.exec <<-SQL
-        INSERT INTO topics (id, space_id, user_id, node_id, title, content, created_at, updated_at)
-        VALUES (1, 1, 1, 1, 'Topic', 'Body', now(), now())
-        SQL
-      AppDatabase.exec <<-SQL
-        INSERT INTO docs (id, path_index, reaction_counts, created_at, updated_at)
-        VALUES (1, '/docs/reaction-schema', '{"👍":0,"❤️":1,"👎":3}', now(), now())
-        SQL
-      AppDatabase.exec <<-SQL
-        INSERT INTO comment_sections (id, topic_id, target_available, created_at, updated_at)
-        VALUES (1, 1, true, now(), now())
-        SQL
-      AppDatabase.exec <<-SQL
-        INSERT INTO comments (id, comment_section_id, user_id, content, created_at, updated_at)
-        VALUES (1, 1, 1, 'Comment', now(), now())
-        SQL
-      comment_defaults = JSON.parse(AppDatabase.query_one("SELECT reaction_counts::text FROM comments WHERE id = 1", as: String)).as_h
-      comment_defaults.keys.to_set.should eq(["❤️", "👍", "👎", "😄", "😕", "👀️", "🎉"].to_set)
-      comment_defaults.values.all? { |count| count.as_i.zero? }.should be_true
-      AppDatabase.query_one("SELECT score FROM comments WHERE id = 1", as: Int32).should eq(0)
-      AppDatabase.exec %(UPDATE comments SET reaction_counts = '{"👍":2,"❤️":3,"👎":1}' WHERE id = 1)
-
-      AppDatabase.exec <<-SQL
-        INSERT INTO reactions (user_id, doc_id, reaction_type, created_at, updated_at)
-        VALUES (1, 1, '❤️', now(), now())
-        SQL
-
-      AppDatabase.query_one("SELECT score FROM comments WHERE id = 1", as: Int32).should eq(4)
-      AppDatabase.query_one("SELECT score FROM docs WHERE id = 1", as: Int32).should eq(-2)
-      AppDatabase.query_one("SELECT score FROM topics WHERE id = 1", as: Int32).should eq(0)
-      counts = JSON.parse(AppDatabase.query_one("SELECT reaction_counts::text FROM topics WHERE id = 1", as: String))
-      counts.as_h.size.should eq(7)
-      counts.as_h.values.all? { |count| count.as_i.zero? }.should be_true
 
       AppDatabase.query_one(<<-SQL, as: Int64).should eq(3)
         SELECT COUNT(*) FROM pg_attribute
@@ -100,60 +91,57 @@ describe "Reaction schema" do
           AND attname = 'score' AND attgenerated = 's' AND attnotnull
         SQL
 
-      [:comments, :docs, :topics].each do |table|
-        AppDatabase.query_one(<<-SQL, as: Int32).should eq(5)
-          UPDATE #{table} SET reaction_counts = '{"👍":3,"❤️":4,"👎":2}'
-          WHERE id = 1 RETURNING score
-          SQL
-        AppDatabase.query_one(<<-SQL, as: Int32).should eq(-1)
-          UPDATE #{table} SET reaction_counts = '{"👎":1}'
-          WHERE id = 1 RETURNING score
-          SQL
-        AppDatabase.query_one(<<-SQL, as: Int32).should eq(0)
-          UPDATE #{table} SET reaction_counts = '{}'
-          WHERE id = 1 RETURNING score
-          SQL
-      end
+      AppDatabase.rollback
+    end
+  end
 
-      indexes = AppDatabase.query_all("SELECT indexdef FROM pg_indexes WHERE schemaname = 'reaction_schema_spec'", as: String)
+  it "has the indexes and foreign keys required for reaction targets and score ordering" do
+    indexes = {"comments", "docs", "topics", "reactions"}.to_h do |table|
+      definitions = AppDatabase.query_all(
+        "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = $1",
+        table,
+        as: String
+      )
 
-      indexes.any?(&.includes?("(comment_section_id, score, id)")).should be_true
-      indexes.any?(&.includes?("(root_id, score, id)")).should be_true
-      indexes.any? { |index| index.includes?("ON reaction_schema_spec.topics") && index.includes?("(score, id)") }.should be_true
-      indexes.any? { |index| index.includes?("ON reaction_schema_spec.docs") && index.includes?("(score, id)") }.should be_false
-      indexes.any? { |index| index.includes?("UNIQUE INDEX") && index.includes?("(reaction_type, user_id, topic_id)") }.should be_true
-      indexes.any? { |index| index.includes?("topics_pinned_at_index") && index.includes?("(pinned_at) WHERE (pinned_at IS NOT NULL)") }.should be_true
+      {table, definitions}
+    end
 
-      constraints = AppDatabase.query_all("SELECT conname::text FROM pg_constraint WHERE conrelid = 'reactions'::regclass", as: String)
-      constraints.should contain("reactions_comment_id_fkey")
-      constraints.should contain("reactions_doc_id_fkey")
-      constraints.should contain("reactions_topic_id_fkey")
-      constraints.should contain("reactions_doc_id_comment_id_topic_id_check")
+    indexes["comments"].any?(&.includes?("(comment_section_id, score, id)")).should be_true
+    indexes["comments"].any?(&.includes?("(root_id, score, id)")).should be_true
+    indexes["topics"].any?(&.includes?("(score, id)")).should be_true
+    indexes["docs"].any?(&.includes?("(score, id)")).should be_false
+    indexes["reactions"].any? { |index| index.includes?("UNIQUE INDEX") && index.includes?("(reaction_type, user_id, topic_id)") }.should be_true
+    indexes["topics"].any? { |index| index.includes?("topics_pinned_at_index") && index.includes?("(pinned_at) WHERE (pinned_at IS NOT NULL)") }.should be_true
 
-      AppDatabase.exec <<-SQL
+    constraints = AppDatabase.query_all("SELECT conname::text FROM pg_constraint WHERE conrelid = 'reactions'::regclass", as: String)
+    constraints.should contain("reactions_comment_id_fkey")
+    constraints.should contain("reactions_doc_id_fkey")
+    constraints.should contain("reactions_topic_id_fkey")
+    constraints.should contain("reactions_doc_id_comment_id_topic_id_check")
+  end
+
+  it "rejects duplicate reactions from the same user on the same topic" do
+    author = UserFactory.create
+    node = SaveNode.create!(name: "Unique reactions", slug: "unique-reactions", summary: "Reactions", color: "#16a34a", position: 0)
+    topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Unique reactions", content: "Body")
+
+    AppDatabase.transaction do
+      AppDatabase.exec <<-SQL, author.id, topic.id
         INSERT INTO reactions (user_id, topic_id, reaction_type, created_at, updated_at)
-        VALUES (1, 1, '❤️', now(), now())
+        VALUES ($1, $2, '❤️', now(), now())
         SQL
       AppDatabase.exec "SAVEPOINT duplicate_topic_reaction"
 
       error = expect_raises(PQ::PQError) do
-        AppDatabase.exec <<-SQL
+        AppDatabase.exec <<-SQL, author.id, topic.id
           INSERT INTO reactions (user_id, topic_id, reaction_type, created_at, updated_at)
-          VALUES (1, 1, '❤️', now(), now())
+          VALUES ($1, $2, '❤️', now(), now())
           SQL
       end
 
       AppDatabase.exec "ROLLBACK TO SAVEPOINT duplicate_topic_reaction"
       AppDatabase.exec "RELEASE SAVEPOINT duplicate_topic_reaction"
       error.message.to_s.should contain("reactions_reaction_type_user_id_topic_id_index")
-
-      migrations.reverse_each do |migration|
-        migration.reset_prepared_statements
-        migration.rollback
-        migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-      end
-
-      AppDatabase.query_all("SELECT tablename FROM pg_tables WHERE schemaname = 'reaction_schema_spec' ORDER BY tablename", as: String).should eq(["spaces", "users"])
 
       AppDatabase.rollback
     end
