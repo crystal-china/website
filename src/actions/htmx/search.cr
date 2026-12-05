@@ -67,41 +67,44 @@ class Htmx::Search < BrowserAction
   get "/htmx/search" do
     return head 400 unless scope == "docs" || scope == "topics"
 
-    query = q.to_s.strip
+    q = self.q.to_s.strip
 
-    if query.size < 2
+    if q.size < 2
       return component(
         ::Search::Results,
         matches: [] of NamedTuple(title: String, url: String, snippet: String),
-        query: query,
-        too_short: !query.empty?,
+        q: q,
+        too_short: !q.empty?,
       )
     end
 
-    matches = scope == "docs" ? search_docs(query) : search_topics(query)
-    comment_matches = search_comments(query: query, scope: scope.not_nil!)
+    matches = scope == "docs" ? search_docs(q) : search_topics(q)
+    comment_matches = search_comments(q: q, scope: scope.not_nil!)
 
     # 传入两个 matches, 评论搜索结果和 （文档/主题）分开显示。
     component(
       ::Search::Results,
       matches: matches,
       comment_matches: comment_matches,
-      query: query,
+      q: q,
     )
   end
 
-  private def search_docs(query : String) : Array(NamedTuple(title: String, url: String, snippet: String))
+  private def search_docs(q : String) : Array(NamedTuple(title: String, url: String, snippet: String))
     DocNavigation.load
     pages_by_path = DocNavigation.pages_by_path
+    docs = DocQuery.new
+      .order_by("pgroonga_score(docs.tableoid, docs.ctid)", :desc)
+      .path_index.asc_order
 
     sql = search_sql(
-      table: "docs",
+      #  docs.query 取得内部的 Avram::QueryBuilder，把这个构造器交给公共方法
+      query: docs.query,
       columns: "path_index",
-      content: "content",
-      order_by: "pgroonga_score(tableoid, ctid) DESC, path_index"
+      content: "content"
     )
 
-    AppDatabase.query_all(sql, query) do |rs|
+    AppDatabase.query_all(sql, args: docs.query.args + [q]) do |rs|
       path, snippet = rs.read(String, String)
 
       {
@@ -112,17 +115,19 @@ class Htmx::Search < BrowserAction
     end
   end
 
-  private def search_topics(query : String) : Array(NamedTuple(title: String, url: String, snippet: String))
+  private def search_topics(q : String) : Array(NamedTuple(title: String, url: String, snippet: String))
+    topics = TopicQuery.new
+      .order_by("pgroonga_score(topics.tableoid, topics.ctid)", :desc)
+      .id.desc_order
+
     # 与表达式索引一致，允许关键词分别出现在标题和正文中。
     sql = search_sql(
-      table: "topics",
+      query: topics.query,
       columns: "id, title",
-      content: "title || ' ' || content",
-      order_by: "pgroonga_score(tableoid, ctid) DESC, id DESC",
-      condition: "soft_deleted_at IS NULL"
+      content: "title || ' ' || content"
     )
 
-    AppDatabase.query_all(sql, query) do |rs|
+    AppDatabase.query_all(sql, args: topics.query.args + [q]) do |rs|
       id, title, snippet = rs.read(
         Int64,
         String,
@@ -137,29 +142,8 @@ class Htmx::Search < BrowserAction
     end
   end
 
-  # 参数仅接受代码中固定的 SQL 片段；用户搜索词始终通过 $1 绑定。
-  private def search_sql(
-    *,
-    table : String,
-    columns : String,
-    content : String,
-    order_by : String,
-    condition : String? = nil,
-  ) : String
-    filter = condition ? "#{condition} AND " : ""
-
-    <<-SQL
-    SELECT #{columns},
-           COALESCE((pgroonga_snippet_html(#{content}, pgroonga_query_extract_keywords(pgroonga_query_escape($1::text)), 120))[1], '')
-    FROM #{table}
-    WHERE #{filter}(#{content}) &@~ pgroonga_query_escape($1::text)
-    ORDER BY #{order_by}
-    LIMIT #{App::DEFAULT_PER_PAGE}
-    SQL
-  end
-
   # 搜索当前范围内可见、未撤回的评论，结果链接定位到具体评论。
-  private def search_comments(*, query : String, scope : String) : Array(NamedTuple(title: String, url: String, snippet: String))
+  private def search_comments(*, q : String, scope : String) : Array(NamedTuple(title: String, url: String, snippet: String))
     comments = CommentQuery.new.withdrawn(false)
     comments =
       if scope == "topics"
@@ -168,29 +152,17 @@ class Htmx::Search < BrowserAction
         comments.publicly_visible_comments.join_comment_section(CommentSectionQuery.new.doc_id.is_not_nil)
       end
 
-    # 关键词是最后一个绑定参数；匹配和摘要复用它，不把用户输入拼入 SQL。
-    search_parameter = "$#{comments.query.args.size + 1}"
-    comments = comments.where("comments.content &@~ pgroonga_query_escape(#{search_parameter}::text)")
+    comments = comments.join_comment_section(CommentSectionQuery.new.left_join_topic.left_join_doc)
       .order_by("pgroonga_score(comments.tableoid, comments.ctid)", :desc)
       .id.desc_order
-      .limit(App::DEFAULT_PER_PAGE)
-    comments_sql = comments.query.select(
-      "comments.id, comments.content, comment_sections.topic_id, comment_sections.doc_id, pgroonga_score(comments.tableoid, comments.ctid) AS score"
+
+    sql = search_sql(
+      query: comments.query,
+      columns: "comments.id, topics.title, docs.path_index",
+      content: "comments.content"
     )
 
-    sql = <<-SQL
-      WITH matches AS MATERIALIZED (
-        #{comments_sql.statement}
-      )
-      SELECT matches.id, topics.title, docs.path_index,
-             COALESCE((pgroonga_snippet_html(matches.content, pgroonga_query_extract_keywords(pgroonga_query_escape(#{search_parameter}::text)), 120))[1], '')
-      FROM matches
-      LEFT JOIN topics ON topics.id = matches.topic_id
-      LEFT JOIN docs ON docs.id = matches.doc_id
-      ORDER BY matches.score DESC, matches.id DESC
-      SQL
-
-    AppDatabase.query_all(sql, args: comments_sql.args + [query]) do |rs|
+    AppDatabase.query_all(sql, args: comments.query.args + [q]) do |rs|
       id, topic_title, doc_path, snippet = rs.read(Int64, String?, String?, String)
       source_title = topic_title || DocNavigation.pages_by_path[doc_path.to_s]?.try(&.title) || doc_path.to_s
 
@@ -200,5 +172,22 @@ class Htmx::Search < BrowserAction
         snippet: snippet,
       }
     end
+  end
+
+  # 保留 Avram 构造的查询；用户搜索词作为最后一个绑定参数传入。
+  private def search_sql(
+    *,
+    query : Avram::QueryBuilder,
+    columns : String,
+    content : String,
+  ) : String
+    search_parameter = "$#{query.args.size + 1}"
+    snippet = "COALESCE((pgroonga_snippet_html(#{content}, pgroonga_query_extract_keywords(pgroonga_query_escape(#{search_parameter}::text)), 120))[1], '')"
+
+    query.clone
+      .select("#{columns}, #{snippet}")
+      .where(Avram::Where::Raw.new("(#{content}) &@~ pgroonga_query_escape(#{search_parameter}::text)"))
+      .limit(App::DEFAULT_PER_PAGE)
+      .statement
   end
 end
