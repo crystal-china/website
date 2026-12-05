@@ -1,7 +1,7 @@
 require "../spec_helper"
 
 describe "Topic controls after commenting" do
-  it "preserves the deletion success message across an HTMX redirect" do
+  it "returns to the forum through partial navigation and preserves the deletion success message" do
     author = UserFactory.create
     node = SaveNode.create!(name: "Delete feedback", slug: "delete-feedback", summary: "Topics", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Delete feedback", content: "Body")
@@ -10,16 +10,24 @@ describe "Topic controls after commenting" do
       response = ApiClient.new.headers("HX-Request": "true").delete("/forum/#{topic.id}?backdoor_user_id=#{author.id}")
 
       response.status_code.should eq(200)
-      response.headers["HX-Redirect"].should eq(Forum::Index.path)
+      response.headers["HX-Redirect"]?.should be_nil
+      location = JSON.parse(response.headers["HX-Location"])
+      location["path"].as_s.should eq(Forum::Index.path)
+      location["target"].as_s.should eq("#forum-content")
+      location["swap"].as_s.should eq("outerHTML show:top showTarget:body")
       TopicQuery.new.only_soft_deleted.id(topic.id).any?.should be_true
 
       headers = HTTP::Headers.new
       HTTP::Cookies.from_server_headers(response.headers).add_request_headers(headers)
-      response = ApiClient.new.headers(Cookie: headers["Cookie"]).get(response.headers["HX-Redirect"])
+      response = ApiClient.new.headers(Cookie: headers["Cookie"], "HX-Request-Type": "partial").get(location["path"].as_s)
       document = XML.parse_html(response.body)
 
       response.status_code.should eq(200)
-      flash = document.xpath_node("//div[contains(@class, 'flash-message--success')]").not_nil!
+      response.body.should_not contain("<!DOCTYPE")
+      document.xpath_node("//section[@id='forum-content']//section[@id='forum-topics']").should_not be_nil
+      document.xpath_node("//article/header/h1").should be_nil
+      document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq(Forum::Index.url)
+      flash = document.xpath_node("//hx-partial[@hx-target='#page-flash']//div[contains(@class, 'flash-message--success')]").not_nil!
       flash.content.should contain(Rosetta.find("forum.delete.topic_deleted").t)
     end
   end

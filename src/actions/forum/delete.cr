@@ -12,7 +12,11 @@ class Forum::Delete < BrowserAction
 
     if context.request.headers["HX-Request"]?
       flash.keep
-      context.response.headers["HX-Redirect"] = Forum::Index.path
+      context.response.headers["HX-Location"] = {
+        path:   Forum::Index.path,
+        target: "#forum-content",
+        swap:   "outerHTML show:top showTarget:body",
+      }.to_json
       head 200
     else
       redirect Forum::Index

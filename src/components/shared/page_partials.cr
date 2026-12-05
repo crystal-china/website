@@ -1,9 +1,15 @@
-# 局部导航共用完整 head，由 hx-head 合并；统计和铃铛仍按各自目标更新。
+# 局部导航共用完整 head，由 hx-head 合并；统计、铃铛和操作提示按各自目标更新。
 class Shared::PagePartials < BaseComponent
   needs seo : SEO
 
   def render : Nil
     mount Shared::LayoutHead, seo: seo
+
+    if context.flash.any?
+      tag("hx-partial", hx_target: "#page-flash", hx_swap: "innerHTML show:none") do
+        mount Shared::FlashMessages, flash: context.flash
+      end
+    end
 
     tag(
       "hx-partial",
