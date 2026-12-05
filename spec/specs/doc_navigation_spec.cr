@@ -65,7 +65,7 @@ describe "Document partial navigation" do
     form["data-draft-key"].should eq("#{user.id}:comment_section:#{child_thread.id}")
     URI.parse(comments["hx-get"]).query_params["comment_section_id"].should eq(child_thread.id.to_s)
     document.xpath_node("//head").not_nil!["hx-head"].should eq("merge")
-    document.xpath_node("//head/title").not_nil!.content.should eq("Crystal China - 第二篇文档")
+    document.xpath_node("//head/title").not_nil!.content.should eq("Crystal 中文社区 - 第二篇文档")
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq(canonical_url)
     document.xpath_node("//head/meta[@property='og:url']").not_nil!["content"].should eq(canonical_url)
     document.xpath_node("//head/meta[@name='description']").not_nil!["content"].should eq(description)

@@ -18,7 +18,7 @@ class Forum::Feed < BrowserAction
         version: "2.0"
       ) do
         xml.element("channel") do
-          xml.element("title") { xml.text r("common.site_name").t }
+          xml.element("title") { xml.text context.site_space.try(&.name) || r("common.site_name").t }
           xml.element("description") { xml.text r(".description").t }
           xml.element("link") { xml.text Forum::Index.url }
           xml.element(

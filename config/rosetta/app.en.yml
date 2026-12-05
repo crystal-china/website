@@ -8,11 +8,12 @@ en:
         add_link: Add link
         branding: Site information
         clear_password: Clear saved SMTP password
-        defaults_help: Defaults are filled in until you save. Clear a field to hide it.
+        defaults_help: The logo, contact email and source URL use defaults until saved. Clear one to hide it.
         links_help: One link per row, in display order. Leave all rows blank or remove them to hide all icons.
         mail: Outgoing email
         mail_help: Enter the SMTP host, port and sender address to enable email. The server must support STARTTLS.
         password_help: SMTP password is set. Leave blank to keep it unchanged.
+        site_name: Site name
       footer_link_fields:
         icon: Icon URL
         title: Name

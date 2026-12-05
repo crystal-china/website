@@ -38,6 +38,13 @@ class Admin::Settings::SiteForm < BaseComponent
       div class: "grid gap-4 pt-3 sm:grid-cols-2" do
         mount(
           Shared::Field,
+          attribute: operation.name,
+          label_text: r(".site_name").t,
+          &.text_input
+        )
+
+        mount(
+          Shared::Field,
           attribute: operation.logo_url,
           label_text: r("fields.logo_url").t,
           &.text_input(value: operation.logo_url.value || Space::DEFAULT_LOGO_PATH)

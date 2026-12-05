@@ -2,7 +2,8 @@
 
 超级管理员通过后台侧栏的“站点设置”（`/admin/settings`）修改默认 Space：
 
-- `logo_url`：导航栏完整品牌图片，默认 `svgs/crystal-china.svg`。
+- `name`：站点名称，不能为空，用于浏览器标题和 RSS 名称；不随界面语言切换。
+- `logo_url`：导航栏完整品牌图片，默认 `svgs/crystal-china.svg`，与站点名称独立配置。
 - `contact_email`：Footer 联系邮箱，默认 `admin@crystal-china.org`。
 - `source_url`：导航栏“本站源码”地址，默认 `https://github.com/crystal-china/website`。
 - `footer_links`：JSONB 链接数组，每项包含名称 `title`、跳转地址 `url` 和图标地址 `icon`。

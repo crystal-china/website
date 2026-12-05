@@ -2,12 +2,13 @@ class Shared::LayoutHead < BaseComponent
   needs seo : SEO
 
   def render : Nil
+    site_name = context.site_space.try(&.name) || r("common.site_name").t
     social_preview_url = "#{Lucky::RouteHelper.settings.base_uri}/social-preview.png"
 
     # 完整页和局部响应共用整个 head；默认追加模式, 合并模式会保留相同资源，更新页面元数据。
     head "hx-head": "merge" do
       utf8_charset
-      title "Crystal China - #{seo.page_title}"
+      title "#{site_name} - #{seo.page_title}"
       meta name: "description", content: seo.page_description
       tag(
         "link",
@@ -18,7 +19,7 @@ class Shared::LayoutHead < BaseComponent
         "link",
         rel: "alternate",
         type: "application/rss+xml",
-        title: r("common.site_name").t,
+        title: site_name,
         href: Forum::Feed.url
       )
 

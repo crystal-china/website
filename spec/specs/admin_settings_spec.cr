@@ -55,6 +55,7 @@ describe "Admin site settings" do
       document.xpath_node("//div[@id='mail-settings-panel'][@hidden]").should_not be_nil
       form.xpath_node(".//input[@name='space:smtp_host']").should be_nil
       mail_form.xpath_node(".//input[@name='space:logo_url']").should be_nil
+      form.xpath_node(".//input[@name='space:name']").not_nil!["value"].should eq("Crystal 中文社区")
       logo_input["value"].should eq(Space::DEFAULT_LOGO_PATH)
       email_input["value"].should eq(Space::DEFAULT_CONTACT_EMAIL)
       form.xpath_node(".//input[@name='space:source_url']").not_nil!["value"].should eq(Space::DEFAULT_SOURCE_URL)
@@ -268,7 +269,7 @@ describe "Admin site settings" do
       space: {
         logo_url:      "https://example.com/logo.jpg",
         contact_email: "hello@example.com",
-        name:          "不得修改名称",
+        name:          " My Community ",
         slug:          "must-not-change",
         topics_count:  999,
       },
@@ -288,7 +289,7 @@ describe "Admin site settings" do
     space.logo_url.should eq("https://example.com/logo.jpg")
     space.contact_email.should eq("hello@example.com")
     space.footer_links.not_nil!.size.should eq(1)
-    space.name.should eq("Crystal 中文社区")
+    space.name.should eq("My Community")
     space.slug.should eq("default")
     space.topics_count.should eq(0)
     Space::BaseQuery.new.select_count.should eq(1)
@@ -298,11 +299,35 @@ describe "Admin site settings" do
     document.xpath_node("//header[@class='site-navbar']//img").not_nil!["src"].should eq("https://example.com/logo.jpg")
     document.xpath_node("//footer//address/a").not_nil!["href"].should eq("mailto:hello@example.com")
     document.xpath_node("//footer//nav/a").not_nil!["href"].should eq("https://example.com")
+    document.xpath_node("//head/title").not_nil!.content.should start_with("My Community - ")
+    document.xpath_node("//head/link[@type='application/rss+xml']").not_nil!["title"].should eq("My Community")
+
+    feed = XML.parse(client.get("/forum/feed.xml").body)
+    feed.xpath_node("/rss/channel/title").not_nil!.content.should eq("My Community")
 
     document = XML.parse_html(client.get("/admin/settings?backdoor_user_id=#{admin.id}&locale=zh-CN").body)
 
+    document.xpath_node("//input[@name='space:name']").not_nil!["value"].should eq("My Community")
     document.xpath_node("//input[@name='space:logo_url']").not_nil!["value"].should eq("https://example.com/logo.jpg")
     document.xpath_node("//input[@name='footer_links[0]:title']").not_nil!["value"].should eq("Blog")
+  end
+
+  it "rejects empty site names without saving other changes" do
+    admin = UserFactory.create &.email("settings-admin@example.com")
+
+    {"", "   "}.each do |name|
+      response = ApiClient.new.put(
+        "/admin/settings?backdoor_user_id=#{admin.id}",
+        space: {name: name, contact_email: "changed@example.com"}
+      )
+      space = Space::BaseQuery.find(Space::DEFAULT_ID)
+      document = XML.parse_html(response.body)
+
+      response.status_code.should eq(200)
+      document.xpath_node("//form[@id='site-settings-form']//*[contains(@class, 'error')]").should_not be_nil
+      space.name.should eq("Crystal 中文社区")
+      space.contact_email.should be_nil
+    end
   end
 
   it "shows or hides the source code link by saving or clearing its URL" do

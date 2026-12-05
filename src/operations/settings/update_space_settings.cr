@@ -1,11 +1,12 @@
 class UpdateSpaceSettings < Space::SaveOperation
   permit_columns(
+    name,
     logo_url,
     contact_email,
     source_url
   )
 
-  # 保存站点信息 Tab 的图片、联系邮箱、源码入口和 Footer 链接。
+  # 保存站点信息 Tab 的名称、图片、联系邮箱、源码入口和 Footer 链接。
   before_save do
     normalize_site_fields
     validate_site_fields
@@ -18,6 +19,10 @@ class UpdateSpaceSettings < Space::SaveOperation
   end
 
   private def normalize_site_fields : Nil
+    if (value = name.value)
+      name.value = value.strip
+    end
+
     if (value = logo_url.value)
       logo_url.value = value.strip
     end
@@ -32,6 +37,8 @@ class UpdateSpaceSettings < Space::SaveOperation
   end
 
   private def validate_site_fields : Nil
+    validate_required name
+
     if (url = logo_url.value) && !url.blank? && !image_url?(url)
       logo_url.add_error r("validations.site_image_url").t
     end
