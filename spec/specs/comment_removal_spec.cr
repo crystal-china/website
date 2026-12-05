@@ -20,12 +20,12 @@ end
 
 describe "Comment deletion and withdrawal" do
   around_each do |example|
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["comment-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "comment-admin@example.com"
     example.run
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 

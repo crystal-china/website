@@ -16,15 +16,15 @@ end
 
 describe "Account management" do
   around_each do |example|
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["account-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "account-admin@example.com"
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
     end
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 

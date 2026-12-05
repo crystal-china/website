@@ -2,7 +2,7 @@ require "../spec_helper"
 
 describe "Admin site settings" do
   around_each do |example|
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
+    previous_email = User.super_admin_email
     previous_smtp_settings = {
       host:     Carbon::SmtpAdapter.settings.host,
       port:     Carbon::SmtpAdapter.settings.port,
@@ -11,7 +11,7 @@ describe "Admin site settings" do
       use_tls:  Carbon::SmtpAdapter.settings.use_tls,
     }
 
-    User::SUPER_ADMIN_EMAILS.replace(["settings-admin@example.com"])
+    User.super_admin_email = "settings-admin@example.com"
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
@@ -27,8 +27,8 @@ describe "Admin site settings" do
       end
     end
 
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 

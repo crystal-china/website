@@ -2,13 +2,13 @@ require "../spec_helper"
 
 describe "Soft deletion" do
   around_each do |example|
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["soft-delete-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "soft-delete-admin@example.com"
 
     example.run
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 

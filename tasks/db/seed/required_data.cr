@@ -52,6 +52,30 @@ class Db::Seed::RequiredData < LuckyTask::Task
       end
     end
 
+    create_super_admin
+
     puts "Done adding required data"
+  end
+
+  # 显式提供初始密码时，创建指定的超级管理员账号；已有账号保持不变。
+  private def create_super_admin : Nil
+    email = User.super_admin_email
+    password = ENV["SUPER_ADMIN_PASSWORD"]?
+
+    return unless !email.empty? && password && !password.strip.empty?
+    return if UserQuery.new.email(email).any?
+
+    unless password.size >= PasswordValidations::MIN_PASSWORD_LENGTH && password.bytesize <= PasswordValidations::MAX_PASSWORD_LENGTH
+      abort "SUPER_ADMIN_PASSWORD must be at least 6 characters and at most 72 bytes."
+    end
+
+    User::SaveOperation.create!(
+      email: email,
+      nickname: "社区管理员",
+      login_name: "admin",
+      encrypted_password: Authentic.generate_encrypted_password(password)
+    )
+
+    puts "Created super admin #{email}"
   end
 end

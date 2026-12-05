@@ -113,8 +113,8 @@ describe "Page positioning" do
   end
 
   it "keeps admin navigation beside the content and reserves page headings for node forms" do
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["layout-admin@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "layout-admin@example.com"
     admin = UserFactory.create &.email("layout-admin@example.com")
     response = ApiClient.new.get("/admin?backdoor_user_id=#{admin.id}")
     document = XML.parse_html(response.body)
@@ -162,8 +162,8 @@ describe "Page positioning" do
       document.xpath_node("//main//aside/nav").should_not be_nil
     end
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 

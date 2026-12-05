@@ -14,7 +14,7 @@ class SignUpUser < User::SaveOperation
     validate_required captcha_code
     validate_user_names
 
-    if (address = email.value) && User::SUPER_ADMIN_EMAILS.includes?(address)
+    if (address = email.value) && address == User.super_admin_email
       email.add_error Avram.settings.i18n_backend.get(:validate_uniqueness_of)
     end
 

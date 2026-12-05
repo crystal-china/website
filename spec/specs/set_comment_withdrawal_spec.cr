@@ -53,8 +53,8 @@ describe SetCommentWithdrawal do
   end
 
   it "allows an administrator to withdraw and restore another user's comment" do
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["withdrawal-operation-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "withdrawal-operation-admin@example.com"
 
     author = UserFactory.create
     admin = UserFactory.create &.email("withdrawal-operation-admin@example.com")
@@ -71,8 +71,8 @@ describe SetCommentWithdrawal do
       result.withdrawn?.should eq(withdrawn)
     end
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 

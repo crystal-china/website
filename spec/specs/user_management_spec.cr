@@ -2,15 +2,15 @@ require "../spec_helper"
 
 describe "User management" do
   around_each do |example|
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["root-management@example.com", "second-root@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "root-management@example.com"
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
     end
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 
@@ -25,15 +25,15 @@ describe "User management" do
     admin.super_admin?.should be_false
     admin.admin?.should be_true
     member.admin?.should be_false
-    User::SUPER_ADMIN_EMAILS.includes?("root-management@example.com").should be_true
-    User::SUPER_ADMIN_EMAILS.includes?("ROOT-Management@example.com").should be_false
-    User::SUPER_ADMIN_EMAILS.includes?(" root-management@example.com ").should be_false
+    (User.super_admin_email == "root-management@example.com").should be_true
+    (User.super_admin_email == "ROOT-Management@example.com").should be_false
+    (User.super_admin_email == " root-management@example.com ").should be_false
   end
 
-  it "has no super administrators when the configured email list is empty" do
-    User::SUPER_ADMIN_EMAILS.clear
+  it "has no super administrators when the configured email is empty" do
+    User.super_admin_email = ""
 
-    User::SUPER_ADMIN_EMAILS.includes?("root-management@example.com").should be_false
+    (User.super_admin_email == "root-management@example.com").should be_false
 
     admin = UserFactory.create &.role(User::Role::Admin)
 
@@ -41,23 +41,22 @@ describe "User management" do
     admin.admin?.should be_true
   end
 
-  it "uses the initialized email list rather than rereading the environment" do
-    previous_emails = ENV["SUPER_ADMIN_EMAILS"]?
-    ENV["SUPER_ADMIN_EMAILS"] = "changed-after-startup@example.com"
+  it "uses the initialized email rather than rereading the environment" do
+    previous_email = ENV["SUPER_ADMIN_EMAIL"]?
+    ENV["SUPER_ADMIN_EMAIL"] = "changed-after-startup@example.com"
 
-    User::SUPER_ADMIN_EMAILS.includes?("root-management@example.com").should be_true
-    User::SUPER_ADMIN_EMAILS.includes?("changed-after-startup@example.com").should be_false
+    (User.super_admin_email == "root-management@example.com").should be_true
+    (User.super_admin_email == "changed-after-startup@example.com").should be_false
   ensure
-    if previous_emails
-      ENV["SUPER_ADMIN_EMAILS"] = previous_emails
+    if previous_email
+      ENV["SUPER_ADMIN_EMAIL"] = previous_email
     else
-      ENV.delete("SUPER_ADMIN_EMAILS")
+      ENV.delete("SUPER_ADMIN_EMAIL")
     end
   end
 
   it "protects super administrators, peer administrators and the acting account" do
     root = UserFactory.create &.email("root-management@example.com")
-    second_root = UserFactory.create &.email("second-root@example.com")
     admin = UserFactory.create &.role(User::Role::Admin)
     peer = UserFactory.create &.role(User::Role::Admin)
     member = UserFactory.create
@@ -72,14 +71,19 @@ describe "User management" do
     UserPolicy.new(member, admin).update?.should be_false
     UserPolicy.new(member, member).update?.should be_true
 
-    {root, admin, member}.each do |actor|
+    {admin, member}.each do |actor|
       UserPolicy.new(actor, actor).ban?.should be_false
       UserPolicy.new(actor, actor).delete?.should be_false
-      UserPolicy.new(actor, second_root).update?.should be_false
-      UserPolicy.new(actor, second_root).change_role?.should be_false
-      UserPolicy.new(actor, second_root).ban?.should be_false
-      UserPolicy.new(actor, second_root).delete?.should be_false
+      UserPolicy.new(actor, root).update?.should be_false
+      UserPolicy.new(actor, root).change_role?.should be_false
+      UserPolicy.new(actor, root).ban?.should be_false
+      UserPolicy.new(actor, root).delete?.should be_false
     end
+
+    UserPolicy.new(root, root).update?.should be_true
+    UserPolicy.new(root, root).change_role?.should be_false
+    UserPolicy.new(root, root).ban?.should be_false
+    UserPolicy.new(root, root).delete?.should be_false
 
     UserPolicy.new(admin, peer).update?.should be_false
     UserPolicy.new(admin, peer).remove_password?.should be_false

@@ -12,14 +12,12 @@ if LuckyEnv.development?
   # Avram::Migrator::Runner.new.run_pending_migrations
 end
 
-if User::SUPER_ADMIN_EMAILS.empty?
+super_admin_email = User.super_admin_email
+
+if super_admin_email.empty?
   STDOUT.puts "No super admin configured. Administration is unavailable."
-else
-  User::SUPER_ADMIN_EMAILS.each do |email|
-    unless UserQuery.new.email(email).any?
-      STDOUT.puts "Super admin #{email} has no account. Remove it from the SUPER_ADMIN_EMAILS environment variable, register the account, then add it back."
-    end
-  end
+elsif !UserQuery.new.email(super_admin_email).any?
+  STDOUT.puts "Super admin #{super_admin_email} has no account. Remove it from the SUPER_ADMIN_EMAIL environment variable, register the account, then add it back."
 end
 
 if LuckyEnv.production?

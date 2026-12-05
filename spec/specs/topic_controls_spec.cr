@@ -85,8 +85,8 @@ describe "Topic controls after commenting" do
   end
 
   it "keeps administrators' delete permission and does not update topic controls for document comments" do
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["topic-controls-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "topic-controls-admin@example.com"
     admin = UserFactory.create &.email("topic-controls-admin@example.com")
     node = SaveNode.create!(name: "管理员主题操作", slug: "admin-topic-controls", summary: "测试", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: admin.id, node_id: node.id, title: "管理员主题", content: "正文")
@@ -118,8 +118,8 @@ describe "Topic controls after commenting" do
       document.xpath_node("//hx-partial[starts-with(@hx-target, '#topic-')]").should be_nil
     end
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 end

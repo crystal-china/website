@@ -7,13 +7,13 @@ end
 
 describe "Management notifications" do
   around_each do |example|
-    admin_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["notification-admin@example.com"])
+    admin_email = User.super_admin_email
+    User.super_admin_email = "notification-admin@example.com"
 
     example.run
   ensure
-    if admin_emails
-      User::SUPER_ADMIN_EMAILS.replace(admin_emails)
+    if admin_email
+      User.super_admin_email = admin_email
     end
   end
 

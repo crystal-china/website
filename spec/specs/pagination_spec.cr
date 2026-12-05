@@ -71,8 +71,8 @@ describe Shared::Pagination do
   end
 
   it "reuses pagination on community and trash pages without losing their filters" do
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["pagination-admin@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "pagination-admin@example.com"
     admin = UserFactory.create &.email("pagination-admin@example.com")
     node = SaveNode.create!(name: "分页测试", slug: "pagination-test", summary: "分页测试", color: "#16a34a", position: 0)
     client = ApiClient.new
@@ -104,8 +104,8 @@ describe Shared::Pagination do
     nav.xpath_node("./span[contains(@class, 'cursor-not-allowed')]").not_nil!.content.should eq("上一页")
     client.get(next_path).body.should contain("第 2 / 2 页")
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 end

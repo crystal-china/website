@@ -2,13 +2,13 @@ require "../spec_helper"
 
 describe "Comment business operations" do
   around_each do |example|
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["comment-business-admin@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "comment-business-admin@example.com"
 
     example.run
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 

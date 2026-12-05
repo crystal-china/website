@@ -3,13 +3,13 @@ require "timecop"
 
 describe "Administrator comment deletion" do
   around_each do |example|
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["cascade-admin@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "cascade-admin@example.com"
 
     example.run
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 

@@ -2,15 +2,15 @@ require "../spec_helper"
 
 describe "Admin topics" do
   around_each do |example|
-    previous_emails = User::SUPER_ADMIN_EMAILS.dup
-    User::SUPER_ADMIN_EMAILS.replace(["topics-admin@example.com"])
+    previous_email = User.super_admin_email
+    User.super_admin_email = "topics-admin@example.com"
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       example.run
     end
   ensure
-    if previous_emails
-      User::SUPER_ADMIN_EMAILS.replace(previous_emails)
+    if previous_email
+      User.super_admin_email = previous_email
     end
   end
 

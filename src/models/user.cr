@@ -3,8 +3,8 @@ class User < BaseModel
   include Authentic::PasswordAuthenticatable
   include Avram::SoftDelete::Model
 
-  # 启动时解析超级管理员邮箱名单，供权限判断和注册校验共用。
-  SUPER_ADMIN_EMAILS = ENV.fetch("SUPER_ADMIN_EMAILS", "").split(/[\s,]+/)
+  # 启动时读取唯一的超级管理员邮箱，供权限判断和注册校验共用。
+  class_property super_admin_email : String = ENV.fetch("SUPER_ADMIN_EMAIL", "")
 
   enum Role
     Member = 0
@@ -62,7 +62,7 @@ class User < BaseModel
   end
 
   def super_admin? : Bool
-    SUPER_ADMIN_EMAILS.includes?(email)
+    email == User.super_admin_email
   end
 
   def banned? : Bool
