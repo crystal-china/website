@@ -18,8 +18,24 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
     end
 
     require_nullability_relation(:exactly_one_non_null, :comment_sections, ["doc_id", "topic_id"])
-    create_topic_sync_trigger
-    create_doc_sync_trigger
+    # 主题删除或恢复时，只同步其评论区，不改动评论本身的删除状态。
+    add_column_sync(
+      source_table: :topics,
+      source_column: :soft_deleted_at,
+      target_table: :comment_sections,
+      target_column: :target_available,
+      source_condition: "IS NULL"
+    )
+
+    # 文档来源消失或重新出现时同步评论区；空字符串仍是有效正文。
+    add_column_sync(
+      source_table: :docs,
+      source_column: :content,
+      target_table: :comment_sections,
+      target_column: :target_available,
+      source_condition: "IS NOT NULL"
+    )
+
     add_column_sync(
       source_table: :topics,
       source_column: :title,
@@ -34,66 +50,17 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
       target_table: :comment_sections,
       target_column: :source_title
     )
-    drop_trigger :docs, "sync_doc_comment_section_availability_after_update"
-    drop_function "sync_doc_comment_section_availability"
-    drop_trigger :topics, "sync_topic_comment_section_availability_after_update"
-    drop_function "sync_topic_comment_section_availability"
+    remove_column_sync(
+      source_table: :docs,
+      target_table: :comment_sections,
+      target_column: :target_available
+    )
+    remove_column_sync(
+      source_table: :topics,
+      target_table: :comment_sections,
+      target_column: :target_available
+    )
 
     drop :comment_sections
-  end
-
-  # 主题删除或恢复时，只同步其评论区，不改动评论本身的删除状态。
-  private def create_topic_sync_trigger : Nil
-    create_function(
-      "sync_topic_comment_section_availability",
-      comment_section_availability_sync_sql(
-        foreign_key: "topic_id",
-        availability_condition: "soft_deleted_at IS NULL"
-      )
-    )
-
-    create_trigger(
-      :topics,
-      "sync_topic_comment_section_availability_after_update",
-      "sync_topic_comment_section_availability",
-      callback: :after
-    )
-  end
-
-  # 文档来源消失或重新出现时同步评论区；空字符串仍是有效正文。
-  private def create_doc_sync_trigger : Nil
-    create_function(
-      "sync_doc_comment_section_availability",
-      comment_section_availability_sync_sql(
-        foreign_key: "doc_id",
-        availability_condition: "content IS NOT NULL"
-      )
-    )
-
-    create_trigger(
-      :docs,
-      "sync_doc_comment_section_availability_after_update",
-      "sync_doc_comment_section_availability",
-      callback: :after
-    )
-  end
-
-  # 生成来源状态变化时，同步评论区可访问状态的 trigger 函数体。
-  private def comment_section_availability_sync_sql(
-    *,
-    foreign_key : String,
-    availability_condition : String,
-  ) : String
-    <<-SQL
-      BEGIN
-        IF (OLD.#{availability_condition}) <> (NEW.#{availability_condition}) THEN
-          UPDATE comment_sections
-          SET target_available = (NEW.#{availability_condition})
-          WHERE #{foreign_key} = NEW.id;
-        END IF;
-
-        RETURN NULL;
-      END;
-      SQL
   end
 end

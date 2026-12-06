@@ -136,10 +136,12 @@ notifications -> users           : notifications_count、unread_notifications_co
 
 | # | Trigger | 事件与条件 | Function |
 |---|---|---|---|
-| 27 | `sync_topic_comment_section_availability_after_update` | AFTER UPDATE；删除状态判断结果变化 | `sync_topic_comment_section_availability` |
+| 27 | `sync_topics_comment_sections_target_available_after_update` | AFTER UPDATE；删除状态判断结果变化 | `sync_topics_comment_sections_target_available` |
 | 28 | `sync_topics_comment_sections_source_title_after_update` | AFTER UPDATE；title 变化 | `sync_topics_comment_sections_source_title` |
 
 可访问状态：根据 `NEW.soft_deleted_at IS NULL` 更新对应评论区的 `target_available`。主题软删除时变为 false，恢复时变为 true；关闭主题不影响这个字段。
+
+可访问状态和来源标题均由 `add_column_sync` 创建。可访问状态传入 `source_condition: "IS NULL"`，同步判断结果；标题省略该参数，直接同步原值。函数名统一使用 `sync_来源表_目标表_目标字段`，trigger 在其后追加 `_after_update`。
 
 来源标题：将变化后的 `NEW.title` 同步到对应评论区的 `source_title`，由 [column_sync_helpers.cr](../db/migrations/helpers/column_sync_helpers.cr) 的 `add_column_sync` 创建；目标已经是新值的行不再写入。
 
@@ -151,7 +153,7 @@ notifications -> users           : notifications_count、unread_notifications_co
 
 | # | Trigger | 事件与条件 | Function |
 |---|---|---|---|
-| 29 | `sync_doc_comment_section_availability_after_update` | AFTER UPDATE；正文是否为 NULL 的判断结果变化 | `sync_doc_comment_section_availability` |
+| 29 | `sync_docs_comment_sections_target_available_after_update` | AFTER UPDATE；正文是否为 NULL 的判断结果变化 | `sync_docs_comment_sections_target_available` |
 
 方向：`docs -> comment_sections.target_available`。
 
@@ -160,6 +162,8 @@ notifications -> users           : notifications_count、unread_notifications_co
 - 只有上述判断结果变化时才更新评论区，普通的非空正文修改不会重写可访问状态。
 - 新文档的评论区由 `SaveDoc` 创建并填写初值。
 - 文档来源标题来自导航 YAML，**没有 docs 标题同步 trigger**，由 Crystal 初始化及同步任务维护。
+
+此 trigger 同样由 `add_column_sync` 创建，传入 `source_condition: "IS NOT NULL"`；比较的是正文是否存在，不是正文文本是否变化。
 
 ## notifications 上的 6 个 Trigger
 
