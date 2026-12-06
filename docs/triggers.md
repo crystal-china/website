@@ -1,6 +1,6 @@
 # 数据库 Trigger 清单
 
-按 `feature/comment_search` 分支当前 migration 定义清点，包含本次评论区来源标题缓存。
+按当前 migration 定义清点，包含评论区来源标题缓存。
 
 这是一份源码清单，不是本地或线上数据库的实测结果。旧数据库实际安装的名称和数量，以文末的只读查询为准。
 
@@ -30,7 +30,7 @@ notifications -> users           : notifications_count、unread_notifications_co
 
 箭头表示“某表的事件导致另一处数据变化”，不是加锁顺序。一个 trigger 可以更新多个目标；例如楼层分配根据根评论／子评论选择不同计数位置，但只计为一个 trigger。
 
-本次临时升级 migration 和原始 migration 创建的是同名标题同步 trigger，不额外计数。临时文件是 `20261206120000_add_comment_section_source_title.cr`，部署升级后删除；当前不能将它和已合并的原始 migration 同时用于新库初始化，否则会重复建列。
+来源标题字段和同步 trigger 已合并进原始 `CreateCommentSections::V20260908095000`，部署用的临时 migration 已删除，不额外计数。原始版本号不变，已部署数据库不会重复执行，新库直接创建完整结构。
 
 ## comments 上的 14 个 Trigger
 

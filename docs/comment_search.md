@@ -20,6 +20,6 @@
 
 输入统一至少两个字符，按 Crystal `String#size` 判断，不再按字节数区别对待中英文。仍保留停止输入 500 毫秒后查询、取消旧请求的行为。前台搜索仍要求登录，本轮没有开放匿名搜索。
 
-部署先执行 `db.migrate`，建立 PGroonga 索引并回填来源标题，再执行 `db.sync_doc_content` 更新文档导航标题，最后重启应用；无需回填评论正文。生产构建仍需 `bun run prod`。新增 migration 不修改已经运行过的历史 migration。
+搜索索引已合并进原始 `CreateComments` migration，来源标题字段及同步 trigger 已合并进原始 `CreateCommentSections` migration，版本号不变。新库执行 `db.migrate` 后，再按正常部署流程初始化数据并执行 `db.sync_doc_content`；已完成本次部署的数据库不会重复执行原始 migration，无需再次回填。生产构建仍需 `bun run prod`。
 
-相关代码：`src/actions/htmx/search.cr`、`src/components/search/results.cr`、`db/migrations/20261202140000_add_comment_search_index.cr`。需求及本轮对话见 [过程记录](forum_improvements_conversation.md)。
+相关代码：`src/actions/htmx/search.cr`、`src/components/search/results.cr`、`db/migrations/20260908100000_create_comments.cr`、`db/migrations/20260908095000_create_comment_sections.cr`。需求及本轮对话见 [过程记录](forum_improvements_conversation.md)。

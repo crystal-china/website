@@ -68,6 +68,12 @@ class CreateComments::V20260908100000 < Avram::Migrator::Migration::V1
     create_index :comments, [:comment_section_id, :score, :id], where_raw: "soft_deleted_at IS NULL"
     create_index :comments, [:root_id, :score, :id], where_raw: "soft_deleted_at IS NULL"
 
+    execute <<-SQL
+      CREATE INDEX comments_content_pgroonga_index
+      ON comments USING pgroonga (content)
+      WHERE soft_deleted_at IS NULL
+      SQL
+
     add_counters_for(
       source_table: "comments",
       source_foreign_key: "parent_id",

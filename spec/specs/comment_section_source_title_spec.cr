@@ -59,35 +59,4 @@ describe "Comment section source titles" do
   ensure
     DocNavigation.load
   end
-
-  it "backfills existing sections and removes its column, function and trigger on rollback" do
-    AppDatabase.transaction do
-      AppDatabase.exec "CREATE SCHEMA comment_section_source_title_spec"
-      AppDatabase.exec "SET LOCAL search_path TO comment_section_source_title_spec"
-      AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, title text NOT NULL)"
-      AppDatabase.exec "CREATE TABLE docs (id bigint PRIMARY KEY, path_index text NOT NULL)"
-      AppDatabase.exec "CREATE TABLE comment_sections (id bigint PRIMARY KEY, topic_id bigint, doc_id bigint)"
-      AppDatabase.exec "INSERT INTO topics VALUES (1, 'Existing topic')"
-      AppDatabase.exec "INSERT INTO docs VALUES (2, '/docs/existing')"
-      AppDatabase.exec "INSERT INTO comment_sections VALUES (1, 1, NULL), (2, NULL, 2)"
-      migration = AddCommentSectionSourceTitle::V20261206120000.new
-
-      migration.migrate
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-
-      AppDatabase.query_all("SELECT source_title FROM comment_sections ORDER BY id", as: String).should eq(["Existing topic", "/docs/existing"])
-      AppDatabase.exec "UPDATE topics SET title = 'Renamed topic' WHERE id = 1"
-      AppDatabase.query_one("SELECT source_title FROM comment_sections WHERE id = 1", as: String).should eq("Renamed topic")
-
-      migration.reset_prepared_statements
-      migration.rollback
-      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
-
-      AppDatabase.query_one("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'comment_section_source_title_spec' AND table_name = 'comment_sections' AND column_name = 'source_title'", as: Int64).should eq(0)
-      AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'comment_section_source_title_spec'::regnamespace", as: Int64).should eq(0)
-      AppDatabase.query_one("SELECT count(*) FROM pg_trigger WHERE tgrelid = 'topics'::regclass AND NOT tgisinternal", as: Int64).should eq(0)
-
-      AppDatabase.rollback
-    end
-  end
 end
