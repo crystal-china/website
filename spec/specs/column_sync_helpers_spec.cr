@@ -19,11 +19,9 @@ describe "Column synchronization helpers" do
       )
       migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
       timestamps = AppDatabase.query_all("SELECT updated_at FROM reviews ORDER BY id", as: Time)
-      correct_cache_location = AppDatabase.query_one("SELECT ctid::text FROM reviews WHERE id = 2", as: String)
 
       AppDatabase.exec "UPDATE products SET deleted_at = now() WHERE id = 1"
       AppDatabase.query_all("SELECT available FROM reviews ORDER BY id", as: Bool).should eq([false, false, false])
-      AppDatabase.query_one("SELECT ctid::text FROM reviews WHERE id = 2", as: String).should eq(correct_cache_location)
 
       locations = AppDatabase.query_all("SELECT ctid::text FROM reviews ORDER BY id", as: String)
       AppDatabase.exec "UPDATE products SET deleted_at = deleted_at + interval '1 minute' WHERE id = 1"

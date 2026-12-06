@@ -143,7 +143,7 @@ notifications -> users           : notifications_count、unread_notifications_co
 
 可访问状态和来源标题均由 `add_column_sync` 创建。可访问状态传入 `source_condition: "IS NULL"`，同步判断结果；标题省略该参数，直接同步原值。函数名统一使用 `sync_来源表_目标表_目标字段`，trigger 在其后追加 `_after_update`。
 
-来源标题：将变化后的 `NEW.title` 同步到对应评论区的 `source_title`，由 [column_sync_helpers.cr](../db/migrations/helpers/column_sync_helpers.cr) 的 `add_column_sync` 创建；目标已经是新值的行不再写入。
+来源标题：将变化后的 `NEW.title` 同步到对应评论区的 `source_title`，由 [column_sync_helpers.cr](../db/migrations/helpers/column_sync_helpers.cr) 的 `add_column_sync` 创建。
 
 两者都不修改评论区 `updated_at`。新增主题时，`CreateTopic` 创建评论区并填写初值，不依赖这两个 UPDATE trigger 初始化。
 

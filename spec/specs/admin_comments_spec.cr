@@ -166,14 +166,18 @@ describe "Admin comments" do
 
     CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "100XA backslash")
 
-    {"%", "_", "\\"}.each do |keyword|
-      response = ApiClient.new.get("/admin/comments?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
-      document = XML.parse_html(response.body)
+    AppDatabase.transaction do
+      AppDatabase.exec "SET LOCAL enable_seqscan = off"
 
-      response.status_code.should eq(200)
-      document.xpath_nodes("//tbody/tr/td[last()]/a").map(&.["href"]).should eq([Comments::Show.with(id: literal.id).path])
-      document.xpath_node("//tbody/tr/td[1]").not_nil!.content.should eq(literal.content)
-      document.xpath_node("//tbody//script").should be_nil
+      {"%", "_", "\\", "CrIpT"}.each do |keyword|
+        response = ApiClient.new.get("/admin/comments?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
+        document = XML.parse_html(response.body)
+
+        response.status_code.should eq(200)
+        document.xpath_nodes("//tbody/tr/td[last()]/a").map(&.["href"]).should eq([Comments::Show.with(id: literal.id).path]), "Literal search: #{keyword.inspect}"
+        document.xpath_node("//tbody/tr/td[1]").not_nil!.content.should eq(literal.content)
+        document.xpath_node("//tbody//script").should be_nil
+      end
     end
   end
 

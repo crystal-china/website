@@ -23,6 +23,8 @@ describe "Comment section source titles" do
   end
 
   it "locks the comment section before updating a topic title" do
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
     author = UserFactory.create
     node = SaveNode.create!(name: "Title locks", slug: "source-title-locks", summary: "Test", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Original title", content: "Body")
@@ -36,6 +38,9 @@ describe "Comment section source titles" do
 
     section_lock.should be < topic_update
     CommentSectionQuery.new.topic_id(topic.id).first.source_title.should eq("Edited title")
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
   end
 
   it "uses navigation titles or paths and refreshes the cache even when document content is unchanged" do

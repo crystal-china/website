@@ -76,6 +76,8 @@ describe Htmx::Search do
   end
 
   it "reads cached source titles without joining topics or documents in the comment search" do
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
     user = UserFactory.create
     node = SaveNode.create!(name: "Cached titles", slug: "cached-search-titles", summary: "Search", color: "#0284c7", position: 0)
     topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "Original source", content: "Body")
@@ -94,6 +96,9 @@ describe Htmx::Search do
     response.body.should contain("class=\"keyword\"")
     comment_sql.should contain("comment_sections.source_title")
     comment_sql.matches?(/\bJOIN\s+"?(?:topics|docs)"?\b/i).should be_false
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
   end
 
   it "excludes deleted, withdrawn and unavailable-target comments before applying the result limit" do

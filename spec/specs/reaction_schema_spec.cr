@@ -49,7 +49,7 @@ describe "Reaction schema" do
         VALUES ('/docs/database-reactions', 'Body', now(), now())
         RETURNING id
         SQL
-      section = SaveCommentSection.create!(topic_id: topic_id, target_available: true)
+      section = SaveCommentSection.create!(topic_id: topic_id, source_title: "Topic", target_available: true)
       comment_id = AppDatabase.query_one(<<-SQL, section.id, author.id, as: Int64)
         INSERT INTO comments (comment_section_id, user_id, content, created_at, updated_at)
         VALUES ($1, $2, 'Comment', now(), now())
