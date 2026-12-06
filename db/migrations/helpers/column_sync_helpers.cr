@@ -24,8 +24,7 @@ module Db::ColumnSyncHelpers
         IF (#{old_value}) IS DISTINCT FROM (#{new_value}) THEN
           UPDATE "#{target_table}"
           SET "#{target_column}" = (#{new_value})
-          WHERE "#{target_foreign_key}" = NEW."#{source_primary_key}"
-            AND "#{target_column}" IS DISTINCT FROM (#{new_value});
+          WHERE "#{target_foreign_key}" = NEW."#{source_primary_key}";
         END IF;
 
         RETURN NULL;
