@@ -215,6 +215,7 @@ zh-CN:
     pinned: 置顶
     previous_page: 上一页
     profile: 个人主页
+    quote: 引用
     reopen_topic: 重开主题
     reply: 回复
     reset_password: 重置密码
@@ -332,9 +333,9 @@ zh-CN:
       joined: 加入于 %{date}
     follow_button:
       follow: 关注
-      follow_help: 关注后接收这个主题的新回复通知
+      follow_help: 关注此主题的新回复，静音时仍不发送讨论通知
       followed: 已关注
-      unfollow_help: 不再接收关注通知，直接回复和提及通知不受影响
+      unfollow_help: 取消关注新回复；如需屏蔽全部讨论通知，请静音
     topic_fields:
       choose_node: 请选择节点
     edit_page:
@@ -342,20 +343,28 @@ zh-CN:
     index_page:
       all: 全部
       all_read_states: 全部状态
+      all_reply_states: 全部回复
       description: 讨论 Crystal 语言及其生态。
       edited_at: "编辑于 %{time}"
       following: 仅关注
       last_reply: 最后由
       no_followed_topics: 没有符合条件的关注主题。可在主题详情页点击“关注”。
+      no_unanswered_topics: 没有符合条件的未回复主题。
       no_unread_topics: 没有符合条件的未读主题。这里只显示最近七天有活动的主题，打开主题即标记已读。
       node_label: 节点：%{name}
       node_title: "%{name} - 社区"
+      only_unanswered: 未回复
       only_unread: 近七天未读
       posted_at: " 发布于 %{time}"
       replied_at: "回复于 %{time}"
       reply_count:
         other: "%{count} 条回复"
       unread: 未读
+    latest_topics:
+      title: 最新发布
+    mute_button:
+      mute_help: 静音此主题的全部讨论通知，管理通知仍会送达
+      unmute_help: 取消静音，恢复原有通知规则
     new_page:
       publish: 发布
     show_page:
@@ -495,12 +504,18 @@ zh-CN:
       placeholder: 输入关键词开始搜索
       topics_title: 搜索社区
     results:
+      comment_in: "%{title}中的评论"
+      comments: 评论
+      limit_hint: 每组最多显示 %{count} 条结果，可缩小关键词范围查找。
       no_matches: 没有找到匹配的内容。
-      too_short: 关键词太短，请继续输入。
+      too_short: 请至少输入 2 个字符。
 
   shared:
     comment_preview:
       expand_content: 展开全文
+    draft_notice:
+      discard: 丢弃草稿
+      restored: 已恢复上次保存的草稿。
     markdown_editor:
       markdown_supported: 支持 markdown 格式
       placeholder: "支持 Markdown；输入 #123 引用主题；输入 @用户名 自动补全，最多提及 %{count} 人，超出部分不发送通知。"

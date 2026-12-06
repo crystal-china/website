@@ -8,12 +8,18 @@ class Db::SyncDocContent < LuckyTask::Task
       raise "Markdown directory is incomplete; refusing to mark documents missing"
     end
 
+    DocNavigation.load
     present_paths = Set(String).new
 
     files.each do |file|
       relative_path = Path[file].relative_to(Path["public/markdowns"]).to_s.rchop(".md")
       path_index = "/docs/#{relative_path}"
-      DocContent.sync(path_index, File.read(file))
+      doc = DocContent.sync(path_index, File.read(file))
+      source_title = DocNavigation.pages_by_path[path_index]?.try(&.title) || path_index
+      # 导航标题可能单独修改；正文未变时也要同步来源标题。
+      CommentSectionQuery.new.doc_id(doc.id)
+        .where("source_title IS DISTINCT FROM ?", source_title)
+        .update(source_title: source_title)
       present_paths.add(path_index)
     end
 

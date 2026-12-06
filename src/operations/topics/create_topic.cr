@@ -24,6 +24,7 @@ class CreateTopic < Topic::SaveOperation
   private def create_comment_section(topic : Topic) : Nil
     SaveCommentSection.create!(
       topic_id: topic.id,
+      source_title: topic.title,
       target_available: true
     )
   end
