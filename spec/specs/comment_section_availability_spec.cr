@@ -36,9 +36,9 @@ describe "Comment section availability" do
     AppDatabase.transaction do
       AppDatabase.exec "CREATE SCHEMA comment_section_availability_spec"
       AppDatabase.exec "SET LOCAL search_path TO comment_section_availability_spec"
-      AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, soft_deleted_at timestamptz)"
+      AppDatabase.exec "CREATE TABLE topics (id bigint PRIMARY KEY, soft_deleted_at timestamptz, title text NOT NULL DEFAULT '')"
       AppDatabase.exec "CREATE TABLE docs (id bigint PRIMARY KEY, content text)"
-      AppDatabase.exec "INSERT INTO topics VALUES (1, NULL), (2, now())"
+      AppDatabase.exec "INSERT INTO topics (id, soft_deleted_at) VALUES (1, NULL), (2, now())"
       AppDatabase.exec "INSERT INTO docs VALUES (3, '正文'), (4, NULL), (5, '')"
       migration = CreateCommentSections::V20260908095000.new
 

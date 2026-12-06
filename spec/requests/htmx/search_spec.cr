@@ -75,6 +75,27 @@ describe Htmx::Search do
     end
   end
 
+  it "reads cached source titles without joining topics or documents in the comment search" do
+    user = UserFactory.create
+    node = SaveNode.create!(name: "Cached titles", slug: "cached-search-titles", summary: "Search", color: "#0284c7", position: 0)
+    topic = CreateTopic.create!(user_id: user.id, node_id: node.id, title: "Original source", content: "Body")
+    section = CommentSectionQuery.new.topic_id(topic.id).first
+    comment = CreateComment.create!(user_id: user.id, comment_section_id: section.id, content: "CachedSourceNeedle")
+    TopicQuery.new.id(topic.id).update(title: "Renamed source")
+    query_count = Avram::Events::QueryEvent.logged_events.size
+
+    response = ApiClient.new.get("/htmx/search?scope=topics&q=CachedSourceNeedle&backdoor_user_id=#{user.id}")
+    queries = Avram::Events::QueryEvent.logged_events.skip(query_count).map(&.query)
+    comment_sql = queries.find(&.includes?("pgroonga_snippet_html(comments.content")).not_nil!
+    document = XML.parse_html(response.body)
+
+    response.status_code.should eq(200)
+    document.xpath_node("//a[@href='/comments/#{comment.id}']/strong").not_nil!.content.should eq("Renamed source中的评论")
+    response.body.should contain("class=\"keyword\"")
+    comment_sql.should contain("comment_sections.source_title")
+    comment_sql.matches?(/\bJOIN\s+"?(?:topics|docs)"?\b/i).should be_false
+  end
+
   it "excludes deleted, withdrawn and unavailable-target comments before applying the result limit" do
     user = UserFactory.create
     node = SaveNode.create!(name: "Visibility", slug: "search-visible", summary: "Search", color: "#0284c7", position: 0)

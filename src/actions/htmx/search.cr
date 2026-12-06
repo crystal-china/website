@@ -152,19 +152,18 @@ class Htmx::Search < BrowserAction
         comments.publicly_visible_comments.join_comment_section(CommentSectionQuery.new.doc_id.is_not_nil)
       end
 
-    comments = comments.join_comment_section(CommentSectionQuery.new.left_join_topic.left_join_doc)
+    comments = comments
       .order_by("pgroonga_score(comments.tableoid, comments.ctid)", :desc)
       .id.desc_order
 
     sql = search_sql(
       query: comments.query,
-      columns: "comments.id, topics.title, docs.path_index",
+      columns: "comments.id, comment_sections.source_title",
       content: "comments.content"
     )
 
     AppDatabase.query_all(sql, args: comments.query.args + [q]) do |rs|
-      id, topic_title, doc_path, snippet = rs.read(Int64, String?, String?, String)
-      source_title = topic_title || DocNavigation.pages_by_path[doc_path.to_s]?.try(&.title) || doc_path.to_s
+      id, source_title, snippet = rs.read(Int64, String, String)
 
       {
         title:   r("search.results.comment_in").t(title: source_title),

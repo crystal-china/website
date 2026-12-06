@@ -4,6 +4,8 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
       primary_key id : Int64
       add_belongs_to doc : Doc?, on_delete: :cascade, unique: true
       add_belongs_to topic : Topic?, on_delete: :cascade, unique: true
+      # 搜索结果的来源标题；文档标题由导航同步任务维护。
+      add source_title : String, default: ""
       # 所属主题或文档是否允许公开访问；创建时由应用赋值，后续由 trigger 同步。
       add target_available : Bool, default: false
 
@@ -18,9 +20,20 @@ class CreateCommentSections::V20260908095000 < Avram::Migrator::Migration::V1
     require_nullability_relation(:exactly_one_non_null, :comment_sections, ["doc_id", "topic_id"])
     create_topic_sync_trigger
     create_doc_sync_trigger
+    add_column_sync(
+      source_table: :topics,
+      source_column: :title,
+      target_table: :comment_sections,
+      target_column: :source_title
+    )
   end
 
   def rollback : Nil
+    remove_column_sync(
+      source_table: :topics,
+      target_table: :comment_sections,
+      target_column: :source_title
+    )
     drop_trigger :docs, "sync_doc_comment_section_availability_after_update"
     drop_function "sync_doc_comment_section_availability"
     drop_trigger :topics, "sync_topic_comment_section_availability_after_update"

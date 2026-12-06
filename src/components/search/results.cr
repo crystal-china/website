@@ -1,11 +1,11 @@
 class Search::Results < BaseComponent
   needs matches : Array(NamedTuple(title: String, url: String, snippet: String))
   needs comment_matches : Array(NamedTuple(title: String, url: String, snippet: String)) = [] of NamedTuple(title: String, url: String, snippet: String)
-  needs query : String
+  needs q : String
   needs too_short : Bool = false
 
   def render : Nil
-    if query.empty?
+    if q.empty?
       para r("common.search_hint").t, class: "m-0 px-4 py-6 text-center text-sm text-gray-500"
     elsif too_short?
       para r(".too_short").t, class: "m-0 px-4 py-6 text-center text-sm text-gray-500"
