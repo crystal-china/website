@@ -116,6 +116,8 @@ describe "Admin comments" do
 
     {
       "q=needle"                 => [wrong_author, doc_comment, topic_comment],
+      "q=topic%20needle"         => [topic_comment],
+      "q=document%20needle"      => [doc_comment],
       "login_name=commentauthor" => [wrong_keyword, doc_comment, topic_comment],
     }.each do |filters, expected|
       response = ApiClient.new.get("/admin/comments?#{filters}&backdoor_user_id=#{admin.id}")
@@ -158,27 +160,21 @@ describe "Admin comments" do
     end
   end
 
-  it "escapes preview HTML and treats LIKE wildcard characters and backslashes as literal search text" do
+  it "escapes HTML in full-text comment search previews" do
     admin = UserFactory.create &.email("comments-admin@example.com")
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
     thread = CommentSectionQuery.new.doc_id(doc.id).first
-    literal = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "<script>alert(1)</script> 100%_ back\\slash")
+    comment = CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "<script>alert(1)</script> 100%_ back\\slash")
 
     CreateComment.create!(user_id: admin.id, comment_section_id: thread.id, content: "100XA backslash")
 
-    AppDatabase.transaction do
-      AppDatabase.exec "SET LOCAL enable_seqscan = off"
+    response = ApiClient.new.get("/admin/comments?q=alert&backdoor_user_id=#{admin.id}")
+    document = XML.parse_html(response.body)
 
-      {"%", "_", "\\", "CrIpT"}.each do |keyword|
-        response = ApiClient.new.get("/admin/comments?q=#{URI.encode_www_form(keyword)}&backdoor_user_id=#{admin.id}")
-        document = XML.parse_html(response.body)
-
-        response.status_code.should eq(200)
-        document.xpath_nodes("//tbody/tr/td[last()]/a").map(&.["href"]).should eq([Comments::Show.with(id: literal.id).path]), "Literal search: #{keyword.inspect}"
-        document.xpath_node("//tbody/tr/td[1]").not_nil!.content.should eq(literal.content)
-        document.xpath_node("//tbody//script").should be_nil
-      end
-    end
+    response.status_code.should eq(200)
+    document.xpath_nodes("//tbody/tr/td[last()]/a").map(&.["href"]).should eq([Comments::Show.with(id: comment.id).path])
+    document.xpath_node("//tbody/tr/td[1]").not_nil!.content.should eq(comment.content)
+    document.xpath_node("//tbody//script").should be_nil
   end
 
   it "paginates newest comments first and preserves keyword and author filters" do
