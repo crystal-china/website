@@ -1,19 +1,17 @@
 database_name = "crystal_china_#{LuckyEnv.environment}"
 
 AppDatabase.configure do |settings|
-  if LuckyEnv.production?
-    settings.credentials = Avram::Credentials.parse(ENV["DATABASE_URL"])
-  else
-    settings.credentials = Avram::Credentials.parse?(ENV["DATABASE_URL"]?) || Avram::Credentials.new(
-      database: ENV["DB_NAME"]? || database_name,
-      hostname: ENV["DB_HOST"]? || "localhost",
-      port: ENV["DB_PORT"]?.try(&.to_i) || 5432,
-      # Some common usernames are "postgres", "root", or your system username (run 'whoami')
-      username: ENV["DB_USERNAME"]? || "postgres",
-      # Some Postgres installations require no password. Use "" if that is the case.
-      password: ENV["DB_PASSWORD"]? || "postgres"
-    )
-  end
+  settings.credentials =
+    Avram::Credentials.parse?(ENV["DATABASE_URL"]?) ||
+      Avram::Credentials.new(
+        database: ENV["POSTGRES_DB"]? || database_name,
+        hostname: ENV["POSTGRES_HOST"]? || "127.0.0.1",
+        port: ENV["POSTGRES_PORT"]?.try(&.to_i) || 5432,
+        # Some common usernames are "postgres", "root", or your system username (run 'whoami')
+        username: ENV["POSTGRES_USER"]? || "postgres",
+        # Some Postgres installations require no password. Use "" if that is the case.
+        password: ENV["POSTGRES_PASSWORD"]? || "postgres"
+      )
   puts settings.credentials.url
 end
 

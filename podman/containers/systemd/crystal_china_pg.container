@@ -5,7 +5,7 @@ Description=Crystal China PostgreSQL
 Image=docker.io/groonga/pgroonga:4.1.0-debian-18
 Pod=crystal_china.pod
 AutoUpdate=registry
-EnvironmentFile=./crystal_china_pg.env
+EnvironmentFile=%h/apps/crystal_china_production/.env
 
 Volume=crystal_china_pgdata.volume:/var/lib/postgresql
 

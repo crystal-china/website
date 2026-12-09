@@ -118,7 +118,6 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    scp -p \
      podman/containers/systemd/crystal_china.pod \
      podman/containers/systemd/crystal_china_pg.container \
-     podman/containers/systemd/crystal_china_pg.env \
      podman/containers/systemd/crystal_china_pgdata.volume \
      podman/containers/systemd/crystal_china_redis.container \
      podman/containers/systemd/crystal_china_web.container \
@@ -129,19 +128,23 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    ```dotenv
    LUCKY_ENV=production
+   POSTGRES_HOST=127.0.0.1
+   POSTGRES_PORT=5432
+   POSTGRES_DB=crystal_china_production
+   POSTGRES_USER=postgres
+   POSTGRES_PASSWORD=CHANGE_ME
    SECRET_KEY_BASE=REPLACE_WITH_A_NEW_RANDOM_SECRET
    HOST=0.0.0.0
    PORT=5000
    APP_DOMAIN=https://community.example.com
    ASSET_HOST=
-   DATABASE_URL=postgres://postgres:CHANGE_ME@127.0.0.1:5432/crystal_china_production
    SUPER_ADMIN_EMAIL=admin@example.com
    TZ=Asia/Shanghai
    ```
 
    From `~/apps/crystal_china_production` on the Pi, generate a new `SECRET_KEY_BASE` with `bin/tasks gen.secret_key`.
 
-   Replace the example values. The database password must match `POSTGRES_PASSWORD` in `~/.config/containers/systemd/crystal_china_pg.env`.
+   Replace the example values. The application and PostgreSQL container share this `.env` file.
 
    On a new deployment, register a password-based account before allowing public access, then add its email address to `SUPER_ADMIN_EMAIL` and restart the application.
 
