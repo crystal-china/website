@@ -5,7 +5,6 @@ module App
     env:    ENV.fetch("LUCKY_ENV", ""),
     assets: {{read_file("#{__DIR__}/../public/bun-manifest.json").includes?("\"js/app-") ? "production" : "development"}},
   }.to_json
-  puts VERSION_JSON
 
   VERSION = {{`shards version "#{__DIR__}"`.chomp.stringify}} + " (#{VERSION_JSON[1..-2]})"
 

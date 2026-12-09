@@ -1,5 +1,46 @@
 require "./app"
 require "./server/baked_file_system_mounter"
+require "option_parser"
+require "lucky_task"
+require "../tasks/**"
+require "avram/lucky/tasks"
+
+remaining_args = [] of String
+
+if (arg = ARGV.first?) && !arg.starts_with?("-")
+  ENV["LUCKY_TASK"] = "true"
+  LuckyTask::Runner.run
+  exit 0
+end
+
+OptionParser.parse do |opt|
+  opt.banner = "Usage: crystal_china [options] [task] [task options]"
+
+  opt.on("-h", "--help", "Show this help message and exit") do
+    puts opt
+    puts
+    puts "Available tasks:"
+    puts LuckyTask::Runner.tasks_list
+    exit
+  end
+
+  opt.on("-v", "--version", "Show version") do
+    puts App::VERSION
+    exit
+  end
+
+  opt.invalid_option do |flag|
+    abort "Invalid option: #{flag}\n\n#{opt}"
+  end
+
+  opt.missing_option do |flag|
+    abort "Missing option for #{flag}\n\n#{opt}"
+  end
+
+  opt.unknown_args do |args|
+    remaining_args = args
+  end
+end
 
 DocNavigation.load
 
