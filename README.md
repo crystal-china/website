@@ -113,7 +113,6 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    ```bash
    scp -p bin/tasks pi:apps/crystal_china_production/bin/
-   scp -p script/wait-dependencies.sh pi:apps/crystal_china_production/script/
    scp -pr public/markdowns pi:apps/crystal_china_production/public/
    scp -p .env.sample pi:apps/crystal_china_production/
    scp -p \
@@ -154,9 +153,10 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    sudo loginctl enable-linger "$USER"
    systemctl --user daemon-reload
    systemctl --user start crystal_china-pod.service
+   systemctl --user start crystal_china_pg.service
+   systemctl --user start crystal_china_redis.service
 
    cd ~/apps/crystal_china_production
-   script/wait-dependencies.sh # Wait up to 100 seconds
 
    bin/tasks db.migrate
    bin/tasks db.seed.required_data

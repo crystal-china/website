@@ -11,6 +11,13 @@ Volume=crystal_china_pgdata.volume:/var/lib/postgresql
 
 Pull=missing
 
+HealthCmd=pg_isready -q -h 127.0.0.1 -U postgres -d crystal_china_production
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=100s
+Notify=healthy
+
 [Service]
 Restart=on-failure
 RestartSec=5

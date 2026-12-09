@@ -8,6 +8,13 @@ AutoUpdate=registry
 
 Pull=missing
 
+HealthCmd=redis-cli --raw ping | grep -qx PONG
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=5
+HealthStartPeriod=100s
+Notify=healthy
+
 [Service]
 Restart=on-failure
 RestartSec=5
