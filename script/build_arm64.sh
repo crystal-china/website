@@ -34,5 +34,6 @@ ssh crystal_china 'podman load -i ~/apps/crystal_china_production/bin/crystal-ch
 # podman image scp localhost/crystal-china:latest pi::
 
 echo
-echo 'Build task run:'
-echo "$script ./tasks.cr -o bin/tasks"
+echo 'Run tasks:'
+echo "./bin/crystal_china db.migrate"
+echo "more help on tasks, check \`./bin/crystal_china --help\`"
