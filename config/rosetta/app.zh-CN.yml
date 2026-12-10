@@ -304,7 +304,7 @@ zh-CN:
       view_community: 查看社区
       view_docs: 查看文档
     initialization_page:
-      container_deployment: 容器安装脚本已开始初始化，请等待完成，脚本会自动重启 Web。如果脚本已停止，请重新运行。
+      initializing: 数据库正在初始化，请等待完成。如果 Web 未自动重启，请手动重启。
       manual_deployment: 请执行以下任务。如果已经执行过，请重启 Web。
       page_title: 站点初始化
     show:

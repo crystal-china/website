@@ -12,6 +12,13 @@ AppDatabase.configure do |settings|
         # Some Postgres installations require no password. Use "" if that is the case.
         password: ENV["POSTGRES_PASSWORD"]? || "postgres"
       )
+  if (task = ARGV.first?) && task.in?({"db.migrate", "db.seed.required_data"})
+    # 新增一个初始化标记，稍后会通过检测这个标记确定，是否存在正在执行初始化的数据库连接。
+    connection_params = URI::Params.parse(settings.credentials.query.to_s)
+    connection_params["application_name"] = "crystal_china:#{task}"
+    settings.credentials.uri.query = connection_params.to_s
+  end
+
   puts settings.credentials.url
 end
 

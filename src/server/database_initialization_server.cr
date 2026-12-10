@@ -20,10 +20,18 @@ module DatabaseInitializationServer
       context.response.content_type = "text/html; charset=utf-8"
       context.response.headers["Cache-Control"] = "no-store"
       unless context.request.method == "HEAD"
+        initializing = AppDatabase.query_one(<<-SQL, as: Bool)
+          SELECT EXISTS (
+            SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database()
+              AND application_name IN ('crystal_china:db.migrate', 'crystal_china:db.seed.required_data')
+          )
+          SQL
+
         Rosetta.with_locale(Rosetta.default_locale) do
           message =
-            if File.exists?("public/.initializing")
-              r("errors.initialization_page.container_deployment").t
+            if initializing
+              r("errors.initialization_page.initializing").t
             else
               r("errors.initialization_page.manual_deployment").t
             end

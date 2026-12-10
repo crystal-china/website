@@ -36,8 +36,6 @@ fi
 
 umask 077
 mkdir -p "$app_dir/public"
-touch "$app_dir/public/.initializing"
-trap 'rm -f -- "$app_dir/public/.initializing"' EXIT
 
 if [[ ! -f "$env_file" ]]; then
   domain=${1:-}
