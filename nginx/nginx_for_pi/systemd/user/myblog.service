@@ -1,17 +1,21 @@
+# 仅供原生 binary 部署参考；Quadlet 容器部署不使用此文件。
 [Unit]
 Description=myblog
-Requires=crystal_china_pg.service crystal_china_redis.service
+Requires=crystal_china_pg.service
 After=crystal_china_pg.service crystal_china_redis.service
+
+# 不限制自动重试次数
+StartLimitIntervalSec=0
 
 [Service]
 LimitNOFILE=1048576
 Type=simple
 WorkingDirectory=%h/apps/myblog_production
-ExecStartPre=%h/apps/crystal_china_production/script/wait-dependencies.sh
 ExecStart=%h/apps/myblog_production/bin/myblog
 Restart=on-failure
+# 每次失败后等待 5 秒
 RestartSec=5
-TimeoutStartSec=120
+TimeoutStartSec=150
 
 [Install]
 WantedBy=default.target
