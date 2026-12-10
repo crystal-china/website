@@ -26,8 +26,6 @@
 Description=Crystal China Pod
 
 [Pod]
-PublishPort=127.0.0.1:5432:5432
-PublishPort=127.0.0.1:6379:6379
 PublishPort=127.0.0.1:5000:5000
 
 [Service]
