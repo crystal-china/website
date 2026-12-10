@@ -76,17 +76,24 @@ fi
 curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/podman/crystal_china.quadlets \
   -o "$app_dir/crystal_china.quadlets"
 
+# Website：显式 pull
 podman pull "$image"
+
+# Pull=missing 本地没有才下载, 已有就继续使用, 免运行安装脚本时顺便升级数据库和 Redis.
 podman quadlet install --replace "$app_dir/crystal_china.quadlets"
 
 systemctl --user start crystal_china_pg.service
 systemctl --user start crystal_china_web.service
 
-for task in db.migrate db.seed.required_data; do
-  podman run --rm --pull=never --pod systemd-crystal_china \
-    --env-file "$env_file" --env SUPER_ADMIN_PASSWORD \
-    --tmpfs /tmp:rw,mode=1777 "$image" "$task"
-done
+shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
+alias crystal_china_task="podman run --rm --pull=never --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --tmpfs /tmp:rw,mode=1777 \"$image\""
+
+if ! grep -q '^alias crystal_china_task=' "$HOME/.bashrc" 2>/dev/null; then
+  for task in db.migrate db.seed.required_data; do
+    crystal_china_task "$task"
+  done
+  printf '\n%s\n' "$(alias crystal_china_task)" >> "$HOME/.bashrc"
+fi
 
 systemctl --user restart crystal_china_web.service
 
