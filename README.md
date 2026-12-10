@@ -36,9 +36,20 @@ Install Podman 5.8.6 or newer on a Linux server with systemd, Bash and curl. Run
 bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/script/install.sh) https://community.example.com
 ```
 
-The installer asks for confirmation and a PostgreSQL password (press Enter to generate one). It enables user services at boot using sudo if needed, pulls the AMD64 or ARM64 image directly from `ghcr.io/crystal-china/website` instead of building and transferring it locally, starts PostgreSQL and optional Redis, initializes the database, then starts the website. No project checkout is needed. Point your HTTPS reverse proxy at `127.0.0.1:5000`; production login requires HTTPS.
+The installer asks for confirmation and a PostgreSQL password (press Enter to generate one). It enables user services at boot using sudo if needed, pulls the AMD64 or ARM64 image directly from `ghcr.io/crystal-china/website`, and starts the services. Web shows setup instructions during initialization and restarts when it finishes. Point your HTTPS reverse proxy at `127.0.0.1:5000`; production login requires HTTPS.
 
-Configuration is stored in `~/apps/crystal_china_production/.env`. Existing configuration, passwords and secrets are preserved on subsequent runs. To update, run the installer again; it pulls the image and runs pending migrations before restarting Web.
+Configuration is stored in `~/apps/crystal_china_production/.env` and preserved on subsequent runs.
+
+The installer checks `~/.bashrc` for the `crystal_china_task` alias:
+
+- If the alias does not exist, it runs `db.migrate` and `db.seed.required_data`, then saves the alias after both tasks succeed.
+- If the alias exists, it pulls the latest application image and restarts Web. It does not run initialization or migration tasks.
+
+Run upgrade migrations manually:
+
+```bash
+crystal_china_task db.migrate.one # Run source ~/.bashrc if necessary
+```
 
 Register an account, set its email as `SUPER_ADMIN_EMAIL` in `.env`, then run `systemctl --user restart crystal_china_web.service`. Alternatively, provide `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` to the installer to create the initial account; the password is not saved in `.env`.
 
@@ -168,21 +179,21 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    cd ~/apps/crystal_china_production
 
    podman quadlet install --replace crystal_china.quadlets
-   systemctl --user stop crystal_china_web.service
    systemctl --user start crystal_china-pod.service
    systemctl --user start crystal_china_pg.service
+   systemctl --user start crystal_china_web.service
 
-   rm -f .initialized
    bin/crystal_china db.migrate &&
      bin/crystal_china db.seed.required_data &&
      bin/crystal_china db.sync_doc_content &&
-     touch .initialized &&
-     systemctl --user start crystal_china_web.service
+     systemctl --user restart crystal_china_web.service
    ```
 
    `podman quadlet install` splits the bundle into individual configuration files and reloads systemd automatically.
 
-   Redis starts with the pod when its Quadlet is installed, but is not required by Web. Web does not start with the pod: it requires `.initialized`, which is created only after all tasks succeed.
+   Redis starts with the pod when its Quadlet is installed, but is not required by Web.
+
+   Web shows setup instructions until initialization finishes and Web is restarted.
 
 10. Check that the pod and Web service are running:
 
@@ -204,7 +215,7 @@ Run the application directly on the Pi, keeping its dependencies in the Quadlet 
 
    Before running step 9, edit the copied `crystal_china.quadlets`: remove the final `# FileName=crystal_china_web` section and its preceding `---`, and remove `PublishPort=127.0.0.1:5000:5000` from the Pod section so the host application can use port 5000. Keep the database port mapping.
 
-   In step 9, omit the commands involving `crystal_china_web.service` and `.initialized`; they apply only to containerized Web deployment.
+   In step 9, omit the commands involving `crystal_china_web.service`.
 
    Set `HOST=127.0.0.1` in the application's `.env` when using a reverse proxy on the same machine.
 
