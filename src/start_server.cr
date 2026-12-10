@@ -1,5 +1,6 @@
 require "./app"
 require "./server/baked_file_system_mounter"
+require "./server/database_initialization_server"
 require "option_parser"
 require "lucky_task"
 require "../tasks/**"
@@ -52,6 +53,8 @@ if LuckyEnv.development?
   # elsif LuckyEnv.production?
   # Avram::Migrator::Runner.new.run_pending_migrations
 end
+
+DatabaseInitializationServer.load
 
 super_admin_email = User.super_admin_email
 
