@@ -33,6 +33,10 @@ next_available_port() {
   printf '%s\n' "$port"
 }
 
+task_alias_exists() {
+  grep -q '^alias crystal_china_task=' "$HOME/.bashrc" 2>/dev/null
+}
+
 [[ $EUID -ne 0 ]] || fail 'Run this script as your deployment user, not root.'
 
 for command in podman systemctl loginctl curl; do
@@ -83,6 +87,10 @@ if [[ ! -f "$env_file" ]]; then
   postgres_password=${postgres_password:-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')}
   secret_key=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 
+  if [[ -t 0 && -z "${SUPER_ADMIN_EMAIL:-}" ]] && ! task_alias_exists; then
+    read -r -p 'Super admin email (Enter to skip): ' SUPER_ADMIN_EMAIL
+  fi
+
   cat > "$env_file" <<EOF
 LUCKY_ENV=production
 POSTGRES_HOST=127.0.0.1
@@ -126,7 +134,14 @@ systemctl --user start crystal_china_web.service
 shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
 alias crystal_china_task="podman run --rm --pull=never --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,Z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
 
-if ! grep -q '^alias crystal_china_task=' "$HOME/.bashrc" 2>/dev/null; then
+if ! task_alias_exists; then
+  if [[ -t 0 && -z "${SUPER_ADMIN_PASSWORD:-}" ]] && grep -q '^SUPER_ADMIN_EMAIL=.' "$env_file"; then
+    IFS= read -r -s -p 'Super admin password: ' SUPER_ADMIN_PASSWORD
+    printf '\n'
+    [[ "$SUPER_ADMIN_PASSWORD" == *[![:space:]]* ]] || fail 'Super admin password must not be blank.'
+  fi
+  export SUPER_ADMIN_PASSWORD
+
   for task in db.migrate db.seed.required_data; do
     crystal_china_task "$task"
   done
