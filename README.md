@@ -24,9 +24,25 @@
 
 # Deployment
 
-**No local Crystal, Shards or Bun installation is needed for deployment only; Podman runs them all in containers.** Basic Linux tools and cross-architecture emulation are still required as shown below.
+**No local Crystal, Shards or Bun installation is needed for deployment only; Podman runs them all in containers.** Building images locally requires the basic Linux tools and cross-architecture emulation shown below.
 
 Frontend assets are embedded in the static binary. Markdown files remain external and can be updated without rebuilding.
+
+## One-command deployment
+
+Install Podman 5.8.6 or newer on a Linux server with systemd, Bash and curl. Run as your deployment user, not root; no local build or project checkout is needed:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/script/install.sh) https://community.example.com
+```
+
+The installer asks for confirmation and a PostgreSQL password (press Enter to generate one). It enables user services at boot using sudo if needed, pulls the AMD64 or ARM64 image directly from `ghcr.io/crystal-china/website` instead of building and transferring it locally, starts PostgreSQL and optional Redis, initializes the database, then starts the website. No project checkout is needed. Point your HTTPS reverse proxy at `127.0.0.1:5000`; production login requires HTTPS.
+
+Configuration is stored in `~/apps/crystal_china_production/.env`. Existing configuration, passwords and secrets are preserved on subsequent runs. To update, run the installer again; it pulls the image and runs pending migrations before restarting Web.
+
+Register an account, set its email as `SUPER_ADMIN_EMAIL` in `.env`, then run `systemctl --user restart crystal_china_web.service`. Alternatively, provide `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` to the installer to create the initial account; the password is not saved in `.env`.
+
+The following sections describe the actual build and deployment steps performed manually.
 
 ## Rootless Podman Quadlet (recommended)
 
@@ -44,9 +60,13 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    The last command should print `aarch64`. For rootless user setup, see [ArchWiki: Podman](https://wiki.archlinux.org/title/Podman#Rootless_Podman).
 
-2. Connect with `ssh pi` and install Podman. [Debian 13 provides Podman 5.4](https://packages.debian.org/trixie/podman) with Quadlet:
+2. Connect with `ssh pi` and install Podman 5.8.6 or newer. On Debian 13, use the [community APT repository](https://github.com/podman-container-tools-community/distribution#debian-and-ubuntu) for a version that supports `.quadlets`:
 
    ```bash
+   sudo apt update
+   sudo apt install -y ca-certificates curl
+   curl -fsSL https://podman-container-tools-community.github.io/distribution/apt/packages.sources \
+     | sudo tee /etc/apt/sources.list.d/podman-container-tools-community.sources
    sudo apt update
    sudo apt install -y podman
    podman --version
@@ -69,20 +89,13 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    build_scripts/bin/crystal_build_arm64_binary --release # Generates bin/crystal_china
    ```
 
-5. Pass `tasks.cr` as the first argument to use `crystal build` and generate the static `bin/tasks` binary:
+5. Run `bin/crystal_china -h` on the Pi to list the available tasks.
 
-   ```bash
-   build_scripts/bin/crystal_build_arm64_binary ./tasks.cr -o bin/tasks
-   ```
-
-   `bin/tasks` is not included in the application image. It runs directly on the Pi, connecting to PostgreSQL through the pod's published port at `127.0.0.1:5432`.
-
-   For an AMD64 target, replace the three build commands in steps 3-5 with:
+   For an AMD64 target, replace the two build commands in steps 3-4 with:
 
    ```bash
    build_scripts/bin/crystal_build_amd64_binary --deps-only
    build_scripts/bin/crystal_build_amd64_binary --release
-   build_scripts/bin/crystal_build_amd64_binary ./tasks.cr -o bin/tasks
    ```
 
    ARM64 emulation and its verification in step 1 can be skipped. The packaging command in step 6 automatically detects the binary's architecture.
@@ -92,13 +105,13 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    Create a local container image containing `bin/crystal_china`, timezone data and CA certificates:
 
    ```bash
-   build_scripts/bin/crystal_package_image bin/crystal_china localhost/crystal-china:latest
+   build_scripts/bin/crystal_package_image bin/crystal_china ghcr.io/crystal-china/website:latest
    ```
 
    Transfer the image to the Pi's Podman storage over SSH:
 
    ```bash
-   podman save localhost/crystal-china:latest | ssh pi 'podman load'
+   podman save ghcr.io/crystal-china/website:latest | ssh pi 'podman load'
    ```
 
    Alternatively, copy `bin/crystal_china` directly to the Pi without packaging an image. See [Native binary deployment](#native-binary-deployment).
@@ -112,16 +125,10 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    Copy these files from the local project directory to the Pi. The optional Patchy uploader is excluded:
 
    ```bash
-   scp -p bin/tasks pi:apps/crystal_china_production/bin/
+   scp -p bin/crystal_china pi:apps/crystal_china_production/bin/
    scp -pr public/markdowns pi:apps/crystal_china_production/public/
    scp -p .env.sample pi:apps/crystal_china_production/
-   scp -p \
-     podman/containers/systemd/crystal_china.pod \
-     podman/containers/systemd/crystal_china_pg.container \
-     podman/containers/systemd/crystal_china_pgdata.volume \
-     podman/containers/systemd/crystal_china_redis.container \
-     podman/containers/systemd/crystal_china_web.container \
-     pi:.config/containers/systemd/
+   scp -p podman/crystal_china.quadlets pi:apps/crystal_china_production/
    ```
 
 8. On the Pi, create `~/apps/crystal_china_production/.env`, for example:
@@ -137,12 +144,16 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    HOST=0.0.0.0
    PORT=5000
    APP_DOMAIN=https://community.example.com
-   ASSET_HOST=
-   SUPER_ADMIN_EMAIL=admin@example.com
+   ASSET_HOST=https://assets.crystal-china.org
+   SUPER_ADMIN_EMAIL=
    TZ=Asia/Shanghai
    ```
 
-   From `~/apps/crystal_china_production` on the Pi, generate a new `SECRET_KEY_BASE` with `bin/tasks gen.secret_key`.
+   Generate a new `SECRET_KEY_BASE` and copy it into `.env`:
+
+   ```bash
+   od -An -N16 -tx1 /dev/urandom | tr -d ' \n'
+   ```
 
    Replace the example values. The application and PostgreSQL container share this `.env` file.
 
@@ -154,17 +165,24 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    ```bash
    sudo loginctl enable-linger "$USER"
-   systemctl --user daemon-reload
-   systemctl --user start crystal_china-pod.service
-   systemctl --user start crystal_china_pg.service
-   systemctl --user start crystal_china_redis.service
-
    cd ~/apps/crystal_china_production
 
-   bin/tasks db.migrate
-   bin/tasks db.seed.required_data
-   bin/tasks db.sync_doc_content
+   podman quadlet install --replace crystal_china.quadlets
+   systemctl --user stop crystal_china_web.service
+   systemctl --user start crystal_china-pod.service
+   systemctl --user start crystal_china_pg.service
+
+   rm -f .initialized
+   bin/crystal_china db.migrate &&
+     bin/crystal_china db.seed.required_data &&
+     bin/crystal_china db.sync_doc_content &&
+     touch .initialized &&
+     systemctl --user start crystal_china_web.service
    ```
+
+   `podman quadlet install` splits the bundle into individual configuration files and reloads systemd automatically.
+
+   Redis starts with the pod when its Quadlet is installed, but is not required by Web. Web does not start with the pod: it requires `.initialized`, which is created only after all tasks succeed.
 
 10. Check that the pod and Web service are running:
 
@@ -180,11 +198,13 @@ PostgreSQL data lives in the `crystal_china_pgdata` volume. Uploads additionally
 
 Run the application directly on the Pi, keeping its dependencies in the Quadlet pod above.
 
-1. Follow steps 1-5 above to build the application and task binaries. Skip image packaging and transfer in step 6.
+1. Follow steps 1-5 above to build the application binary. Skip image packaging and transfer in step 6.
 
 2. Reuse steps 7-9 for runtime files, environment configuration and database initialization, with these changes:
 
-   Do not copy `crystal_china_web.container` to the Pi. Before starting the pod, remove `PublishPort=127.0.0.1:5000:5000` from its `crystal_china.pod` file so the host application can use port 5000. Keep the database port mapping.
+   Before running step 9, edit the copied `crystal_china.quadlets`: remove the final `# FileName=crystal_china_web` section and its preceding `---`, and remove `PublishPort=127.0.0.1:5000:5000` from the Pod section so the host application can use port 5000. Keep the database port mapping.
+
+   In step 9, omit the commands involving `crystal_china_web.service` and `.initialized`; they apply only to containerized Web deployment.
 
    Set `HOST=127.0.0.1` in the application's `.env` when using a reverse proxy on the same machine.
 
@@ -201,13 +221,13 @@ Run the application directly on the Pi, keeping its dependencies in the Quadlet 
    bin/crystal_china
    ```
 
-For background operation, use the [systemd service example](nginx/crystal_china.service). [Procodile](https://github.com/crystal-china/procodile) is another option. The HTTPS reverse proxy setup is the same as above.
+For background operation, use the [systemd service example](podman/old_systemd_services/user/crystal_china.service). [Procodile](https://github.com/crystal-china/procodile) is another option. The HTTPS reverse proxy setup is the same as above.
 
 ## Updating documentation
 
 1. Edit files under `public/markdowns/` and update `navigation.yml` when the page should appear in the Sidebar and Pager.
 2. Synchronize the directory with `rsync -a public/markdowns/ .../public/markdowns/`. Manually delete obsolete `.md` files from the server.
-3. Run `bin/tasks db.sync_doc_content` on the server to update searchable content and remove deleted documents from search. No rebuild or restart is needed.
+3. Run `bin/crystal_china db.sync_doc_content` on the server to update searchable content and remove deleted documents from search. No rebuild or restart is needed.
 
 A Markdown file omitted from `navigation.yml` remains directly accessible and searchable, but it will not appear in the Sidebar or Pager. Visiting a document also syncs its content into the search index.
 
