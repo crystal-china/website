@@ -4,9 +4,8 @@
 set -xeuo pipefail
 
 VERSION="${1:-latest}"
-IMAGE="localhost/crystal-china"
+IMAGE="ghcr.io/crystal-china/website"
 MANIFEST="${IMAGE}:multiarch"
-REGISTRY="ghcr.io/crystal-china/website"
 ROOT=$(dirname "$(realpath -e "$0")")/..
 cd "$ROOT"
 
@@ -33,4 +32,4 @@ for arch in amd64 arm64; do
 done
 
 # Publish all architectures
-podman manifest push --all $MANIFEST docker://${REGISTRY}:${VERSION}
+podman manifest push --all $MANIFEST docker://${IMAGE}:${VERSION}

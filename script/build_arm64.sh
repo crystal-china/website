@@ -18,22 +18,23 @@ script=build_scripts/bin/crystal_build_arm64_binary
 # git submodule update --remote build_scripts
 
 "$script" --release
-"$build_folder/crystal_package_image" bin/crystal_china localhost/crystal-china:latest
+"$build_folder/crystal_package_image" bin/crystal_china ghcr.io/crystal-china/website:latest
 
 # 保留远端同名的未压缩归档，供下次 rsync 增量传输使用。
 rm -f -- bin/crystal-china.tar
-podman save -o bin/crystal-china.tar localhost/crystal-china:latest
+podman save -o bin/crystal-china.tar ghcr.io/crystal-china/website:latest
 ssh crystal_china 'mkdir -p ~/apps/crystal_china_production/bin'
 
 rsync -vz --progress --stats bin/crystal-china.tar crystal_china:apps/crystal_china_production/bin/crystal-china.tar
 
 ssh crystal_china 'podman load -i ~/apps/crystal_china_production/bin/crystal-china.tar'
 
-# podman save localhost/crystal-china | ssh pi 'podman load'
+# podman save ghcr.io/crystal-china/website:latest | ssh pi 'podman load'
 
-# podman image scp localhost/crystal-china:latest pi::
+# podman image scp ghcr.io/crystal-china/website:latest pi::
 
 echo
-echo 'Run tasks:'
-echo "./bin/crystal_china db.migrate"
-echo "more help on tasks, check \`./bin/crystal_china --help\`"
+echo 'Run tasks on the Pi:'
+echo 'cd ~/apps/crystal_china_production'
+echo 'podman run --rm --pod systemd-crystal_china --env-file .env -v "$PWD/public:/app/public:rw" ghcr.io/crystal-china/website:latest db.migrate'
+echo 'podman run --rm --pod systemd-crystal_china --env-file .env -v "$PWD/public:/app/public:rw" ghcr.io/crystal-china/website:latest --help'

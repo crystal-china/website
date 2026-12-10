@@ -1,13 +1,15 @@
 [Unit]
 Description=Crystal China Web
-# 启动 Web 前先启动 PostgreSQL；Redis 已部署时也等待其启动。
-Requires=crystal_china_pg.service
+# 启动 Web 前先等待 PostgreSQL 和 Redis 健康就绪。
+Requires=crystal_china_pg.service crystal_china_redis.service
 After=crystal_china_pg.service crystal_china_redis.service
+ConditionPathExists=%h/apps/crystal_china_production/.initialized
 
 [Container]
-Image=localhost/crystal-china:latest
+Image=ghcr.io/crystal-china/website:latest
 Pod=crystal_china.pod
-Volume=%h/apps/crystal_china_production/public:/app/public:rw
+StartWithPod=false
+Volume=%h/apps/crystal_china_production/public:/app/public:rw,Z
 # 确保写入系统日志文件，也能通过 systemd 改默认
 LogDriver=journald
 
@@ -18,10 +20,13 @@ EnvironmentFile=%h/apps/crystal_china_production/.env
 
 Tmpfs=/tmp:rw,mode=1777
 
-# 镜像由 SSH 传输到树莓派，不尝试远程拉取
-Pull=never
+# 镜像缺失时从 GHCR 拉取。
+Pull=missing
 
 [Service]
 Restart=on-failure
 RestartSec=5
-TimeoutStartSec=120
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
