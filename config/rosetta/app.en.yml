@@ -305,6 +305,10 @@ en:
       page_title: "%{name} has been deleted or is unavailable"
       view_community: Browse community
       view_docs: Browse documentation
+    initialization_page:
+      container_deployment: The container installer has started setup. Please wait for it to finish and restart Web automatically. If the installer has stopped, run it again.
+      manual_deployment: Run the following tasks. If you have already run them, restart Web.
+      page_title: Site initialization
     show:
       default_error: The server cannot handle this request right now. Please try again later.
       forbidden: You do not have permission to perform this action.

@@ -36,6 +36,8 @@ fi
 
 umask 077
 mkdir -p "$app_dir/public"
+touch "$app_dir/public/.initializing"
+trap 'rm -f -- "$app_dir/public/.initializing"' EXIT
 
 if [[ ! -f "$env_file" ]]; then
   domain=${1:-}
@@ -79,9 +81,8 @@ curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/podman
 podman pull "$image"
 podman quadlet install --replace "$app_dir/crystal_china.quadlets"
 
-systemctl --user stop crystal_china_web.service
-rm -f "$app_dir/.initialized"
 systemctl --user start crystal_china_pg.service
+systemctl --user start crystal_china_web.service
 
 for task in db.migrate db.seed.required_data; do
   podman run --rm --pull=never --pod systemd-crystal_china \
@@ -89,8 +90,7 @@ for task in db.migrate db.seed.required_data; do
     --tmpfs /tmp:rw,mode=1777 "$image" "$task"
 done
 
-touch "$app_dir/.initialized"
-systemctl --user start crystal_china_web.service
+systemctl --user restart crystal_china_web.service
 
 printf '\nCrystal China is running at http://127.0.0.1:5000.\n'
 printf 'Point your HTTPS reverse proxy at this address.\n'

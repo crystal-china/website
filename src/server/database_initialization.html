@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LOCALE}}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Site initialization</title>
+    <title>{{PAGE_TITLE}}</title>
   </head>
   <body>
-    <h1>Site initialization</h1>
-    <p>If you are using the container installer, wait for initialization to finish. The installer will restart Web automatically. If it has stopped, run it again.</p>
-    <p>For a manual deployment, run the following tasks, then restart Web:</p>
+    <h1>{{PAGE_TITLE}}</h1>
+    <p>{{INITIALIZATION_MESSAGE}}</p>
     <pre>bin/crystal_china db.migrate
 bin/crystal_china db.seed.required_data</pre>
   </body>

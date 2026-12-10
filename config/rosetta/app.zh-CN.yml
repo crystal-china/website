@@ -303,6 +303,10 @@ zh-CN:
       page_title: "%{name}已删除或暂不可见"
       view_community: 查看社区
       view_docs: 查看文档
+    initialization_page:
+      container_deployment: 容器安装脚本已开始初始化，请等待完成，脚本会自动重启 Web。如果脚本已停止，请重新运行。
+      manual_deployment: 请执行以下任务。如果已经执行过，请重启 Web。
+      page_title: 站点初始化
     show:
       default_error: 服务器暂时无法处理请求，请稍后重试。
       forbidden: 你没有执行此操作的权限。

@@ -56,7 +56,7 @@ Pod=crystal_china.pod
 EnvironmentFile=%h/apps/crystal_china_production/.env
 Volume=crystal_china_pgdata.volume:/var/lib/postgresql
 Pull=missing
-HealthCmd=pg_isready -q -h 127.0.0.1 -U postgres -d crystal_china_production
+HealthCmd=psql -w -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -c 'SELECT 1'
 HealthInterval=10s
 HealthTimeout=5s
 HealthRetries=5
@@ -111,12 +111,11 @@ Description=Crystal China Web
 # PostgreSQL 必须健康就绪；Redis 同时启动时等待，但不作为强制依赖。
 Requires=crystal_china_pg.service
 After=crystal_china_pg.service crystal_china_redis.service
-ConditionPathExists=%h/apps/crystal_china_production/.initialized
 
 [Container]
 Image=ghcr.io/crystal-china/website:latest
 Pod=crystal_china.pod
-# Only start Web after the installer has initialized the database.
+# Web is started explicitly by the installer and at boot.
 StartWithPod=false
 # 路径改为你的实际环境变量文件
 EnvironmentFile=%h/apps/crystal_china_production/.env
