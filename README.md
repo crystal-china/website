@@ -24,21 +24,53 @@
 
 # Deployment
 
+## One-command deployment (recommended)
+
+Requires Linux, systemd, Bash, curl and Podman 5.8.6 or newer.
+
+1. Run on the server as a non-root user:
+
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/script/install.sh)
+   ```
+
+2. At `Install or update ...?`, enter `y`. Enter your sudo password if requested.
+
+3. At `Site URL`, enter your full site URL, for example `https://community.example.com`.
+
+4. At `PostgreSQL password`, enter a password or press Enter to generate one.
+
+5. At `Super admin email`, enter your email or press Enter to skip account creation. The super admin controls site settings and is the only user who can grant or revoke administrator roles. If you enter an email, enter an initial login password at `Super admin password`; password input is hidden.
+
+   Except for the super admin password, which is used only to create the initial account, all configuration values entered above are saved in `~/apps/crystal_china_production/.env`.
+
+6. Wait for the completion message (the port may differ):
+
+   ```text
+   Crystal China is running at http://127.0.0.1:5000.
+   ```
+
+7. Configure HTTPS for your site URL and point the reverse proxy at the printed address. Open your site in the browser.
+
+8. Sign in with the super admin email and password entered above. If you skipped account creation, register an account first, set its email as `SUPER_ADMIN_EMAIL` in `.env`, then restart Web:
+
+   ```bash
+   systemctl --user restart crystal_china_web.service
+   ```
+
+9. Open **Admin > Site settings** to configure the site name, branding, SMTP and sender address. Customize forum categories in **Admin > Nodes**.
+
+10. After other users register, open **Admin > Users** and select **Make administrator** for users who should help manage the site.
+
+## Rootless Podman Quadlet
+
 **No local Crystal, Shards or Bun installation is needed for deployment only; Podman runs them all in containers.** Building images locally requires the basic Linux tools and cross-architecture emulation shown below.
 
 Frontend assets are embedded in the static binary. Markdown files remain external and can be updated without rebuilding.
 
-## One-command deployment
+The one-command installer pulls the AMD64 or ARM64 image from `ghcr.io/crystal-china/website` without a local build or project checkout. It enables user services at boot, selects an available host port starting at 5000, and preserves that port on updates.
 
-Install Podman 5.8.6 or newer on a Linux server with systemd, Bash and curl. Run as your deployment user, not root; no local build or project checkout is needed:
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/script/install.sh) https://community.example.com
-```
-
-The installer asks for confirmation and a PostgreSQL password (press Enter to generate one). It enables user services at boot using sudo if needed, pulls the AMD64 or ARM64 image directly from `ghcr.io/crystal-china/website`, and starts the services. Web shows setup instructions during initialization and restarts when it finishes. Point your HTTPS reverse proxy at `127.0.0.1:5000`; production login requires HTTPS.
-
-Configuration is stored in `~/apps/crystal_china_production/.env` and preserved on subsequent runs.
+Existing configuration is preserved on subsequent runs.
 
 The installer checks `~/.bashrc` for the `crystal_china_task` alias:
 
@@ -51,13 +83,9 @@ Run upgrade migrations manually:
 crystal_china_task db.migrate.one # Run source ~/.bashrc if necessary
 ```
 
-Register an account, set its email as `SUPER_ADMIN_EMAIL` in `.env`, then run `systemctl --user restart crystal_china_web.service`. Alternatively, provide `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` to the installer to create the initial account; the password is not saved in `.env`.
+For non-interactive setup, set `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
 
-The following sections describe the actual build and deployment steps performed manually.
-
-## Rootless Podman Quadlet (recommended)
-
-This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 running Debian 13 with systemd, reachable with `ssh pi`.
+The following manual deployment example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 running Debian 13 with systemd, reachable with `ssh pi`.
 
 1. Install the build tools and Podman with ARM64 emulation on the local development machine:
 
@@ -168,10 +196,6 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
 
    Replace the example values. The application and PostgreSQL container share this `.env` file.
 
-   On a new deployment, register a password-based account before allowing public access, then add its email address to `SUPER_ADMIN_EMAIL` and restart the application.
-
-   Configure SMTP and the sender address in **Admin > Site settings** after deployment.
-
 9. On the Pi, start the pod and initialize the database before allowing public access. PostgreSQL creates `crystal_china_production` automatically from `POSTGRES_DB` on its first start:
 
    ```bash
@@ -183,9 +207,14 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
    systemctl --user start crystal_china_pg.service
    systemctl --user start crystal_china_web.service
 
-   bin/crystal_china db.migrate &&
-     bin/crystal_china db.seed.required_data &&
-     bin/crystal_china db.sync_doc_content &&
+   alias crystal_china_task='podman run --rm --pull=never --pod systemd-crystal_china \
+     --env-file "$HOME/apps/crystal_china_production/.env" --env SUPER_ADMIN_PASSWORD \
+     --volume "$HOME/apps/crystal_china_production/public:/app/public:rw,Z" \
+     --tmpfs /tmp:rw,mode=1777 ghcr.io/crystal-china/website:latest'
+
+   crystal_china_task db.migrate &&
+     crystal_china_task db.seed.required_data &&
+     crystal_china_task db.sync_doc_content &&
      systemctl --user restart crystal_china_web.service
    ```
 
@@ -201,7 +230,7 @@ This example builds on AMD64 Arch Linux and deploys to an ARM64 Raspberry Pi 5 r
     systemctl --user status crystal_china-pod.service crystal_china_web.service --no-pager
     ```
 
-The website listens at `http://127.0.0.1:5000` on the Pi. Point an HTTPS reverse proxy or tunnel at it; production login cookies require HTTPS. The pod starts automatically after reboot. Logs: `journalctl --user -u crystal_china_web.service -n 100 --no-pager`.
+The website listens at `http://127.0.0.1:5000` on the Pi. Logs: `journalctl --user -u crystal_china_web.service -n 100 --no-pager`.
 
 PostgreSQL data lives in the `crystal_china_pgdata` volume. Uploads additionally require [Patchy](podman/containers/systemd/crystal_china_patchy.container) and adapting the upload domain in [upload.cr](src/actions/upload.cr).
 
@@ -213,32 +242,38 @@ Run the application directly on the Pi, keeping its dependencies in the Quadlet 
 
 2. Reuse steps 7-9 for runtime files, environment configuration and database initialization, with these changes:
 
-   Before running step 9, edit the copied `crystal_china.quadlets`: remove the final `# FileName=crystal_china_web` section and its preceding `---`, and remove `PublishPort=127.0.0.1:5000:5000` from the Pod section so the host application can use port 5000. Keep the database port mapping.
+   Before running step 9, edit the copied `crystal_china.quadlets`: remove the final `# FileName=crystal_china_web` section and its preceding `---`. Replace `PublishPort=127.0.0.1:5000:5000` in the Pod section with these mappings for the host application:
 
-   In step 9, omit the commands involving `crystal_china_web.service`.
+   ```ini
+   PublishPort=127.0.0.1:5432:5432
+   PublishPort=127.0.0.1:6379:6379
+   ```
+
+   In step 9, omit the container task alias and the commands involving `crystal_china_web.service`; run tasks with `bin/crystal_china TASK` instead.
 
    Set `HOST=127.0.0.1` in the application's `.env` when using a reverse proxy on the same machine.
 
-3. On the local machine, copy the application binary to the Pi:
+3. On the local machine, copy the [systemd service example](podman/old_systemd_services/user/crystal_china.service) to the Pi:
 
    ```bash
-   scp -p bin/crystal_china pi:apps/crystal_china_production/bin/
+   ssh pi 'mkdir -p ~/.config/systemd/user'
+   scp -p podman/old_systemd_services/user/crystal_china.service pi:.config/systemd/user/
    ```
 
-4. On the Pi, run the application from its deployment directory:
+4. On the Pi, enable and start the service:
 
    ```bash
-   cd ~/apps/crystal_china_production
-   bin/crystal_china
+   systemctl --user daemon-reload
+   systemctl --user enable --now crystal_china.service
    ```
 
-For background operation, use the [systemd service example](podman/old_systemd_services/user/crystal_china.service). [Procodile](https://github.com/crystal-china/procodile) is another option. The HTTPS reverse proxy setup is the same as above.
+Logs: `journalctl --user -u crystal_china.service -f`.
 
 ## Updating documentation
 
 1. Edit files under `public/markdowns/` and update `navigation.yml` when the page should appear in the Sidebar and Pager.
 2. Synchronize the directory with `rsync -a public/markdowns/ .../public/markdowns/`. Manually delete obsolete `.md` files from the server.
-3. Run `bin/crystal_china db.sync_doc_content` on the server to update searchable content and remove deleted documents from search. No rebuild or restart is needed.
+3. Run `crystal_china_task db.sync_doc_content` on the server using the alias above (`bin/crystal_china db.sync_doc_content` for native deployments) to update searchable content and remove deleted documents from search. No rebuild or restart is needed.
 
 A Markdown file omitted from `navigation.yml` remains directly accessible and searchable, but it will not appear in the Sidebar or Pager. Visiting a document also syncs its content into the search index.
 
