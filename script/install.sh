@@ -6,6 +6,33 @@ fail() {
   exit 1
 }
 
+is_listen() {
+  local port=${1:-}
+  local host=${2:-127.0.0.1}
+  (6<>"/dev/tcp/$host/$port") &>/dev/null
+}
+
+next_available_port() {
+  local port=${1:-}
+  local host=${2:-127.0.0.1}
+
+  if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || ((10#$port < 1 || 10#$port > 65535)); then
+    printf '%s\n' 'Specify a starting port between 1 and 65535.' >&2
+    return 1
+  fi
+  port=$((10#$port))
+
+  while is_listen "$port" "$host"; do
+    if ((port == 65535)); then
+      printf 'No available TCP port from %s to 65535.\n' "$1" >&2
+      return 1
+    fi
+    ((port += 1))
+  done
+
+  printf '%s\n' "$port"
+}
+
 [[ $EUID -ne 0 ]] || fail 'Run this script as your deployment user, not root.'
 
 for command in podman systemctl loginctl curl; do
@@ -73,8 +100,19 @@ TZ=${TZ:-UTC}
 EOF
 fi
 
+web_port=
+if [[ -f "$app_dir/crystal_china.quadlets" ]]; then
+  web_port=$(sed -n 's/^PublishPort=127\.0\.0\.1:\([0-9]*\):5000$/\1/p' "$app_dir/crystal_china.quadlets")
+fi
+
+if [[ -z "$web_port" ]]; then
+  web_port=$(next_available_port 5000)
+fi
+
 curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/podman/crystal_china.quadlets \
   -o "$app_dir/crystal_china.quadlets"
+sed -i "s/^PublishPort=127\\.0\\.0\\.1:5000:5000$/PublishPort=127.0.0.1:$web_port:5000/" \
+  "$app_dir/crystal_china.quadlets"
 
 # Website：显式 pull
 podman pull "$image"
@@ -86,7 +124,7 @@ systemctl --user start crystal_china_pg.service
 systemctl --user start crystal_china_web.service
 
 shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
-alias crystal_china_task="podman run --rm --pull=never --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --tmpfs /tmp:rw,mode=1777 \"$image\""
+alias crystal_china_task="podman run --rm --pull=never --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,Z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
 
 if ! grep -q '^alias crystal_china_task=' "$HOME/.bashrc" 2>/dev/null; then
   for task in db.migrate db.seed.required_data; do
@@ -97,7 +135,7 @@ fi
 
 systemctl --user restart crystal_china_web.service
 
-printf '\nCrystal China is running at http://127.0.0.1:5000.\n'
+printf '\nCrystal China is running at http://127.0.0.1:%s.\n' "$web_port"
 printf 'Point your HTTPS reverse proxy at this address.\n'
 printf 'Configuration: %s\n' "$env_file"
 printf 'Logs: journalctl --user -u crystal_china_web.service -f\n'
