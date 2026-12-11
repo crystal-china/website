@@ -99,6 +99,7 @@ class Forum::Index < ForumAction
       only_show_unread: only_show_unread,
       order_by: order_by,
       unread_node_ids: unread_node_ids(following),
+      latest_topics: latest_topics,
       unread_topic_ids: unread_topic_ids
     )
   end

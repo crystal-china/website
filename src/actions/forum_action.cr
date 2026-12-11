@@ -3,10 +3,16 @@ abstract class ForumAction < BrowserAction
 
   expose nodes
 
+  LATEST_TOPICS_LIMIT = 6
+
   private def nodes : Array(Node)
     NodeQuery.new.sorted.results
   end
 
+  # 全站最新发布的主题，按编号倒序；回复和编辑不会把旧主题推入卡片。
+  private def latest_topics : Array(Topic)
+    TopicQuery.new.id.desc_order.limit(LATEST_TOPICS_LIMIT).results
+  end
   # 一次取得所有包含近期未读主题的节点；“仅关注”开启时，只统计关注的主题。
   private def unread_node_ids(followed_topics : Bool) : Set(Int64)
     me = current_user
@@ -119,6 +125,7 @@ abstract class ForumAction < BrowserAction
       followed_topics: followed_topics,
       only_show_unread: only_show_unread,
       order_by: order_by,
+      latest_topics: latest_topics,
       unread_node_ids: unread_node_ids(followed_topics)
     )
   end

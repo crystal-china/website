@@ -8,6 +8,7 @@ abstract class ForumLayout < MainLayout
   needs only_show_unread : Bool = false
   needs order_by : String = "desc"
   needs unread_node_ids : Set(Int64) = Set(Int64).new
+  needs latest_topics : Array(Topic) = [] of Topic
 
   abstract def forum_content : Nil
 
@@ -46,7 +47,7 @@ abstract class ForumLayout < MainLayout
           # 列表和详情共用文档的阅读宽度，切换时保持内容区域的位置和宽度。
           div class: "relative w-full min-w-0 max-w-[90ch] flex-1" do
             forum_content
-            render_author_card
+            render_right_sidebar
           end
         end
       else
@@ -61,6 +62,22 @@ abstract class ForumLayout < MainLayout
 
   private def current_node : Node?
     nil
+  end
+
+  private def render_right_sidebar : Nil
+    aside class: "absolute top-0 left-full ml-6 hidden w-56 min-[100rem]:block" do
+      div class: "desktop-sidebar w-56 space-y-4" do
+        render_author_card
+        mount(
+          Forum::LatestTopics,
+          topics: latest_topics,
+          node: current_node,
+          followed_topics: followed_topics?,
+          only_show_unread: only_show_unread?,
+          order_by: order_by
+        )
+      end
+    end
   end
 
   private def render_author_card : Nil

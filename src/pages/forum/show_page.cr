@@ -204,22 +204,18 @@ HYPER
     nodes.find { |node| node.slug == selected_node_slug }
   end
 
-  # 宽屏时将作者卡片固定在正文右侧，与左侧导航共用滚动和定位样式。
+  # 作者卡片位于共用右侧栏，下面继续显示最新发布。
   private def render_author_card : Nil
-    aside class: "absolute top-0 left-full ml-6 hidden w-56 min-[100rem]:block" do
-      div class: "desktop-sidebar w-56" do
-        mount(
-          Forum::AuthorCard,
-          user: topic.user,
-          followed: author_followed?
-        )
+    mount(
+      Forum::AuthorCard,
+      user: topic.user,
+      followed: author_followed?
+    )
 
-        mount(
-          Shared::ScoreCard,
-          id: "topic-#{topic.id}-score",
-          score: topic.score
-        )
-      end
-    end
+    mount(
+      Shared::ScoreCard,
+      id: "topic-#{topic.id}-score",
+      score: topic.score
+    )
   end
 end
