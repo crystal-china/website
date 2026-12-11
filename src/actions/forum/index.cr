@@ -5,6 +5,7 @@ class Forum::Index < ForumAction
   param following : Bool = false
   param only_show_unread : Bool = false
   param order_by : String = "desc"
+  param only_show_unanswered : Bool = false
 
   before require_sign_in_for_filters
 
@@ -32,6 +33,8 @@ class Forum::Index < ForumAction
       query = query.recently_unread_by(me.id)
     end
 
+    query = query.replies_count(0) if only_show_unanswered
+
     if (node_slug = node)
       current_node = NodeQuery.new.slug(node_slug).first?
       query = query.node_id(current_node.id) if current_node
@@ -50,7 +53,7 @@ class Forum::Index < ForumAction
       .id.desc_order
       .results
 
-    if following || only_show_unread
+    if following || only_show_unread || only_show_unanswered
       # 关注可以按照节点过滤，未读会受七天窗口影响，所以，不使用 counter
       pages, topics = paginate(query, per_page: App::DEFAULT_PER_PAGE)
     else
@@ -98,8 +101,9 @@ class Forum::Index < ForumAction
       followed_topics: following,
       only_show_unread: only_show_unread,
       order_by: order_by,
-      unread_node_ids: unread_node_ids(following),
+      only_show_unanswered: only_show_unanswered,
       latest_topics: latest_topics,
+      unread_node_ids: unread_node_ids(following, only_show_unanswered: only_show_unanswered),
       unread_topic_ids: unread_topic_ids
     )
   end

@@ -345,9 +345,6 @@ zh-CN:
     edit_page:
       page_title: 编辑主题
     index_page:
-      all: 全部
-      all_read_states: 全部状态
-      all_reply_states: 全部回复
       description: 讨论 Crystal 语言及其生态。
       edited_at: "编辑于 %{time}"
       following: 仅关注

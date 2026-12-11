@@ -15,7 +15,8 @@ class Forum::IndexPage < ForumLayout
       node: node,
       followed_topics: followed_topics?,
       only_show_unread: only_show_unread?,
-      order_by: order_by
+      order_by: order_by,
+      only_show_unanswered: only_show_unanswered?
     )
 
     mount(
@@ -27,6 +28,7 @@ class Forum::IndexPage < ForumLayout
       followed_topics: followed_topics?,
       only_show_unread: only_show_unread?,
       order_by: order_by,
+      only_show_unanswered: only_show_unanswered?,
       unread_topic_ids: unread_topic_ids
     )
   end

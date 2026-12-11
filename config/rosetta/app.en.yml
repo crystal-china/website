@@ -347,9 +347,6 @@ en:
     edit_page:
       page_title: Edit topic
     index_page:
-      all: All
-      all_read_states: Any state
-      all_reply_states: Any replies
       description: Discuss Crystal and its ecosystem.
       edited_at: "Edited %{time}"
       following: Following

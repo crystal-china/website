@@ -6,6 +6,7 @@ class Forum::Show < ForumAction
   param following : Bool = false
   param only_show_unread : Bool = false
   param order_by : String = "desc"
+  param only_show_unanswered : Bool = false
 
   get "/forum/:id" do
     return error_response(status: 400) unless order_by.in?({"asc", "desc", "score"})
@@ -37,7 +38,8 @@ class Forum::Show < ForumAction
       selected_node_slug: node,
       followed_topics: following,
       only_show_unread: only_show_unread,
-      order_by: order_by
+      order_by: order_by,
+      only_show_unanswered: only_show_unanswered
     )
   end
 end

@@ -13,13 +13,15 @@ abstract class ForumAction < BrowserAction
   private def latest_topics : Array(Topic)
     TopicQuery.new.id.desc_order.limit(LATEST_TOPICS_LIMIT).results
   end
-  # 一次取得所有包含近期未读主题的节点；“仅关注”开启时，只统计关注的主题。
-  private def unread_node_ids(followed_topics : Bool) : Set(Int64)
+
+  # 一次取得当前关注／未回复条件下，包含近期未读主题的节点。
+  private def unread_node_ids(followed_topics : Bool, *, only_show_unanswered : Bool = false) : Set(Int64)
     me = current_user
 
     return Set(Int64).new unless me
 
     topics = TopicQuery.new.recently_unread_by(me.id)
+    topics = topics.replies_count(0) if only_show_unanswered
 
     if followed_topics
       topics = topics.join_topic_follows(followed_topic_query(me.id))
@@ -55,6 +57,7 @@ abstract class ForumAction < BrowserAction
     followed_topics : Bool = false,
     only_show_unread : Bool = false,
     order_by : String = "desc",
+    only_show_unanswered : Bool = false,
     current_user : User? = self.current_user,
   ) : Lucky::Response
     topic = TopicQuery.preload_last_reply_user(topic)
@@ -125,8 +128,9 @@ abstract class ForumAction < BrowserAction
       followed_topics: followed_topics,
       only_show_unread: only_show_unread,
       order_by: order_by,
+      only_show_unanswered: only_show_unanswered,
       latest_topics: latest_topics,
-      unread_node_ids: unread_node_ids(followed_topics)
+      unread_node_ids: unread_node_ids(followed_topics, only_show_unanswered: only_show_unanswered)
     )
   end
 end

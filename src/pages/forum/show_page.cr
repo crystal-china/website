@@ -52,7 +52,8 @@ HYPER
                 node: topic.node.slug,
                 following: followed_topics?,
                 only_show_unread: only_show_unread?,
-                order_by: order_by
+                order_by: order_by,
+                only_show_unanswered: only_show_unanswered?
               ),
               hx_target: "#forum-content",
               hx_swap: "outerHTML show:top showTarget:body",
@@ -174,7 +175,8 @@ HYPER
       node: selected_node_slug,
       following: followed_topics?,
       only_show_unread: only_show_unread?,
-      order_by: order_by
+      order_by: order_by,
+      only_show_unanswered: only_show_unanswered?
     ).path
 
     # 有历史记录：go back，返回上一页，通常也能恢复列表滚动位置。

@@ -3,6 +3,7 @@ class Forum::LatestTopics < BaseComponent
   needs node : Node? = nil
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
+  needs only_show_unanswered : Bool = false
   needs order_by : String = "desc"
 
   def render : Nil
@@ -29,6 +30,7 @@ class Forum::LatestTopics < BaseComponent
           node: node.try(&.slug),
           following: followed_topics?,
           only_show_unread: only_show_unread?,
+          only_show_unanswered: only_show_unanswered?,
           order_by: order_by
         ),
         hx_target: "#forum-content",

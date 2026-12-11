@@ -7,6 +7,7 @@ abstract class ForumLayout < MainLayout
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
   needs order_by : String = "desc"
+  needs only_show_unanswered : Bool = false
   needs unread_node_ids : Set(Int64) = Set(Int64).new
   needs latest_topics : Array(Topic) = [] of Topic
 
@@ -41,6 +42,7 @@ abstract class ForumLayout < MainLayout
             followed_topics: followed_topics?,
             only_show_unread: only_show_unread?,
             order_by: order_by,
+            only_show_unanswered: only_show_unanswered?,
             unread_node_ids: unread_node_ids
           )
 
@@ -74,6 +76,7 @@ abstract class ForumLayout < MainLayout
           node: current_node,
           followed_topics: followed_topics?,
           only_show_unread: only_show_unread?,
+          only_show_unanswered: only_show_unanswered?,
           order_by: order_by
         )
       end

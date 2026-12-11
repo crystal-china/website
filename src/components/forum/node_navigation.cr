@@ -4,6 +4,7 @@ class Forum::NodeNavigation < BaseComponent
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
   needs order_by : String = "desc"
+  needs only_show_unanswered : Bool = false
   needs unread_node_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -36,7 +37,8 @@ class Forum::NodeNavigation < BaseComponent
         to: Forum::Index.with(
           following: followed_topics?,
           only_show_unread: only_show_unread?,
-          order_by: order_by
+          order_by: order_by,
+          only_show_unanswered: only_show_unanswered?
         ),
         class: node_link_classes(active: node.nil?)
       ) do
@@ -52,7 +54,8 @@ class Forum::NodeNavigation < BaseComponent
           node: listed_node.slug,
           following: followed_topics?,
           only_show_unread: only_show_unread?,
-          order_by: order_by
+          order_by: order_by,
+          only_show_unanswered: only_show_unanswered?
         ),
         class: node_link_classes(active: node.try(&.id) == listed_node.id)
       ) do

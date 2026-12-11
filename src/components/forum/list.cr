@@ -7,6 +7,7 @@ class Forum::List < BaseComponent
   needs followed_topics : Bool = false
   needs only_show_unread : Bool = false
   needs order_by : String = "desc"
+  needs only_show_unanswered : Bool = false
   needs unread_topic_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -62,7 +63,8 @@ class Forum::List < BaseComponent
           node: node.try(&.slug),
           following: followed_topics?,
           only_show_unread: only_show_unread?,
-          order_by: order_by
+          order_by: order_by,
+          only_show_unanswered: only_show_unanswered?
         ),
         hx_target: "#forum-content",
         hx_swap: "outerHTML show:top showTarget:body",
@@ -98,7 +100,8 @@ class Forum::List < BaseComponent
               node: node.try(&.slug),
               following: followed_topics?,
               only_show_unread: only_show_unread?,
-              order_by: order_by
+              order_by: order_by,
+              only_show_unanswered: only_show_unanswered?
             ),
             hx_target: "#forum-content",
             hx_swap: "outerHTML show:top showTarget:body",
@@ -124,7 +127,8 @@ class Forum::List < BaseComponent
               node: topic.node.slug,
               following: followed_topics?,
               only_show_unread: only_show_unread?,
-              order_by: order_by
+              order_by: order_by,
+              only_show_unanswered: only_show_unanswered?
             ),
             title: topic.node.name,
             "aria-label": r(".node_label").t(name: topic.node.name),
@@ -170,6 +174,8 @@ class Forum::List < BaseComponent
   private def empty_message : String
     if only_show_unread?
       r(".no_unread_topics").t
+    elsif only_show_unanswered?
+      r(".no_unanswered_topics").t
     elsif followed_topics?
       r(".no_followed_topics").t
     else
