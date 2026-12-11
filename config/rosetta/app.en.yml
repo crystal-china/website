@@ -522,7 +522,7 @@ en:
     comment_preview:
       expand_content: Read more
     draft_notice:
-      discard: Discard draft
+      discard: Click here to discard the draft and restore original content
       restored: Your saved draft has been restored.
     markdown_editor:
       markdown_supported: Markdown supported

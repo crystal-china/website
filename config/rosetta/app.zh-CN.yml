@@ -518,8 +518,8 @@ zh-CN:
     comment_preview:
       expand_content: 展开全文
     draft_notice:
-      discard: 丢弃草稿
-      restored: 已恢复上次保存的草稿。
+      discard: 点我丢弃草稿，并恢复原始内容
+      restored: 已恢复上次保存的草稿，
     markdown_editor:
       markdown_supported: 支持 markdown 格式
       placeholder: "支持 Markdown；输入 #123 引用主题；输入 @用户名 自动补全，最多提及 %{count} 人，超出部分不发送通知。"

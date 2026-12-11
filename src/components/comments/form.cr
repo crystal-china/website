@@ -89,6 +89,7 @@ HEREDOC
       method: "post"
     ) do
       csrf_hidden_input
+      mount Shared::DraftNotice if me
 
       if (current_order_by = order_by)
         input(
