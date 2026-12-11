@@ -24,6 +24,7 @@ class Shared::Translations < BaseComponent
       "upload_error"       => r("javascript.upload_error").t,
       "copy"               => r("javascript.copy").t,
       "copied"             => r("javascript.copied").t,
+      "quote"              => r("common.quote").t,
     }
   end
 end

@@ -17,6 +17,7 @@ import setupHistoryScroll from "./historyScroll.js";
 import setupLogo from "./logoViewer.js";
 import pasteImage from "./pasteImage.js";
 import setupMentions from "./mentions.js";
+import setupQuoteSelection from "./quoteSelection.js";
 import setupUserAutocomplete from "./userAutocomplete.js";
 import saveTimeZone from "./timeZone.js";
 import t from "./i18n.js";
@@ -30,6 +31,7 @@ import t from "./i18n.js";
 htmx.config.noSwap.push("4xx", "5xx");
 setupHtmxErrorAlert();
 setupHistoryScroll();
+setupQuoteSelection(htmx);
 saveTimeZone();
 document.addEventListener("htmx:after:request", clearSavedDraft);
 
