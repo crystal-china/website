@@ -279,15 +279,15 @@ A Markdown file omitted from `navigation.yml` remains directly accessible and se
 
 # Project Notes
 
-- [开发示例数据](docs/sample_data.md)
-- [主题未读](docs/topic_unread.md)
-- [主题引用](docs/topic_references.md)
+- [开发示例数据](docs/开发示例数据.md)
+- [主题未读](docs/主题未读.md)
+- [主题引用](docs/主题引用.md)
 - [通知与关注](docs/通知.md)
-- [分页计数与公共条数](docs/topic_counters.md)
-- [评论删除、撤回与长正文预览](docs/comment_removal.md)
-- [用户事件与账户设置](docs/user_events.md)
-- [国际化与时区](docs/i18n.md)
-- [组件的 current_user](docs/component_context.md)
+- [分页计数与公共条数](docs/主题分页计数.md)
+- [评论删除、撤回与长正文预览](docs/评论删除与撤回.md)
+- [用户事件与账户设置](docs/用户事件记录.md)
+- [国际化与时区](docs/国际化与翻译.md)
+- [组件的 current_user](docs/组件用户上下文.md)
 - [主题草稿](docs/主题草稿.md)
 - [正文 HTML](docs/正文HTML.md)
 - [用户名与提及](docs/用户名与提及.md)

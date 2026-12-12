@@ -222,7 +222,7 @@ class Db::Seed::SampleData < LuckyTask::Task
     puts "示例数据已重建，可登录账号密码：temp1234。"
     puts "文档：/docs/index；主题：/forum/#{topics.first.id}；#{topics.last.title.size} 字符长标题：/forum/#{topics.last.id}。"
     puts "240 行长文与编辑历史：/forum/#{long_topic.id}。"
-    puts "场景说明：docs/sample_data.md"
+    puts "场景说明：docs/开发示例数据.md"
   end
 
   def print_exit(reason) : NoReturn
