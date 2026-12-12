@@ -215,10 +215,10 @@ describe "Comment deletion and withdrawal" do
 
     buttons.map { |button| button["title"] }.should eq(["回复", "编辑", "撤回", "删除"])
     controls.content.strip.should be_empty
-    controls["class"].split.should contain("gap-0")
-    controls.xpath_node("./div").not_nil!["class"].split.should contain("gap-0")
-    controls.xpath_node(".//span[@id='comment-#{root.id}-delete-and-withdraw']").not_nil!["class"].split.should contain("gap-0")
-    delete_button["class"].should eq("icon-action-button icon-action-danger")
+    controls["class"].split.should contain("gap-1")
+    controls.xpath_node("./div").not_nil!["class"].split.should contain("gap-1")
+    controls.xpath_node(".//span[@id='comment-#{root.id}-delete-and-withdraw']").not_nil!["class"].split.should contain("gap-1")
+    delete_button["class"].should eq("icon-action-button icon-action-danger ml-2")
     delete_button.xpath_node("./img").not_nil!["class"].should eq("h-4 w-4 brightness-80")
 
     buttons.each do |button|

@@ -9,8 +9,8 @@ describe Htmx::Search do
     DeleteTopic.delete!(deleted_topic)
     client = ApiClient.new
 
-    ["并发模型", "通道实践", "Crystal Ruby"].each do |query|
-      path = Htmx::Search.with(scope: "topics", q: query).path
+    ["并发模型", "通道实践", "Crystal Ruby"].each do |q|
+      path = Htmx::Search.with(scope: "topics", q: q).path
       response = client.get("#{path}&backdoor_user_id=#{user.id}")
 
       response.status_code.should eq(200)
@@ -140,14 +140,14 @@ describe Htmx::Search do
     user = UserFactory.create
     client = ApiClient.new
 
-    ["a", "中"].each do |query|
-      response = client.get("#{Htmx::Search.with(scope: "topics", q: query).path}&backdoor_user_id=#{user.id}")
+    ["a", "中"].each do |q|
+      response = client.get("#{Htmx::Search.with(scope: "topics", q: q).path}&backdoor_user_id=#{user.id}")
       response.status_code.should eq(200)
       response.body.should contain("请至少输入 2 个字符")
     end
 
-    ["ab", "中文", "' $1 \\"].each do |query|
-      response = client.get("#{Htmx::Search.with(scope: "topics", q: query).path}&backdoor_user_id=#{user.id}")
+    ["ab", "中文", "' $1 \\"].each do |q|
+      response = client.get("#{Htmx::Search.with(scope: "topics", q: q).path}&backdoor_user_id=#{user.id}")
       response.status_code.should eq(200)
       response.body.should_not contain("请至少输入 2 个字符")
     end

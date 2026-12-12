@@ -22,9 +22,20 @@ afterEach(() => {
 function editor(key, values = { content: "" }) {
     const listeners = new Map();
     const fields = Object.entries(values).map(([name, value]) => ({ name, value }));
+    const notice = { hidden: true };
+    const writeTab = { checked: false };
+    let discard;
+    const discardButton = { addEventListener(name, callback) { if (name === "click") discard = callback; } };
     const container = {
         dataset: { draftKey: key },
         querySelectorAll: () => fields,
+        querySelector(selector) {
+            return {
+                "[data-draft-notice]": notice,
+                "[data-discard-draft]": discardButton,
+                "input.input1": writeTab,
+            }[selector] ?? null;
+        },
         addEventListener(name, callback) {
             listeners.set(name, [...(listeners.get(name) ?? []), callback]);
         },
@@ -33,6 +44,9 @@ function editor(key, values = { content: "" }) {
     return {
         container,
         fields,
+        notice,
+        writeTab,
+        discard: () => discard(),
         input() { listeners.get("input").forEach((callback) => callback()); },
         change() { listeners.get("change").forEach((callback) => callback()); },
         listenerCount() { return listeners.get("input").length; },
@@ -128,3 +142,36 @@ test("does not interrupt editing or successful submissions when storage is unava
     expect(() => draft.input()).not.toThrow();
     expect(() => clearSavedDraft(response(draft.container, { saved: "true" }))).not.toThrow();
 });
+
+test("shows restoration only when saved values replace the server values", () => {
+    expect(editor("1:reply:5").notice.hidden).toBe(true);
+    const first = editor("1:reply:5", { content: "Old draft" });
+    first.input();
+    expect(editor("1:reply:5", { content: "Server content" }).notice.hidden).toBe(false);
+    expect(editor("1:reply:5", { content: "Old draft" }).notice.hidden).toBe(true);
+});
+
+test("discarding restores all server values and only clears the current editor", () => {
+    const original = { "topic:title": "Saved title", "topic:node_id": "2", content: "Saved body" };
+    storage.set("draft:1:topic:8:edit", JSON.stringify({ "topic:title": "Draft title", "topic:node_id": "3", content: "Draft body" }));
+    storage.set("draft:1:reply:9", JSON.stringify({ content: "Another draft" }));
+    const draft = editor("1:topic:8:edit", original);
+    draft.fields[2].value = "More unsaved changes";
+    draft.discard();
+    expect(draft.fields).toEqual(Object.entries(original).map(([name, value]) => ({ name, value })));
+    expect(draft.notice.hidden).toBe(true);
+    expect(draft.writeTab.checked).toBe(true);
+    expect(storage.has("draft:1:topic:8:edit")).toBe(false);
+    expect(storage.has("draft:1:reply:9")).toBe(true);
+});
+
+test("a confirmed save hides the restored notice, while failed saves retain it", () => {
+    storage.set("draft:1:reply:5", JSON.stringify({ content: "Draft" }));
+    const draft = editor("1:reply:5");
+    expect(draft.notice.hidden).toBe(false);
+    clearSavedDraft(response(draft.container, { ok: false, saved: "true" }));
+    expect(draft.notice.hidden).toBe(false);
+    clearSavedDraft(response(draft.container, { saved: "true" }));
+    expect(draft.notice.hidden).toBe(true);
+});
+

@@ -6,6 +6,7 @@ class Forum::ShowPage < ForumLayout
   needs comment_section : CommentSection
   needs can_delete_topic : Bool
   needs topic_followed : Bool
+  needs topic_muted : Bool = false
   needs author_followed : Bool
   needs references : TopicReferenceQuery
   needs reference_pages : Lucky::Paginator
@@ -97,6 +98,8 @@ HYPER
 
           if (me = current_user)
             div class: "ml-auto flex shrink-0 items-center gap-0" do
+              mount Forum::MuteButton, topic: topic, muted: topic_muted?
+
               if me.id != topic.user_id
                 mount(
                   Forum::FollowButton,

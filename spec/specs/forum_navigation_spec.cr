@@ -33,7 +33,7 @@ describe "Community partial navigation" do
         node_color_dot["class"].should contain("rounded-full")
         node_color_dot["style"].should eq("background-color: #{node.color}")
         category_link.content.should eq(node.name)
-        category_link["href"].should eq(Forum::Index.with(node: node.slug, following: false, only_show_unread: false, order_by: "desc").path)
+        category_link["href"].should eq(Forum::Index.with(node: node.slug).path)
         category_link["class"].should contain("border-x-2")
         category_link["class"].should contain("bg-gray-100")
         category_link["style"].should eq("border-color: #{node.color}")
@@ -110,27 +110,25 @@ describe "Community partial navigation" do
     list.content.should_not contain(unfollowed.title)
     list.content.should_not contain(outside.title)
 
-    selected_filters = header.xpath_nodes(".//div[@class='segmented-control']/a[contains(@class, 'segmented-option-active')]")
+    selected_filters = header.xpath_nodes(".//label[input[@type='checkbox'][@checked]]")
 
     selected_filters.map(&.content).should eq(["仅关注", "近七天未读"])
 
-    header.xpath_nodes(".//div[@class='segmented-control']/a").each do |link|
-      query = URI.parse(link["href"]).query_params
-      target = link.xpath_node("ancestor::div[@*[name()='hx-target:inherited']]").not_nil!
+    filter = header.xpath_node(".//form[@hx-get='/forum']").not_nil!
+    target = filter.xpath_node("ancestor::div[@*[name()='hx-target:inherited']]").not_nil!
 
-      query["node"].should eq(node.slug)
-      query["order_by"].should eq("desc")
-      query["page"]?.should be_nil
-      target["hx-target:inherited"].should eq("#forum-content")
-      target["hx-sync:inherited"].should eq("#forum-content:replace")
-    end
+    filter.xpath_node(".//input[@name='node']").not_nil!["value"].should eq(node.slug)
+    filter.xpath_node(".//input[@name='order_by']").should be_nil
+    filter.xpath_node(".//input[@name='page']").should be_nil
+    target["hx-target:inherited"].should eq("#forum-content")
+    target["hx-sync:inherited"].should eq("#forum-content:replace")
 
     navigation.xpath_nodes(".//a").each do |link|
       query = URI.parse(link["href"]).query_params
 
       query["following"].should eq("true")
       query["only_show_unread"].should eq("true")
-      query["order_by"].should eq("desc")
+      query["order_by"]?.should be_nil
       query["page"]?.should be_nil
     end
 
@@ -184,7 +182,7 @@ describe "Community partial navigation" do
     navigation["hx-target:inherited"].should eq("#forum-content")
   end
 
-  it "navigates from the list to a topic and back without retaining the topic sidebar or comments" do
+  it "navigates from the list to a topic and back without retaining the author card or comments" do
     author = UserFactory.create
     reader = UserFactory.create
     node = SaveNode.create!(
@@ -262,8 +260,9 @@ describe "Community partial navigation" do
     community.xpath_node(".//header[@id='forum-list-header']/div/h1").not_nil!.content.should eq(node.name)
     community.xpath_node(".//section[@id='forum-topics']/p").should_not be_nil
     community.xpath_node(".//section[@id='form_with_comments'] | .//dialog[@id='comment-dialog']").should be_nil
-    community.xpath_nodes(".//aside").size.should eq(1)
-    community.xpath_node("./div/div/aside").should be_nil
+    community.xpath_nodes(".//aside").size.should eq(2)
+    community.xpath_node("./div/div/aside/div/section[@id='forum-latest-topics']").should_not be_nil
+    community.xpath_node("./div/div/aside//a[@href='#{Users::Show.with(login_name: author.login_name).path}']").should be_nil
     document.xpath_node("//head/link[@rel='canonical']").not_nil!["href"].should eq("#{Lucky::RouteHelper.settings.base_uri}/forum")
 
     {

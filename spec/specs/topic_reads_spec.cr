@@ -178,7 +178,8 @@ describe "Topic reads" do
       focused_card = document.xpath_node("//article[@id='comment-#{first_unread.id}']").not_nil!
 
       response.status_code.should eq(200)
-      focused_card["script"].should contain("scroll to the middle of me smoothly")
+      focused_card["script"].should contain("scroll to the middle of me\n")
+      focused_card["script"].should_not contain("smoothly")
       focused_card["script"].should contain("comment-focused")
       document.xpath_node("//input[@id='comments-order-by']").not_nil!["value"].should eq("desc")
       document.xpath_node("//article[@id='comment-#{deleted_reply.id}']").should be_nil

@@ -16,7 +16,7 @@ class Comments::Card < BaseComponent
       scroll_to_and_highlight_comment_script = <<-HYPER
 init
   wait a tick
-  scroll to the middle of me smoothly
+  scroll to the middle of me
   add .comment-focused
   wait for animationend
   remove .comment-focused

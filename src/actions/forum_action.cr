@@ -61,9 +61,11 @@ abstract class ForumAction < BrowserAction
     can_delete_topic = false
     topic_followed = false
     author_followed = false
+    topic_muted = false
 
     if (me = current_user)
       can_delete_topic = me.admin? || (me.id == topic.user_id && topic.replies_count.zero?)
+      topic_muted = TopicMuteQuery.new.topic_id(topic.id).user_id(me.id).any?
 
       if me.id != topic.user_id
         topic_followed = my_followed_topic_query(topic.id).any?
@@ -116,6 +118,7 @@ abstract class ForumAction < BrowserAction
       focused_comment_id: focused_comment_id,
       can_delete_topic: can_delete_topic,
       topic_followed: topic_followed,
+      topic_muted: topic_muted,
       author_followed: author_followed,
       references: references,
       reference_pages: pages,

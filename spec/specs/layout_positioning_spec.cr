@@ -61,11 +61,12 @@ describe "Page positioning" do
       sidebar["class"].should contain("desktop-sidebar")
       sidebar.xpath_node("ancestor::section[contains(@class, 'page-content')]").should_not be_nil
       sidebar.parent.not_nil!["class"].should contain("lg:w-56")
-      node_path = Forum::Index.with(node: node.slug, following: false, only_show_unread: false, order_by: "desc").path
+      node_path = Forum::Index.with(node: node.slug).path
       sidebar.xpath_node(".//a[@href='#{node_path}']").should_not be_nil
 
       if path == "/forum"
-        content_column.xpath_node("./aside").should be_nil
+        content_column.xpath_node("./aside/div/section[@id='forum-latest-topics']").should_not be_nil
+        content_column.xpath_node("./aside//a[@href='#{Users::Show.with(login_name: user.login_name).path}']").should be_nil
       else
         card_sidebar = content_column.xpath_node("./aside/div").not_nil!
         card = card_sidebar.xpath_node("./section[h2]").not_nil!
@@ -73,6 +74,7 @@ describe "Page positioning" do
         card_sidebar["class"].split.should contain("desktop-sidebar")
         card_sidebar.parent.not_nil!["class"].split.should contain("absolute")
         card_sidebar.parent.not_nil!["class"].split.should contain("left-full")
+        card_sidebar.xpath_node("./div[@id='topic-#{topic.id}-score']").should_not be_nil
         card.xpath_node(".//a[@href='#{Users::Show.with(login_name: user.login_name).path}']").should_not be_nil
         content_column.xpath_node("./article").not_nil!["class"].should eq("w-full")
       end
