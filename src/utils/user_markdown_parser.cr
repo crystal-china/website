@@ -38,7 +38,7 @@ module UserMarkdownParser
       node, entering = event
 
       # info 是提示框，不生成提及、主题引用链接或通知。
-      if entering && node.type.code_block? && node.fence_language == "info"
+      if entering && MarkdownInfoBox.info_node?(node: node)
         node.text = restore_placeholders(
           node.text,
           mention_placeholder_regex,

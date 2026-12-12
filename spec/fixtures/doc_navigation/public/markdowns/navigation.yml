@@ -5,3 +5,5 @@
     - path: /docs/chapter
       title: 第二篇文档
       sub_title: 第二篇说明
+- path: /docs/navigation-title
+  title: 导航指定标题

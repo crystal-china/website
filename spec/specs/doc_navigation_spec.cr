@@ -126,6 +126,50 @@ describe "Document partial navigation" do
     end
   end
 
+  it "does not parse the YAML header when navigation provides the page metadata" do
+    {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+      response = client.get("/docs/navigation-title")
+      document = XML.parse_html(response.body)
+      content = document.xpath_node("//*[@id='doc-content']").not_nil!
+
+      response.status_code.should eq(200)
+      content.xpath_node(".//h1[@class='doc-page-title']").not_nil!.content.should eq("导航指定标题")
+      content.xpath_node(".//p[@class='doc-page-subtitle']").not_nil!.content.should be_empty
+      content.content.should contain("导航指定标题时，正文不需要解析 YAML。")
+      content.content.should_not contain("title: [")
+    end
+  end
+
+  it "localizes document controls and descriptions on full and partial pages" do
+    {
+      "en" => {
+        edit:        "Edit this page on GitHub",
+        invitation:  "Share your thoughts, questions and suggestions in the comments",
+        pagination:  "Documentation pagination",
+        description: "第一篇文档: 第一篇说明.",
+      },
+      "zh-CN" => {
+        edit:        "在 GitHub 编辑此页",
+        invitation:  "欢迎在评论区留下你的见解、问题或建议",
+        pagination:  "文档分页",
+        description: "第一篇文档：第一篇说明。",
+      },
+    }.each do |locale, labels|
+      {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+        response = client.get("/docs/index?locale=#{locale}")
+        document = XML.parse_html(response.body)
+        article = document.xpath_node("//*[@id='doc-content']//article").not_nil!
+        edit = article.xpath_node(".//a[starts-with(@href, 'https://github.com/crystal-china/website/edit/')]").not_nil!
+
+        response.status_code.should eq(200)
+        edit.content.should eq(labels[:edit])
+        article.content.should contain(labels[:invitation])
+        article.xpath_node("./nav").not_nil!["aria-label"].should eq(labels[:pagination])
+        document.xpath_node("//head/meta[@name='description']").not_nil!["content"].should eq(labels[:description])
+      end
+    end
+  end
+
   it "shows a compact score badge after document metadata on full and partial pages" do
     user = UserFactory.create
 

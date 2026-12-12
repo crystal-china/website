@@ -260,8 +260,30 @@ end
 describe "Documentation Markdown" do
   renderer = UserMarkdownHarness.new
 
+  it "converts every info fence without converting ordinary code blocks" do
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
+    ```info
+    **First callout**
+    ```
+
+    > ~~~info
+    > Second callout
+    > ~~~
+
+    ```text
+    Ordinary code
+    ```
+    MARKDOWN
+    document = XML.parse_html(html)
+
+    document.xpath_nodes("//div[@class='box info']").size.should eq(2)
+    document.xpath_node("//div[@class='box info']//strong[text()='First callout']").should_not be_nil
+    document.xpath_node("//blockquote/div[@class='box info']").not_nil!.content.should contain("Second callout")
+    document.xpath_node("//pre/code").not_nil!.content.should contain("Ordinary code")
+  end
+
   it "renders info callouts inside blockquotes" do
-    html = renderer.doc_markdown(<<-MARKDOWN)
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
     > ```info
     > **callout body** @zw963
     > ```
@@ -275,7 +297,7 @@ describe "Documentation Markdown" do
   end
 
   it "leaves info examples inside longer code fences unchanged" do
-    html = renderer.doc_markdown(<<-MARKDOWN)
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
     ````
     ```info
     example body
@@ -289,7 +311,7 @@ describe "Documentation Markdown" do
   end
 
   it "preserves documentation heading anchors and trusted HTML" do
-    html = renderer.doc_markdown("# Heading\n\n<div data-table-scheduler></div>")
+    html = MarkdownHelpers.render(source: "# Heading\n\n<div data-table-scheduler></div>", formatter: renderer.formatter)
 
     html.should contain("#anchor-Heading")
     html.should contain(%(<div data-table-scheduler></div>))

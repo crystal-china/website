@@ -1,4 +1,8 @@
 module MarkdownInfoBox
+  def self.info_node?(*, node : Markd::Node) : Bool
+    node.type.code_block? && node.fence_language == "info"
+  end
+
   def self.convert(node : Markd::Node, options : Markd::Options, formatter : Tartrazine::Formatter) : Nil
     node.type = :html_block
     node.text = <<-HTML

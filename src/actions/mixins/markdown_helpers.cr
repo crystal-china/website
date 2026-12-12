@@ -1,59 +1,55 @@
 module MarkdownHelpers
-  FRONT_MATTER_RE             = /\A---[ \t]*\n(?<yaml>.*?)\n---[ \t]*\n?/m
-  TABLE_SCHEDULER_RE          = /TableScheduler20250703 year: (\d+), month: (\d+)/
-  TABLE_SCHEDULER_PLACEHOLDER = %(<div data-table-scheduler></div>)
+  FRONT_MATTER_RE  = /\A---[ \t]*\n(?<yaml>.*?)\n---[ \t]*\n?/m
+  MARKDOWN_OPTIONS = Markd::Options.new(gfm: true, toc: true)
 
-  def markdown_page_title : String
-    markdown_front_matter.try &.["title"]?.try(&.as_s?) || current_path.split("/").last.gsub(/[_-]/, " ").split.map(&.capitalize).join(" ")
+  def self.split_yml_header(*, source : String) : Tuple(String?, String)
+    match = source.match(FRONT_MATTER_RE)
+
+    return {nil, source} unless match
+
+    {
+      match["yaml"],
+      source.byte_slice(match[0].bytesize, source.bytesize - match[0].bytesize),
+    }
   end
 
-  def markdown_page_sub_title : String?
-    front_matter = markdown_front_matter
+  def self.parse_yml_header(*, header : String?) : NamedTuple(title: String?, sub_title: String?)
+    return {title: nil, sub_title: nil} unless header
 
-    front_matter.try &.["sub_title"]?.try(&.as_s?) || front_matter.try &.["subtitle"]?.try(&.as_s?)
+    front_matter = YAML.parse(header)
+
+    return {title: nil, sub_title: nil} if front_matter.raw.nil?
+
+    {
+      title:     front_matter["title"]?.try(&.as_s?),
+      sub_title: front_matter["sub_title"]?.try(&.as_s?) || front_matter["subtitle"]?.try(&.as_s?),
+    }
   end
 
-  def render_markdown : Nil
-    content = markdown_body
-    scheduler = content.match(TABLE_SCHEDULER_RE).try do |match|
-      {match[1].to_i, match[2].to_i}
+  def self.render(*, source : String, formatter : Tartrazine::Formatter) : String
+    unless source.includes?("```") || source.includes?("~~~")
+      return Markd.to_html(
+        source,
+        options: MARKDOWN_OPTIONS,
+        formatter: formatter
+      )
     end
 
-    if scheduler
-      content = content.sub(TABLE_SCHEDULER_RE) { TABLE_SCHEDULER_PLACEHOLDER }
+    document = Markd::Parser.parse(source, MARKDOWN_OPTIONS)
+    walker = document.walker
+
+    while (event = walker.next)
+      node, entering = event
+
+      next unless entering && MarkdownInfoBox.info_node?(node: node)
+
+      MarkdownInfoBox.convert(
+        node,
+        MARKDOWN_OPTIONS,
+        formatter
+      )
     end
 
-    html = MARKDOWN_CACHE.fetch("#{markdown_path}:#{doc.content_digest}") { doc_markdown content }
-
-    if scheduler
-      year, month = scheduler
-      html = html.sub(TABLE_SCHEDULER_PLACEHOLDER) do
-        TableScheduler.new(
-          year: year,
-          month: month,
-          current_user: current_user
-        ).render_to_string
-      end
-    end
-
-    div class: "prose" do
-      raw html
-    end
-  end
-
-  private memoize def markdown_front_matter : YAML::Any?
-    markdown_source.match(FRONT_MATTER_RE).try do |match|
-      YAML.parse(match["yaml"])
-    end
-  end
-
-  private def markdown_body : String
-    source = markdown_source
-
-    source.match(FRONT_MATTER_RE).try do |match|
-      return source.byte_slice(match[0].bytesize, source.bytesize - match[0].bytesize)
-    end
-
-    source
+    Markd::HTMLRenderer.new(MARKDOWN_OPTIONS).render(document, formatter)
   end
 end

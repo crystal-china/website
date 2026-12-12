@@ -1,8 +1,6 @@
 require "../../utils/doc_navigation"
 
 module PageHelpers
-  MARKDOWN_OPTIONS = Markd::Options.new(gfm: true, toc: true)
-
   def relative_time(at : Time) : String
     if Rosetta.locale == "en"
       TimeInWords::Helpers(TimeInWords::I18n::EN).from(time: at)
@@ -27,39 +25,8 @@ module PageHelpers
     at.in(context.time_zone)
   end
 
-  def doc_markdown(text) : String
-    render_markdown_with_info_boxes(text)
-  end
-
-  private def render_markdown_with_info_boxes(text : String, options = MARKDOWN_OPTIONS) : String
-    if !text.includes?("```") && !text.includes?("~~~")
-      return Markd.to_html(
-        text,
-        options: options,
-        formatter: formatter
-      )
-    end
-
-    document = Markd::Parser.parse(text, options)
-    walker = document.walker
-
-    while (event = walker.next)
-      node, entering = event
-
-      next unless entering && node.type.code_block? && node.fence_language == "info"
-
-      MarkdownInfoBox.convert(
-        node,
-        options,
-        formatter
-      )
-    end
-
-    Markd::HTMLRenderer.new(options).render(document, formatter)
-  end
-
   # User-authored Markdown may contain raw HTML, so sanitize the rendered HTML
-  # before inserting it into the page. Trusted documentation uses #doc_markdown.
+  # before inserting it into the page. Trusted documentation uses MarkdownHelpers.render.
   def user_markdown(text) : String
     UserMarkdown.render(text, formatter)[:html]
   end
