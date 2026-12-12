@@ -6,7 +6,7 @@ abstract class ForumLayout < MainLayout
   # 左侧节点导航，需要知道当前筛选状态
   needs filters : Forum::Filters = Forum::Filters.new
   needs unread_node_ids : Set(Int64) = Set(Int64).new
-  needs latest_topics : Array(Topic) = [] of Topic
+  needs latest_topic_links : Array(TopicLink) = [] of TopicLink
 
   abstract def forum_content : Nil
 
@@ -66,7 +66,7 @@ abstract class ForumLayout < MainLayout
         render_author_card
         mount(
           Forum::LatestTopics,
-          topics: latest_topics,
+          topic_links: latest_topic_links,
           node: current_node,
           filters: filters
         )

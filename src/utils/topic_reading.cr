@@ -6,18 +6,12 @@ module TopicReading
   def self.unread_ids(*, user_id : Int64, topic_ids : Array(Int64)) : Set(Int64)
     return Set(Int64).new if topic_ids.empty?
 
-    # 现在分两段，是为了只查询 ID，不加载完整主题, 等价于
-    # TopicQuery.new.unread_by(user_id).id.in(topic_ids).results.map(&.id).to_set
-    query = TopicQuery.new
+    # 只读取主题 ID，不加载正文和其他字段。
+    topics = TopicQuery.new
       .unread_by(user_id)
       .id.in(topic_ids)
-      .query.select("topics.id")
 
-    AppDatabase.query_all(
-      query.statement,
-      args: query.args,
-      as: Int64
-    ).to_set
+    TopicId.from_query(source: topics).map(&.id).to_set
   end
 
   # 找出已读过的主题中，第一条尚未读过的可见回复，供再次打开主题时定位。

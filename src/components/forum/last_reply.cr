@@ -1,9 +1,9 @@
 @[Rosetta::Translatable::Config(prefix: "forum.index_page")]
 class Forum::LastReply < BaseComponent
-  needs topic : Topic
+  needs topic_list_item : TopicListItem
 
   def render : Nil
-    user = topic.last_reply_user
+    user = topic_list_item.last_reply_user
 
     return if user.nil?
 
@@ -15,8 +15,8 @@ class Forum::LastReply < BaseComponent
         show_login_name: false
       )
       local_time(
-        topic.last_active_at,
-        r(".replied_at").t(time: relative_time(topic.last_active_at))
+        topic_list_item.last_active_at,
+        r(".replied_at").t(time: relative_time(topic_list_item.last_active_at))
       )
     end
   end

@@ -37,18 +37,13 @@ class Forum::Index < ForumAction
 
     filters = forum_filters(node_slug: current_node.try(&.slug))
 
-    query = query
-      .preload_user
-      .preload_node
-      .preload_last_reply_user
-
     # 置顶区独立于普通列表，仅跟随节点选择，不受关注、未读和分页限制。
-    pinned_topics_query = TopicQuery.new.pinned_at.is_not_nil
-    pinned_topics_query = pinned_topics_query.node_id(current_node.id) if current_node
-    pinned_topics = pinned_topics_query
+    pinned_topics_query = TopicQuery.new
+      .pinned_at.is_not_nil
       .pinned_at.desc_order
       .id.desc_order
-      .results
+    pinned_topics_query = pinned_topics_query.node_id(current_node.id) if current_node
+    pinned_topic_links = TopicLink.from_query(source: pinned_topics_query).results
 
     if filters.filtered?
       # 关注可以按照节点过滤，未读会受七天窗口影响，所以，不使用 counter
@@ -64,8 +59,14 @@ class Forum::Index < ForumAction
       topics = query.limit(pages.per_page).offset(pages.offset)
     end
 
-    topic_ids = topics.results.map(&.id)
-    pinned_topic_ids = pinned_topics.map(&.id)
+    topic_list_items = TopicListItem.from_query(source: topics)
+      .preload_user
+      .preload_node
+      .preload_last_reply_user
+      .results
+
+    topic_ids = topic_list_items.map(&.id)
+    pinned_topic_ids = pinned_topic_links.map(&.id)
     unread_topic_ids = Set(Int64).new
 
     if me
@@ -91,12 +92,12 @@ class Forum::Index < ForumAction
 
     html(
       Forum::IndexPage,
-      topics: topics,
-      pinned_topics: pinned_topics,
+      topic_list_items: topic_list_items,
+      pinned_topic_links: pinned_topic_links,
+      latest_topic_links: latest_topic_links,
       pages: pages,
       node: current_node,
       filters: filters,
-      latest_topics: latest_topics,
       unread_node_ids: unread_node_ids(filters: filters),
       unread_topic_ids: unread_topic_ids
     )

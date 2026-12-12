@@ -9,11 +9,6 @@ abstract class ForumAction < BrowserAction
     NodeQuery.new.sorted.results
   end
 
-  # 全站最新发布的主题，按编号倒序；回复和编辑不会把旧主题推入卡片。
-  private def latest_topics : Array(Topic)
-    TopicQuery.new.id.desc_order.limit(LATEST_TOPICS_LIMIT).results
-  end
-
   # 一次取得当前关注／未回复条件下，包含近期未读主题的节点。
   private def unread_node_ids(*, filters : Forum::Filters) : Set(Int64)
     me = current_user
@@ -27,13 +22,7 @@ abstract class ForumAction < BrowserAction
       topics = topics.join_topic_follows(followed_topic_query(me.id))
     end
 
-    node_ids_query = topics.distinct.query.select("topics.node_id")
-
-    AppDatabase.query_all(
-      node_ids_query.statement,
-      args: node_ids_query.args,
-      as: Int64
-    ).to_set
+    TopicNodeId.from_query(source: topics.distinct).map(&.node_id).to_set
   end
 
   private def render_saved_topic(topic : Topic) : Lucky::Response
@@ -124,8 +113,16 @@ abstract class ForumAction < BrowserAction
       reference_pages: pages,
       selected_reaction_types: selected_reaction_types,
       filters: filters,
-      latest_topics: latest_topics,
+      latest_topic_links: latest_topic_links,
       unread_node_ids: unread_node_ids(filters: filters)
     )
+  end
+
+  # 全站最新发布的主题，按编号倒序；回复和编辑不会把旧主题推入卡片。
+  private def latest_topic_links : Array(TopicLink)
+    topics = TopicQuery.new.id.desc_order.limit(LATEST_TOPICS_LIMIT)
+
+    # 使用 topic links view, 确保值返回所需的字段。（无须查询当前不需要的 topic 内容以及 render html
+    TopicLink.from_query(source: topics).results
   end
 end
