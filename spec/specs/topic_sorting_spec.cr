@@ -84,7 +84,7 @@ describe "Topic sorting" do
     outside = topic_with_sorting_score(author: author, node: other_node, title: "Outside", score: 999)
     SaveTopicFollow.create!(topic_id: outside.id, follower_id: reader.id)
     expected = topics.sort_by { |topic| {-topic.score, -topic.id} }
-    path = "/forum?node=#{node.slug}&following=true&only_show_unread=true&order_by=score&backdoor_user_id=#{reader.id}"
+    path = "/forum?node=#{node.slug}&following=true&only_show_unread=true&order_by=score&only_show_unanswered=true&backdoor_user_id=#{reader.id}"
     client = ApiClient.new.headers("HX-Request-Type": "partial")
     response = client.get(path)
     document = XML.parse_html(response.body)
@@ -98,6 +98,7 @@ describe "Topic sorting" do
     next_query["node"].should eq(node.slug)
     next_query["following"].should eq("true")
     next_query["only_show_unread"].should eq("true")
+    next_query["only_show_unanswered"].should eq("true")
     next_query["page"].should eq("2")
 
     response = client.get(next_page)
@@ -110,24 +111,19 @@ describe "Topic sorting" do
       query["node"].should eq(node.slug)
       query["page"]?.should be_nil
     end
-    document.xpath_nodes("//header[@id='forum-list-header']//div[@class='segmented-control']/a").each do |link|
-      URI.parse(link["href"]).query_params["order_by"].should eq("score")
-    end
-
-    filters = document.xpath_nodes("//header[@id='forum-list-header']//div[@class='segmented-control']")
-    all_topics_path = filters[0].xpath_node("./a[1]").not_nil!["href"]
-    all_read_states_path = filters[1].xpath_node("./a[1]").not_nil!["href"]
-    URI.parse(all_topics_path).query_params["following"].should eq("false")
-    URI.parse(all_topics_path).query_params["only_show_unread"].should eq("true")
-    URI.parse(all_read_states_path).query_params["only_show_unread"].should eq("false")
-    URI.parse(all_read_states_path).query_params["following"].should eq("true")
+    filter = document.xpath_node("//header[@id='forum-list-header']//form[@hx-get='/forum']").not_nil!
+    filter.xpath_node(".//input[@name='order_by']").not_nil!["value"].should eq("score")
+    filter.xpath_node(".//input[@name='node']").not_nil!["value"].should eq(node.slug)
+    filter.xpath_node(".//input[@name='page']").should be_nil
+    filter.xpath_nodes(".//input[@type='checkbox'][@checked]").map(&.["name"]).should eq(["following", "only_show_unread", "only_show_unanswered"])
 
     document.xpath_nodes("//div[@id='forum-topic-sort']/a").each do |link|
       query = URI.parse(link["href"]).query_params
       query["following"].should eq("true")
       query["only_show_unread"].should eq("true")
+      query["only_show_unanswered"].should eq("true")
     end
-    document.xpath_nodes("//aside/nav//a").each do |link|
+    document.xpath_nodes("//aside/nav//a | //section[@id='forum-latest-topics']//a").each do |link|
       URI.parse(link["href"]).query_params["order_by"].should eq("score")
     end
 
