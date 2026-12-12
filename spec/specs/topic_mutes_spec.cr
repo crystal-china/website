@@ -23,7 +23,7 @@ describe "Topic mutes" do
     end
   end
 
-  it "suppresses ordinary replies, direct replies, mentions and followed-user notices inside the muted topic" do
+  it "suppresses ordinary replies, direct replies and followed-user notices inside the muted topic" do
     author = UserFactory.create
     responder = UserFactory.create
     reader = UserFactory.create
@@ -36,7 +36,7 @@ describe "Topic mutes" do
     [author, reader].each { |user| SaveTopicMute.create!(topic_id: topic.id, user_id: user.id) }
 
     normal = CreateComment.create!(user_id: responder.id, comment_section_id: section.id, content: "New reply")
-    reply = ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "@#{reader.login_name} @#{author.login_name} Direct reply")
+    reply = ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "Direct reply")
     UpdateComment.update!(reply, content: "#{reply.content} Edited", actor_id: responder.id)
 
     [normal, reply].each do |comment|
@@ -48,6 +48,86 @@ describe "Topic mutes" do
     TopicFollowQuery.new.topic_id(topic.id).follower_id(reader.id).any?.should be_true
     TopicQuery.new.id(topic.id).any?.should be_true
     TopicReading.unread_ids(user_id: reader.id, topic_ids: [topic.id]).should contain(topic.id)
+  end
+
+  it "allows explicit mentions through on creation and edits without duplicate notices or unmuting" do
+    author = UserFactory.create
+    responder = UserFactory.create
+    reader = UserFactory.create
+    topic = mute_topic(author)
+    section = CommentSectionQuery.new.topic_id(topic.id).first
+    parent = CreateComment.create!(user_id: reader.id, comment_section_id: section.id, content: "Parent")
+
+    SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
+    SaveUserFollow.create!(followed_user_id: responder.id, follower_id: reader.id)
+    [author, reader].each { |user| SaveTopicMute.create!(topic_id: topic.id, user_id: user.id) }
+    mentions = "@#{reader.login_name} @#{author.login_name}"
+
+    root = CreateComment.create!(user_id: responder.id, comment_section_id: section.id, content: "#{mentions} Root mention")
+    reply = ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "#{mentions} Reply mention")
+    UpdateComment.update!(reply, content: "#{reply.content} Edited", actor_id: responder.id)
+
+    [root, reply].each do |comment|
+      [author, reader].each do |user|
+        NotificationQuery.new.for_target(comment).user_id(user.id).results.map(&.kind).should eq([Notification::Kind::Mention])
+      end
+    end
+
+    UpdateTopic.update!(topic, content: "@#{reader.login_name} Edited topic mention", actor_id: author.id)
+    NotificationQuery.new.for_target(topic).user_id(reader.id).results.map(&.kind).should eq([Notification::Kind::Mention])
+
+    edited = CreateComment.create!(user_id: responder.id, comment_section_id: section.id, content: "Before edit")
+    UpdateComment.update!(edited, content: "#{mentions} Added by edit", actor_id: responder.id)
+    [author, reader].each do |user|
+      NotificationQuery.new.for_target(edited).user_id(user.id).results.map(&.kind).should eq([Notification::Kind::Mention])
+      TopicMuteQuery.new.topic_id(topic.id).user_id(user.id).any?.should be_true
+    end
+
+    after_mention = CreateComment.create!(user_id: responder.id, comment_section_id: section.id, content: "Ordinary reply after mention")
+    [author, reader].each do |user|
+      NotificationQuery.new.for_target(after_mention).user_id(user.id).any?.should be_false
+    end
+  end
+
+  it "still respects the global mention preference for muted topics" do
+    author = UserFactory.create &.mention_notifications_enabled(false)
+    responder = UserFactory.create
+    reader = UserFactory.create &.mention_notifications_enabled(false)
+    topic = mute_topic(author)
+    section = CommentSectionQuery.new.topic_id(topic.id).first
+    parent = CreateComment.create!(user_id: reader.id, comment_section_id: section.id, content: "Parent")
+    SaveTopicFollow.create!(topic_id: topic.id, follower_id: reader.id)
+    [author, reader].each { |user| SaveTopicMute.create!(topic_id: topic.id, user_id: user.id) }
+    mentions = "@#{reader.login_name} @#{author.login_name}"
+
+    root = CreateComment.create!(user_id: responder.id, comment_section_id: section.id, content: "#{mentions} Root mention")
+    reply = ReplyToComment.create!(user_id: responder.id, parent_id: parent.id, content: "#{mentions} Reply mention")
+    UpdateComment.update!(reply, content: "#{reply.content} Edited", actor_id: responder.id)
+    UpdateTopic.update!(topic, content: "@#{reader.login_name} Edited topic mention", actor_id: author.id)
+
+    [author, reader].each do |user|
+      [root, reply].each do |comment|
+        NotificationQuery.new.for_target(comment).user_id(user.id).any?.should be_false
+      end
+      NotificationQuery.new.for_target(topic).user_id(user.id).any?.should be_false
+    end
+  end
+
+  it "explains the mention exception in both locales" do
+    author = UserFactory.create
+    topic = mute_topic(author)
+
+    {
+      "en"    => "Mute replies and references in this topic; @mentions and moderation notices are unaffected",
+      "zh-CN" => "静音此主题的回复和引用通知；不影响 @提及和管理通知",
+    }.each do |locale, help|
+      response = ApiClient.new.get("/forum/#{topic.id}?locale=#{locale}&backdoor_user_id=#{author.id}")
+
+      response.status_code.should eq(200)
+      button = XML.parse_html(response.body).xpath_node("//*[@id='topic-#{topic.id}-mute-button']").not_nil!
+      button["title"].should eq(help)
+      button.xpath_node("./img").not_nil!["alt"].should eq(help)
+    end
   end
 
   it "retains moderation notices and leaves document and other-topic notifications unaffected" do

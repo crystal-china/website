@@ -134,7 +134,7 @@ module NotificationDelivery
       .id.asc_order.results.map(&.id)
   end
 
-  # 讨论通知先应用主题静音；管理通知由 notify_author 直接交给 deliver。
+  # 讨论通知应用主题静音，但放行明确提及；管理通知由 notify_author 直接交给 deliver。
   private def self.deliver_discussion_notifications(
     *,
     record : Comment | Topic,
@@ -146,8 +146,10 @@ module NotificationDelivery
     topic_id = record.is_a?(Topic) ? record.id : record.comment_section.topic_id
 
     if topic_id
-      # 将静音当前主题的收件人从本次讨论通知中删除。
+      # 提及已按用户的全局偏好筛选，其余讨论通知受主题静音限制。
       TopicMuteQuery.new.topic_id(topic_id).user_id.in(recipients.keys).each do |mute|
+        next if recipients[mute.user_id].mention?
+
         recipients.delete(mute.user_id)
       end
     end

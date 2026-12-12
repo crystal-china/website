@@ -337,9 +337,9 @@ zh-CN:
       joined: 加入于 %{date}
     follow_button:
       follow: 关注
-      follow_help: 关注此主题的新回复，静音时仍不发送讨论通知
+      follow_help: 接收此主题的新回复通知
       followed: 已关注
-      unfollow_help: 取消关注新回复；如需屏蔽全部讨论通知，请静音
+      unfollow_help: 取消关注此主题
     topic_fields:
       choose_node: 请选择节点
     edit_page:
@@ -364,7 +364,7 @@ zh-CN:
     latest_topics:
       title: 最新发布
     mute_button:
-      mute_help: 静音此主题的全部讨论通知，管理通知仍会送达
+      mute_help: 静音此主题的回复和引用通知；不影响 @提及和管理通知
       unmute_help: 取消静音，恢复原有通知规则
     new_page:
       publish: 发布

@@ -339,9 +339,9 @@ en:
       joined: Joined %{date}
     follow_button:
       follow: Follow
-      follow_help: Follow new replies; muted topics stay silent
+      follow_help: Get notified of new replies to this topic
       followed: Following
-      unfollow_help: Stop following replies; use Mute to silence all discussion notifications
+      unfollow_help: Unfollow this topic
     topic_fields:
       choose_node: Choose a node
     edit_page:
@@ -367,7 +367,7 @@ en:
     latest_topics:
       title: Latest topics
     mute_button:
-      mute_help: Mute all discussion notifications from this topic; moderation notices still arrive
+      mute_help: Mute replies and references in this topic; @mentions and moderation notices are unaffected
       unmute_help: Unmute this topic; previous notification preferences are preserved
     new_page:
       publish: Publish
