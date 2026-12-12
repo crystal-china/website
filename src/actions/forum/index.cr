@@ -1,10 +1,6 @@
 class Forum::Index < ForumAction
   include Auth::AllowGuests
-
-  param node : String?
-  param following : Bool = false
-  param only_show_unread : Bool = false
-  param order_by : String = "desc"
+  include Forum::FilterParams
 
   before require_sign_in_for_filters
 
@@ -32,10 +28,14 @@ class Forum::Index < ForumAction
       query = query.recently_unread_by(me.id)
     end
 
+    query = query.replies_count(0) if only_show_unanswered
+
     if (node_slug = node)
       current_node = NodeQuery.new.slug(node_slug).first?
       query = query.node_id(current_node.id) if current_node
     end
+
+    filters = forum_filters(node_slug: current_node.try(&.slug))
 
     query = query
       .preload_user
@@ -50,7 +50,7 @@ class Forum::Index < ForumAction
       .id.desc_order
       .results
 
-    if following || only_show_unread
+    if filters.filtered?
       # 关注可以按照节点过滤，未读会受七天窗口影响，所以，不使用 counter
       pages, topics = paginate(query, per_page: App::DEFAULT_PER_PAGE)
     else
@@ -95,10 +95,9 @@ class Forum::Index < ForumAction
       pinned_topics: pinned_topics,
       pages: pages,
       node: current_node,
-      followed_topics: following,
-      only_show_unread: only_show_unread,
-      order_by: order_by,
-      unread_node_ids: unread_node_ids(following),
+      filters: filters,
+      latest_topics: latest_topics,
+      unread_node_ids: unread_node_ids(filters: filters),
       unread_topic_ids: unread_topic_ids
     )
   end

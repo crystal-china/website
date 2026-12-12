@@ -7,17 +7,36 @@ export function setupDraft(container) {
 
     const key = keyPrefix + container.dataset.draftKey;
     const fields = [...container.querySelectorAll("[data-draft-field]")];
+    const originalValues = fields.map((field) => field.value);
+    const notice = container.querySelector("[data-draft-notice]");
+    let restored = false;
 
     try {
         const draft = JSON.parse(window.localStorage.getItem(key));
         for (const field of fields) {
             if (typeof draft?.[field.name] === "string") {
+                restored ||= field.value !== draft[field.name];
                 field.value = draft[field.name];
             }
         }
     } catch {
         // 存储被禁用或旧草稿损坏时，不影响正常编辑和提交。
     }
+
+    if (notice) notice.hidden = !restored;
+
+    container.querySelector("[data-discard-draft]")?.addEventListener("click", () => {
+        try {
+            window.localStorage.removeItem(key);
+        } catch {
+            // 无法访问本地存储时，仍可恢复服务器提供的表单内容。
+        }
+
+        fields.forEach((field, index) => { field.value = originalValues[index]; });
+        if (notice) notice.hidden = true;
+        const writeTab = container.querySelector("input.input1");
+        if (writeTab) writeTab.checked = true;
+    });
 
     container.addEventListener("input", save);
     container.addEventListener("change", save);
@@ -42,6 +61,8 @@ export function clearSavedDraft(event) {
 
     try {
         window.localStorage.removeItem(keyPrefix + container.dataset.draftKey);
+        const notice = container.querySelector("[data-draft-notice]");
+        if (notice) notice.hidden = true;
     } catch {
         // 草稿存储失败不应阻止服务器已成功的提交。
     }

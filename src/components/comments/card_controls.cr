@@ -5,7 +5,7 @@ class Comments::CardControls < BaseComponent
   def render : Nil
     div(
       id: "comment-#{comment.id}-controls",
-      class: "flex flex-1 flex-wrap items-center justify-end gap-0"
+      class: "flex flex-1 flex-wrap items-center justify-end gap-1"
     ) do
       if (me = current_user)
         if comment.withdrawn?
@@ -50,19 +50,18 @@ class Comments::CardControls < BaseComponent
     root_id = comment.root_id || comment.id
     opts = {
       type:       "button",
-      class:      "icon-action-button",
       hx_target:  Comments::Dialog.comment_form_target,
       hx_swap:    "outerHTML",
       hx_disable: "this",
       script:     Comments::Dialog.open_comment_dialog,
     }
 
-    div class: "flex max-w-full flex-wrap items-center justify-end gap-0" do
+    div class: "flex max-w-full flex-wrap items-center justify-end gap-1" do
       button(
         opts,
         title: r("common.reply").t,
         data_comment_reply: "",
-        class: "icon-action-button icon-action-primary",
+        class: "icon-action-button",
         hx_get: Htmx::Comments::New.with(id: comment.id).path,
         hx_include: "#comment-#{root_id}-replies-order-by"
       ) do
@@ -77,6 +76,7 @@ class Comments::CardControls < BaseComponent
         button(
           opts,
           title: r("common.edit").t,
+          class: "icon-action-button ml-2",
           hx_get: Htmx::Comments::Edit.with(id: comment.id, order_by: order_by).path
         ) do
           img(

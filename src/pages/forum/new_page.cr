@@ -16,6 +16,8 @@ class Forum::NewPage < ForumLayout
         class: "panel-body space-y-6",
         data_draft_key: "#{current_user.not_nil!.id}:topic:new"
       ) do
+        mount Shared::DraftNotice
+
         mount(
           Forum::TopicFields,
           operation: operation,

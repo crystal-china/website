@@ -3,10 +3,7 @@ class Forum::List < BaseComponent
   needs topics : TopicQuery
   needs pages : Lucky::Paginator
   needs pinned_topics : Array(Topic) = [] of Topic
-  needs node : Node? = nil
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs order_by : String = "desc"
+  needs filters : Forum::Filters
   needs unread_topic_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -55,15 +52,9 @@ class Forum::List < BaseComponent
 
   private def render_pinned_topic(*, topic : Topic) : Nil
     li class: "flex items-start gap-3 py-1" do
-      link(
+      a(
         title: topic.title,
-        to: Forum::Show.with(
-          id: topic.id,
-          node: node.try(&.slug),
-          following: followed_topics?,
-          only_show_unread: only_show_unread?,
-          order_by: order_by
-        ),
+        href: filters.topic_path(id: topic.id),
         hx_target: "#forum-content",
         hx_swap: "outerHTML show:top showTarget:body",
         hx_sync: "#forum-content:replace",
@@ -91,15 +82,9 @@ class Forum::List < BaseComponent
             )
           end
 
-          link(
+          a(
             topic.title,
-            to: Forum::Show.with(
-              id: topic.id,
-              node: node.try(&.slug),
-              following: followed_topics?,
-              only_show_unread: only_show_unread?,
-              order_by: order_by
-            ),
+            href: filters.topic_path(id: topic.id),
             hx_target: "#forum-content",
             hx_swap: "outerHTML show:top showTarget:body",
             hx_sync: "#forum-content:replace",
@@ -118,14 +103,9 @@ class Forum::List < BaseComponent
         end
 
         para class: "mt-2 mb-0 flex flex-wrap items-center gap-x-1 text-xs text-gray-500" do
-          link(
+          a(
             topic.node.name,
-            to: Forum::Index.with(
-              node: topic.node.slug,
-              following: followed_topics?,
-              only_show_unread: only_show_unread?,
-              order_by: order_by
-            ),
+            href: filters.index_path(node: topic.node.slug),
             title: topic.node.name,
             "aria-label": r(".node_label").t(name: topic.node.name),
             hx_target: "#forum-content",
@@ -168,9 +148,11 @@ class Forum::List < BaseComponent
   end
 
   private def empty_message : String
-    if only_show_unread?
+    if filters.only_show_unread?
       r(".no_unread_topics").t
-    elsif followed_topics?
+    elsif filters.only_show_unanswered?
+      r(".no_unanswered_topics").t
+    elsif filters.following?
       r(".no_followed_topics").t
     else
       r("common.no_topics").t

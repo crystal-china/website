@@ -2,6 +2,7 @@
 /bin/
 /.shards/
 *.dwarf
+*.o
 /website
 /node_modules
 /latest_released/*

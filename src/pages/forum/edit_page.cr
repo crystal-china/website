@@ -50,6 +50,8 @@ HYPER
         data_draft_key: "#{current_user.not_nil!.id}:topic:#{topic.id}:edit",
         script: confirm_unsaved_topic_before_leaving_editor_script
       ) do
+        mount Shared::DraftNotice
+
         mount(
           Forum::TopicFields,
           operation: operation,

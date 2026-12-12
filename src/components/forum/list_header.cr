@@ -1,9 +1,7 @@
 @[Rosetta::Translatable::Config(prefix: "forum.index_page")]
 class Forum::ListHeader < BaseComponent
   needs node : Node? = nil
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs order_by : String = "desc"
+  needs filters : Forum::Filters
 
   def self.page_title(node : Node?) : String
     node.try { |current_node| Rosetta.find("forum.index_page.node_title").t(name: current_node.name) } || Rosetta.find("common.community").t
@@ -20,18 +18,14 @@ class Forum::ListHeader < BaseComponent
         para description, class: "mt-2 mb-0 text-sm text-gray-600"
       end
 
-      div class: "flex flex-wrap items-center gap-3" do
+      div class: "flex flex-1 flex-wrap items-center gap-3" do
         div(
-          class: "flex flex-wrap items-center gap-3",
+          class: "flex flex-1 flex-wrap items-center gap-3",
           "hx-target:inherited": "#forum-content",
           "hx-swap:inherited": "outerHTML show:top showTarget:body",
           "hx-sync:inherited": "#forum-content:replace"
         ) do
-          if current_user
-            render_follow_filter
-            render_unread_filter
-          end
-
+          render_filters
           render_sort_selector
         end
 
@@ -46,60 +40,57 @@ class Forum::ListHeader < BaseComponent
     end
   end
 
-  private def render_follow_filter : Nil
-    all_path = Forum::Index.with(
-      node: node.try(&.slug),
-      following: false,
-      only_show_unread: only_show_unread?,
-      order_by: order_by
-    ).path
-    following_path = Forum::Index.with(
-      node: node.try(&.slug),
-      following: true,
-      only_show_unread: only_show_unread?,
-      order_by: order_by
-    ).path
+  private def render_filters : Nil
+    form(
+      action: Forum::Index.path,
+      method: "get",
+      hx_get: Forum::Index.path,
+      hx_trigger: "change",
+      hx_push_url: "true",
+      class: "mx-auto flex flex-wrap items-center gap-x-4 gap-y-2"
+    ) do
+      if (current_node = node)
+        input type: "hidden", name: "node", value: current_node.slug
+      end
 
-    mount(
-      Shared::Toggle,
-      options: [{r(".all").t, all_path}, {r(".following").t, following_path}],
-      selected: followed_topics? ? following_path : all_path
-    )
+      if (order = filters.query_params[:order_by])
+        input type: "hidden", name: "order_by", value: order
+      end
+
+      if current_user
+        render_filter(name: "following", label_text: r(".following").t, checked: filters.following?)
+        render_filter(name: "only_show_unread", label_text: r(".only_unread").t, checked: filters.only_show_unread?)
+      end
+
+      render_filter(name: "only_show_unanswered", label_text: r(".only_unanswered").t, checked: filters.only_show_unanswered?)
+    end
   end
 
-  private def render_unread_filter : Nil
-    all_path = Forum::Index.with(
-      node: node.try(&.slug),
-      following: followed_topics?,
-      only_show_unread: false,
-      order_by: order_by
-    ).path
-    unread_path = Forum::Index.with(
-      node: node.try(&.slug),
-      following: followed_topics?,
-      only_show_unread: true,
-      order_by: order_by
-    ).path
+  private def render_filter(*, name : String, label_text : String, checked : Bool) : Nil
+    options = {
+      type:  "checkbox",
+      name:  name,
+      value: "true",
+      class: "h-4 w-4 shrink-0 cursor-pointer accent-sky-700",
+    }
+    options = options.merge(checked: "") if checked
 
-    mount(
-      Shared::Toggle,
-      options: [{r(".all_read_states").t, all_path}, {r(".only_unread").t, unread_path}],
-      selected: only_show_unread? ? unread_path : all_path
-    )
+    label class: "inline-flex cursor-pointer items-center gap-2 py-2 text-sm whitespace-nowrap text-gray-600 hover:text-gray-900" do
+      input options
+      text label_text
+    end
   end
 
   private def render_sort_selector : Nil
     paths = {"desc", "score", "asc"}.to_h do |order|
-      path = Forum::Index.with(
-        node: node.try(&.slug),
-        following: followed_topics?,
-        only_show_unread: only_show_unread?,
-        order_by: order
-      ).path
-
-      {order, path}
+      {order, filters.index_path(order_by: order)}
     end
 
-    mount Shared::SortSelector, id: "forum-topic-sort", paths: paths, order_by: order_by
+    mount(
+      Shared::SortSelector,
+      id: "forum-topic-sort",
+      paths: paths,
+      order_by: filters.order_by
+    )
   end
 end

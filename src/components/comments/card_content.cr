@@ -23,7 +23,11 @@ HYPER
     div options, id: "comment-#{comment.id}-content" do
       render_comment_header = ->(show_expand : Bool) { render_avatar_name_and_time(show_expand) }
       render_full_comment_body = -> do
-        div class: "prose-neutral max-w-none prose text-base leading-7" do
+        div(
+          class: "prose-neutral max-w-none prose text-base leading-7",
+          data_quote_comment_id: comment.id,
+          data_quote_source: ::Comments::Show.with(id: comment.id).path
+        ) do
           if comment.withdrawn?
             para r("common.comment_withdrawn").t, class: "text-sm text-gray-500"
           else
