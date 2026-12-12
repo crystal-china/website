@@ -49,7 +49,7 @@ describe "Topic sorting" do
         response.status_code.should eq(200)
         sorted_list_topic_ids(document: document).should eq(expected.map(&.id))
         selector.xpath_nodes("./a").map(&.content).should eq(["最新", "高赞", "最早"])
-        selector.xpath_nodes("./a").map { |link| URI.parse(link["href"]).query_params["order_by"] }.should eq(["desc", "score", "asc"])
+        selector.xpath_nodes("./a").map { |link| URI.parse(link["href"]).query_params["order_by"]? }.should eq([nil, "score", "asc"])
         selected.content.should eq(order == "asc" ? "最早" : (order == "score" ? "高赞" : "最新"))
         document.xpath_nodes("//section[@id='forum-pinned-topics']//li/a").map(&.["title"]).should eq([topics[2].title, topics[1].title])
         document.xpath_node("//section[@id='forum-topics']").not_nil!.content.should_not contain(hidden.title)
@@ -57,15 +57,17 @@ describe "Topic sorting" do
 
         document.xpath_nodes("//aside/nav//a | //section[@id='forum-topics']//h2/a | //section[@id='forum-pinned-topics']//li/a").each do |link|
           query = URI.parse(link["href"]).query_params
-          query["order_by"].should eq(order.empty? ? "desc" : order)
-          query["following"].should eq("false")
-          query["only_show_unread"].should eq("false")
+          query["order_by"]?.should eq(order.in?({"", "desc"}) ? nil : order)
+          query["following"]?.should be_nil
+          query["only_show_unread"]?.should be_nil
+          query["only_show_unanswered"]?.should be_nil
         end
 
         selector.xpath_nodes("./a").each do |link|
           query = URI.parse(link["href"]).query_params
-          query["following"].should eq("false")
-          query["only_show_unread"].should eq("false")
+          query["following"]?.should be_nil
+          query["only_show_unread"]?.should be_nil
+          query["only_show_unanswered"]?.should be_nil
         end
       end
     end

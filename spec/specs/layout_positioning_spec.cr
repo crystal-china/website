@@ -61,13 +61,7 @@ describe "Page positioning" do
       sidebar["class"].should contain("desktop-sidebar")
       sidebar.xpath_node("ancestor::section[contains(@class, 'page-content')]").should_not be_nil
       sidebar.parent.not_nil!["class"].should contain("lg:w-56")
-      node_path = Forum::Index.with(
-        node: node.slug,
-        following: false,
-        only_show_unread: false,
-        order_by: "desc",
-        only_show_unanswered: false
-      ).path
+      node_path = Forum::Index.with(node: node.slug).path
       sidebar.xpath_node(".//a[@href='#{node_path}']").should_not be_nil
 
       if path == "/forum"

@@ -88,8 +88,8 @@ describe "Community pagination" do
       {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
         response = client.get("/forum?locale=#{locale}")
         document = XML.parse_html(response.body)
-        replied_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{replied_topic.id}?following=false&only_show_unread=false&order_by=desc']]").not_nil!
-        unanswered_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{unanswered_topic.id}?following=false&only_show_unread=false&order_by=desc']]").not_nil!
+        replied_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{replied_topic.id}']]").not_nil!
+        unanswered_item = document.xpath_node("//article[.//h2/a[@href='/forum/#{unanswered_topic.id}']]").not_nil!
         reply_metadata = replied_item.xpath_node("./div[1]/p").not_nil!
         creation_metadata = unanswered_item.xpath_node("./div[1]/p").not_nil!
 

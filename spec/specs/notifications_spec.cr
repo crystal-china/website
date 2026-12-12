@@ -1111,7 +1111,10 @@ describe "Notifications" do
     child_response = ApiClient.new.get("/htmx/comments?root_id=#{root.id}&comment_id=#{child.id}")
     child_response.status_code.should eq(200)
     child_response.body.should contain("要定位的子评论")
-    child_response.body.should contain("scroll to the middle of me smoothly")
+    focused_card = XML.parse_html(child_response.body).xpath_node("//article[@id='comment-#{child.id}']").not_nil!
+    focused_card["script"].should contain("scroll to the middle of me\n")
+    focused_card["script"].should_not contain("smoothly")
+    focused_card["script"].should contain("comment-focused")
     [root, child].each do |comment|
       location = ApiClient.new.get("/comments/#{comment.id}").headers["Location"]
       location.should contain("?comment_id=#{comment.id}")

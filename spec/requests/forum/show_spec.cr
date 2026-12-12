@@ -49,7 +49,7 @@ describe Forum::Show do
     other_topic.reload.view_count.should eq(1)
 
     response = client.get("/forum?locale=en")
-    topic_path = Forum::Show.with(id: topic.id, following: false, only_show_unread: false, order_by: "desc").path
+    topic_path = Forum::Show.with(id: topic.id).path
     item = XML.parse_html(response.body).xpath_node("//section[@id='forum-topics']//article[.//h2/a[@href='#{topic_path}']]").not_nil!
     reloaded_topic = topic.reload
 

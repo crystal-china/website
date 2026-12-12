@@ -29,8 +29,8 @@ describe "Followed topics list" do
     entry.content.should eq("仅关注")
     entry.xpath_node("./input[@checked]").should be_nil
     document.xpath_nodes("//main//header//input[@type='checkbox'][@checked]").should be_empty
-    document.xpath_node("//main//aside//a[@href='/forum?following=true&only_show_unread=false&order_by=desc&only_show_unanswered=false']").should be_nil
-    document.xpath_node("//main//aside//a[@href='/forum?following=false&only_show_unread=false&order_by=desc&only_show_unanswered=false']").not_nil!["class"].should contain("bg-gray-900")
+    document.xpath_node("//main//aside//a[@href='/forum?following=true']").should be_nil
+    document.xpath_node("//main//aside//a[@href='/forum']").not_nil!["class"].should contain("bg-gray-900")
   end
 
   it "lists only the current account's explicitly followed topics and selects the following filter" do
@@ -54,7 +54,7 @@ describe "Followed topics list" do
     list.content.should contain(followed.title)
     list.content.should_not contain(others_topic.title)
     list.content.should_not contain(own_topic.title)
-    document.xpath_nodes("//main//aside//a[contains(@class, 'bg-gray-900')]").map(&.["href"]).should eq(["/forum?following=true&only_show_unread=false&order_by=desc&only_show_unanswered=false"])
+    document.xpath_nodes("//main//aside//a[contains(@class, 'bg-gray-900')]").map(&.["href"]).should eq(["/forum?following=true"])
     document.xpath_node("//main//header//input[@name='following'][@checked]").should_not be_nil
     document.xpath_node("//main//header//a[@href='/forum/new']").should_not be_nil
   end
@@ -191,11 +191,11 @@ describe "Followed topics list" do
     response.status_code.should eq(200)
     document.xpath_node("//button[@hx-delete='#{path}/follow']").should_not be_nil
     document.xpath_nodes("//main//aside/nav//a").each do |link|
-      URI.parse(link["href"]).query_params["following"].should eq("false")
+      URI.parse(link["href"]).query_params["following"]?.should be_nil
     end
     response = ApiClient.new.get("/forum?backdoor_user_id=#{user.id}")
     topic_path = XML.parse_html(response.body).xpath_node("//section[@id='forum-topics']//h2/a").not_nil!["href"]
-    URI.parse(topic_path).query_params["following"].should eq("false")
+    URI.parse(topic_path).query_params["following"]?.should be_nil
   end
 
   it "preserves both filters while paginating and supports full-page history restoration" do
