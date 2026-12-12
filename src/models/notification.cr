@@ -1,17 +1,23 @@
 class Notification < BaseModel
   enum Kind
-    TopicReply         =  1
-    CommentReply       =  2
-    Mention            =  3
-    TopicEdited        =  4
-    TopicMoved         =  5
-    TopicDeleted       =  6
-    CommentEdited      =  7
-    CommentDeleted     =  8
-    FollowedTopicReply =  9
-    FollowedUserTopic  = 10
-    FollowedUserReply  = 11
-    TopicReferenced    = 12
+    TopicReply         = 1
+    CommentReply       = 2
+    Mention            = 3
+    FollowedTopicReply = 4
+    FollowedUserTopic  = 5
+    FollowedUserReply  = 6
+    TopicReferenced    = 7
+
+    # 管理操作通知使用 100 及以上的编号。
+    TopicEdited    = 100
+    TopicMoved     = 101
+    TopicDeleted   = 102
+    CommentEdited  = 103
+    CommentDeleted = 104
+
+    def from_admin_action? : Bool
+      value >= 100
+    end
   end
 
   table do

@@ -13,7 +13,11 @@ module NotificationDelivery
       recipients[user_id] = :mention
     end
 
-    deliver(topic, recipients, topic.user_id)
+    deliver_discussion_notifications(
+      record: topic,
+      recipients: recipients,
+      actor_id: topic.user_id
+    )
   end
 
   def self.comment_created(comment : Comment, login_names : Array(String), referenced_topics : Array(Topic) = [] of Topic) : Nil
@@ -47,10 +51,10 @@ module NotificationDelivery
       recipients[user_id] = :mention
     end
 
-    deliver(
-      comment,
-      recipients,
-      comment.user_id
+    deliver_discussion_notifications(
+      record: comment,
+      recipients: recipients,
+      actor_id: comment.user_id
     )
   end
 
@@ -63,10 +67,10 @@ module NotificationDelivery
       recipients[user_id] = :mention
     end
 
-    deliver(
-      record,
-      recipients,
-      actor_id
+    deliver_discussion_notifications(
+      record: record,
+      recipients: recipients,
+      actor_id: actor_id
     )
   end
 
@@ -128,6 +132,27 @@ module NotificationDelivery
     UserQuery.new.with_login_names(login_names)
       .mention_notifications_enabled(true)
       .id.asc_order.results.map(&.id)
+  end
+
+  # 讨论通知先应用主题静音；管理通知由 notify_author 直接交给 deliver。
+  private def self.deliver_discussion_notifications(
+    *,
+    record : Comment | Topic,
+    recipients : Hash(Int64, Notification::Kind),
+    actor_id : Int64,
+  ) : Nil
+    return if recipients.empty?
+
+    topic_id = record.is_a?(Topic) ? record.id : record.comment_section.topic_id
+
+    if topic_id
+      # 将静音当前主题的收件人从本次讨论通知中删除。
+      TopicMuteQuery.new.topic_id(topic_id).user_id.in(recipients.keys).each do |mute|
+        recipients.delete(mute.user_id)
+      end
+    end
+
+    deliver(record, recipients, actor_id)
   end
 
   private def self.deliver(
