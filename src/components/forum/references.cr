@@ -1,5 +1,5 @@
 class Forum::References < BaseComponent
-  needs references : TopicReferenceQuery
+  needs references : Array(TopicReference)
   needs pages : Lucky::Paginator
 
   def render : Nil

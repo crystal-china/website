@@ -8,7 +8,7 @@ class Forum::ShowPage < ForumLayout
   needs topic_followed : Bool
   needs topic_muted : Bool = false
   needs author_followed : Bool
-  needs references : TopicReferenceQuery
+  needs references : Array(TopicReference)
   needs reference_pages : Lucky::Paginator
   needs selected_reaction_types : Array(String)
   needs focused_comment_id : Int64? = nil

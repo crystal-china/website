@@ -1,6 +1,37 @@
 require "../../spec_helper"
 
 describe Docs::Markdowns do
+  it "loads only the current user's document reactions once and skips the query for guests" do
+    user = UserFactory.create
+    other = UserFactory.create
+    doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
+    other_doc = DocContent.sync("/docs/other-reaction-source", "Other document")
+    ToggleReaction.run!(doc_id: doc.id, user_id: user.id, reaction_type: "❤️")
+    ToggleReaction.run!(doc_id: doc.id, user_id: other.id, reaction_type: "👍")
+    ToggleReaction.run!(doc_id: other_doc.id, user_id: user.id, reaction_type: "👎")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+      {nil, user.id}.each do |user_id|
+        path = "/docs/index?locale=en"
+        path += "&backdoor_user_id=#{user_id}" if user_id
+        Avram::Events::QueryEvent.logged_events.clear
+        response = client.get(path)
+        document = XML.parse_html(response.body)
+        selected = document.xpath_nodes("//div[@class='doc-page-reactions']//button[contains(@class, 'reaction-button-selected')]/span[1]").map(&.content)
+        queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+        response.status_code.should eq(200)
+        selected.should eq(user_id ? ["❤️"] : [] of String)
+        queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM reactions") }.should eq(user_id ? 1 : 0)
+      end
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
   it "shows the incremented reading count and does not count repeated visits from the same IP" do
     doc = DocContent.sync("/docs/index", File.read("public/markdowns/index.md"))
     test_mode = Pulsar.test_mode_enabled?

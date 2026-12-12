@@ -357,6 +357,25 @@ describe "Topic references" do
     TopicReferenceQuery.new.topic_id(target.id).select_count.should eq(2)
   end
 
+  it "does not fetch reference records when a topic has no backlinks" do
+    topic = reference_topic(UserFactory.create, reference_node)
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
+      Avram::Events::QueryEvent.logged_events.clear
+      response = client.get("/forum/#{topic.id}?locale=zh-CN")
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      response.status_code.should eq(200)
+      XML.parse_html(response.body).xpath_node("//section[h2[contains(., '被引用')]]").should be_nil
+      queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM topic_references") && !sql.includes?("COUNT(") }.should eq(0)
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
   it "renders backlink authors and source links on complete pages and HTMX responses" do
     author = UserFactory.create
     owner = UserFactory.create

@@ -8,7 +8,7 @@ class Comments::ListMore < BaseComponent
   def render : Nil
     focus = focused_comment
 
-    pagination[:comments].results.each do |comment|
+    pagination[:comments].each do |comment|
       reply_expanded = false
 
       if focus

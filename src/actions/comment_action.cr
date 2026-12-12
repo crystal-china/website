@@ -16,12 +16,12 @@ abstract class CommentAction < BrowserAction
     order_by : String = "desc",
   ) : NamedTuple(
     count: Int32 | Int64,
-    comments: Avram::Queryable(Comment),
+    comments: Array(Comment),
     page: Lucky::Paginator?,
     url: String,
     order_by: String,
   )
-    return {count: 0, comments: CommentQuery.new.none, page: nil, url: "", order_by: "desc"} unless order_by.in?("desc", "asc", "score")
+    return {count: 0, comments: [] of Comment, page: nil, url: "", order_by: "desc"} unless order_by.in?("desc", "asc", "score")
 
     raise ArgumentError.new("comment_section_id 和 root_id 必须且只能提供一个") if comment_section_id.nil? == root_id.nil?
 
@@ -59,7 +59,12 @@ abstract class CommentAction < BrowserAction
       item_count: item_count,
       full_path: context.request.resource
     )
-    comments = q.limit(page.per_page).offset(page.offset)
+    comments =
+      if page.item_count.zero?
+        [] of Comment
+      else
+        q.limit(page.per_page).offset(page.offset).results
+      end
 
     {
       count:    page.item_count,

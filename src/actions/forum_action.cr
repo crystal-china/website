@@ -92,10 +92,17 @@ abstract class ForumAction < BrowserAction
       .preload_source_topic(&.preload_user)
       .preload_source_comment(&.preload_user)
 
-    pages, references = paginate(
+    pages, references_query = paginate(
       references_query,
       per_page: App::DEFAULT_PER_PAGE
     )
+
+    references =
+      if pages.item_count.zero?
+        [] of TopicReference
+      else
+        references_query.results
+      end
 
     selected_reaction_types = me ? ReactionQuery.new.topic_id(topic.id).user_id(me.id).map(&.reaction_type) : [] of String
 

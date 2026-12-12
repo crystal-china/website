@@ -257,7 +257,7 @@ describe "Internationalization" do
   it "keeps comment HTMX targets as selectors, not translated text" do
     user = UserFactory.create
     pagination = {
-      comments: CommentQuery.new,
+      comments: [] of Comment,
       page:     nil,
       count:    0_i64,
       url:      "/htmx/comments?comment_section_id=1",

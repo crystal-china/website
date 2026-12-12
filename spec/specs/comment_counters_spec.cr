@@ -2,6 +2,62 @@ require "../spec_helper"
 require "../../tasks/db/fix/soft_delete_counts"
 
 describe "Comment pagination counters" do
+  it "does not fetch list records for empty comment sections or empty replies" do
+    user = UserFactory.create
+    empty_doc = DocContent.sync("/docs/empty-comment-page", "Empty document")
+    empty_section = CommentSectionQuery.new.doc_id(empty_doc.id).first
+    doc = DocContent.sync("/docs/empty-replies-page", "Document")
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: section.id, content: "Root without replies")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+
+    {"comment_section_id=#{empty_section.id}", "root_id=#{root.id}"}.each do |target|
+      Avram::Events::QueryEvent.logged_events.clear
+      response = ApiClient.new.get("/htmx/comments?#{target}")
+      queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+      response.status_code.should eq(200)
+      XML.parse_html(response.body).xpath_nodes("//article").should be_empty
+      queries.any? { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comments") && sql.includes?("LIMIT #{App::SMALL_PER_PAGE}") }.should be_false
+    end
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
+  it "loads roots once with preloaded reactions and fetches child lists only when expanded" do
+    user = UserFactory.create
+    doc = DocContent.sync("/docs/collapsed-comment-pagination", "Document")
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: user.id, comment_section_id: section.id, content: "Root with replies")
+    CreateComment.create!(user_id: user.id, comment_section_id: section.id, content: "Another root")
+    replies = Array.new(2) do |index|
+      ReplyToComment.create!(user_id: user.id, parent_id: root.id, content: "Hidden reply #{index}")
+    end
+    ToggleReaction.run!(comment_id: root.id, user_id: user.id, reaction_type: "👍")
+    test_mode = Pulsar.test_mode_enabled?
+    Pulsar.test_mode_enabled = true
+    Avram::Events::QueryEvent.logged_events.clear
+    response = ApiClient.new.get("/htmx/comments?comment_section_id=#{section.id}&backdoor_user_id=#{user.id}")
+    document = XML.parse_html(response.body)
+    queries = Avram::Events::QueryEvent.logged_events.map(&.query)
+
+    response.status_code.should eq(200)
+    document.xpath_nodes("//article").size.should eq(2)
+    response.body.should_not contain("Hidden reply")
+    document.xpath_nodes("//button[contains(@class, 'reaction-button-selected')]").size.should eq(1)
+    queries.count { |sql| sql.starts_with?("SELECT") && sql.includes?("FROM comments") && sql.includes?("LIMIT #{App::SMALL_PER_PAGE}") }.should eq(1)
+
+    response = ApiClient.new.get("/htmx/comments?root_id=#{root.id}&backdoor_user_id=#{user.id}")
+
+    response.status_code.should eq(200)
+    XML.parse_html(response.body).xpath_nodes("//article").map(&.["id"]).should eq(replies.reverse.map { |reply| "comment-#{reply.id}" })
+  ensure
+    Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
+    Avram::Events::QueryEvent.logged_events.clear
+  end
+
   it "counts kept roots on documents and topics across withdrawal, soft deletion, restoration, and physical deletion" do
     user = UserFactory.create
     doc = DocContent.sync("/docs/pagination-counters", "文档正文")
