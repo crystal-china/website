@@ -1,12 +1,7 @@
 class Forum::Show < ForumAction
   include Auth::AllowGuests
   include ViewCounting
-
-  param node : String?
-  param following : Bool = false
-  param only_show_unread : Bool = false
-  param order_by : String = "desc"
-  param only_show_unanswered : Bool = false
+  include Forum::FilterParams
 
   get "/forum/:id" do
     return error_response(status: 400) unless order_by.in?({"asc", "desc", "score"})
@@ -35,11 +30,7 @@ class Forum::Show < ForumAction
       topic,
       view_count: view_count,
       focused_comment_id: focused_comment_id,
-      selected_node_slug: node,
-      followed_topics: following,
-      only_show_unread: only_show_unread,
-      order_by: order_by,
-      only_show_unanswered: only_show_unanswered
+      filters: forum_filters
     )
   end
 end

@@ -1,10 +1,7 @@
 class Forum::NodeNavigation < BaseComponent
   needs nodes : Array(Node)
   needs node : Node? = nil
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs order_by : String = "desc"
-  needs only_show_unanswered : Bool = false
+  needs filters : Forum::Filters
   needs unread_node_ids : Set(Int64) = Set(Int64).new
 
   def render : Nil
@@ -33,13 +30,8 @@ class Forum::NodeNavigation < BaseComponent
 
   private def render_all_topics_link : Nil
     li class: "shrink-0" do
-      link(
-        to: Forum::Index.with(
-          following: followed_topics?,
-          only_show_unread: only_show_unread?,
-          order_by: order_by,
-          only_show_unanswered: only_show_unanswered?
-        ),
+      a(
+        href: filters.index_path(node: nil),
         class: node_link_classes(active: node.nil?)
       ) do
         span r("forum_layout.all_topics").t
@@ -49,14 +41,8 @@ class Forum::NodeNavigation < BaseComponent
 
   private def render_node_link(*, listed_node : Node) : Nil
     li class: "shrink-0" do
-      link(
-        to: Forum::Index.with(
-          node: listed_node.slug,
-          following: followed_topics?,
-          only_show_unread: only_show_unread?,
-          order_by: order_by,
-          only_show_unanswered: only_show_unanswered?
-        ),
+      a(
+        href: filters.index_path(node: listed_node.slug),
         class: node_link_classes(active: node.try(&.id) == listed_node.id)
       ) do
         span class: "inline-flex items-center gap-2" do

@@ -10,7 +10,6 @@ class Forum::ShowPage < ForumLayout
   needs references : TopicReferenceQuery
   needs reference_pages : Lucky::Paginator
   needs selected_reaction_types : Array(String)
-  needs selected_node_slug : String? = nil
   needs focused_comment_id : Int64? = nil
 
   def page_title : String
@@ -46,15 +45,9 @@ HYPER
           para class: "m-0 flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6 text-gray-500 sm:basis-0" do
             render_back_button
 
-            link(
+            a(
               topic.node.name,
-              to: Forum::Index.with(
-                node: topic.node.slug,
-                following: followed_topics?,
-                only_show_unread: only_show_unread?,
-                order_by: order_by,
-                only_show_unanswered: only_show_unanswered?
-              ),
+              href: filters.index_path(node: topic.node.slug),
               hx_target: "#forum-content",
               hx_swap: "outerHTML show:top showTarget:body",
               hx_sync: "#forum-content:replace",
@@ -171,13 +164,7 @@ HYPER
 
   # 返回上一页；没有历史记录时，进入保留当前筛选条件的主题列表。
   private def render_back_button : Nil
-    fallback_list_path = Forum::Index.with(
-      node: selected_node_slug,
-      following: followed_topics?,
-      only_show_unread: only_show_unread?,
-      order_by: order_by,
-      only_show_unanswered: only_show_unanswered?
-    ).path
+    fallback_list_path = filters.index_path
 
     # 有历史记录：go back，返回上一页，通常也能恢复列表滚动位置。
     # 没有历史记录：跳转到 fallback_list_path
@@ -203,7 +190,7 @@ HYPER
 
   private def current_node : Node?
     # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
-    nodes.find { |node| node.slug == selected_node_slug }
+    nodes.find { |node| node.slug == filters.node_slug }
   end
 
   # 作者卡片位于共用右侧栏，下面继续显示最新发布。

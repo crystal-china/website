@@ -13,10 +13,7 @@ class Forum::IndexPage < ForumLayout
     mount(
       Forum::ListHeader,
       node: node,
-      followed_topics: followed_topics?,
-      only_show_unread: only_show_unread?,
-      order_by: order_by,
-      only_show_unanswered: only_show_unanswered?
+      filters: filters
     )
 
     mount(
@@ -24,11 +21,7 @@ class Forum::IndexPage < ForumLayout
       topics: topics,
       pinned_topics: pinned_topics,
       pages: pages,
-      node: node,
-      followed_topics: followed_topics?,
-      only_show_unread: only_show_unread?,
-      order_by: order_by,
-      only_show_unanswered: only_show_unanswered?,
+      filters: filters,
       unread_topic_ids: unread_topic_ids
     )
   end

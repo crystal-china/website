@@ -4,10 +4,7 @@ abstract class ForumLayout < MainLayout
   needs nodes : Array(Node)
 
   # 左侧节点导航，需要知道当前筛选状态
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs order_by : String = "desc"
-  needs only_show_unanswered : Bool = false
+  needs filters : Forum::Filters = Forum::Filters.new
   needs unread_node_ids : Set(Int64) = Set(Int64).new
   needs latest_topics : Array(Topic) = [] of Topic
 
@@ -39,10 +36,7 @@ abstract class ForumLayout < MainLayout
             Forum::NodeNavigation,
             nodes: nodes,
             node: current_node,
-            followed_topics: followed_topics?,
-            only_show_unread: only_show_unread?,
-            order_by: order_by,
-            only_show_unanswered: only_show_unanswered?,
+            filters: filters,
             unread_node_ids: unread_node_ids
           )
 
@@ -74,10 +68,7 @@ abstract class ForumLayout < MainLayout
           Forum::LatestTopics,
           topics: latest_topics,
           node: current_node,
-          followed_topics: followed_topics?,
-          only_show_unread: only_show_unread?,
-          only_show_unanswered: only_show_unanswered?,
-          order_by: order_by
+          filters: filters
         )
       end
     end

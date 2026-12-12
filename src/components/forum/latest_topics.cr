@@ -1,10 +1,7 @@
 class Forum::LatestTopics < BaseComponent
   needs topics : Array(Topic)
   needs node : Node? = nil
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs only_show_unanswered : Bool = false
-  needs order_by : String = "desc"
+  needs filters : Forum::Filters
 
   def render : Nil
     return if topics.empty?
@@ -22,17 +19,10 @@ class Forum::LatestTopics < BaseComponent
 
   private def render_topic(*, topic : Topic) : Nil
     li class: "py-1.5" do
-      link(
+      a(
         topic.title,
         title: topic.title,
-        to: Forum::Show.with(
-          id: topic.id,
-          node: node.try(&.slug),
-          following: followed_topics?,
-          only_show_unread: only_show_unread?,
-          only_show_unanswered: only_show_unanswered?,
-          order_by: order_by
-        ),
+        href: filters.topic_path(id: topic.id, node: node.try(&.slug)),
         hx_target: "#forum-content",
         hx_swap: "outerHTML show:top showTarget:body",
         hx_sync: "#forum-content:replace",

@@ -1,10 +1,7 @@
 @[Rosetta::Translatable::Config(prefix: "forum.index_page")]
 class Forum::ListHeader < BaseComponent
   needs node : Node? = nil
-  needs followed_topics : Bool = false
-  needs only_show_unread : Bool = false
-  needs order_by : String = "desc"
-  needs only_show_unanswered : Bool = false
+  needs filters : Forum::Filters
 
   def self.page_title(node : Node?) : String
     node.try { |current_node| Rosetta.find("forum.index_page.node_title").t(name: current_node.name) } || Rosetta.find("common.community").t
@@ -56,14 +53,16 @@ class Forum::ListHeader < BaseComponent
         input type: "hidden", name: "node", value: current_node.slug
       end
 
-      input type: "hidden", name: "order_by", value: order_by
-
-      if current_user
-        render_filter(name: "following", label_text: r(".following").t, checked: followed_topics?)
-        render_filter(name: "only_show_unread", label_text: r(".only_unread").t, checked: only_show_unread?)
+      if (order = filters.query_params[:order_by])
+        input type: "hidden", name: "order_by", value: order
       end
 
-      render_filter(name: "only_show_unanswered", label_text: r(".only_unanswered").t, checked: only_show_unanswered?)
+      if current_user
+        render_filter(name: "following", label_text: r(".following").t, checked: filters.following?)
+        render_filter(name: "only_show_unread", label_text: r(".only_unread").t, checked: filters.only_show_unread?)
+      end
+
+      render_filter(name: "only_show_unanswered", label_text: r(".only_unanswered").t, checked: filters.only_show_unanswered?)
     end
   end
 
@@ -84,17 +83,14 @@ class Forum::ListHeader < BaseComponent
 
   private def render_sort_selector : Nil
     paths = {"desc", "score", "asc"}.to_h do |order|
-      path = Forum::Index.with(
-        node: node.try(&.slug),
-        following: followed_topics?,
-        only_show_unread: only_show_unread?,
-        only_show_unanswered: only_show_unanswered?,
-        order_by: order
-      ).path
-
-      {order, path}
+      {order, filters.index_path(order_by: order)}
     end
 
-    mount Shared::SortSelector, id: "forum-topic-sort", paths: paths, order_by: order_by
+    mount(
+      Shared::SortSelector,
+      id: "forum-topic-sort",
+      paths: paths,
+      order_by: filters.order_by
+    )
   end
 end
