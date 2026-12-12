@@ -32,33 +32,28 @@ module CurrentUserComponents
     end
   end
 
+  # 与 Lucky 的参数结构保持一致，避免默认重载规则绕过此包装。
   def component(
     comp : BaseComponent.class,
     status : Int32? = nil,
-    *,
-    current_user : User? = self.current_user,
     **named_args,
   ) : Lucky::TextResponse
     super(
       comp,
       status,
-      **named_args,
-      current_user: current_user
+      **{current_user: self.current_user}.merge(named_args)
     )
   end
 
   def component(
     comp : BaseComponent.class,
     status : HTTP::Status,
-    *,
-    current_user : User? = self.current_user,
     **named_args,
   ) : Lucky::TextResponse
     component(
       comp,
       status.value,
-      **named_args,
-      current_user: current_user
+      **named_args
     )
   end
 end

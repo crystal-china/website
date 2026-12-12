@@ -74,6 +74,7 @@ describe CurrentUserComponents do
 
   it "inherits guest access without falling back to another request's user" do
     user = UserFactory.create
+    alternate = UserFactory.create
     context = time_zone_context
     signed_in = ComponentUserAction.new(user, context)
     guest = ComponentUserAction.new(nil, time_zone_context)
@@ -81,6 +82,8 @@ describe CurrentUserComponents do
     signed_in.component(ComponentUserIdentity, label: "signed-in").body.should eq("<span>signed-in:#{user.login_name}</span>")
     guest.component(ComponentUserIdentity, label: "guest").body.should eq("<span>guest:guest</span>")
     signed_in.component(ComponentUserIdentity, label: "anonymous", current_user: nil).body.should eq("<span>anonymous:guest</span>")
+    signed_in.component(ComponentUserIdentity, label: "alternate", current_user: alternate).body.should eq("<span>alternate:#{alternate.login_name}</span>")
+    signed_in.component(ComponentUserIdentity, label: "signed-in-again").body.should eq("<span>signed-in-again:#{user.login_name}</span>")
   end
 
   it "preserves component response status and propagates explicitly supplied users into nested components" do
@@ -95,8 +98,17 @@ describe CurrentUserComponents do
 
     response.status.should eq(202)
     response.body.to_s.should contain("nested:#{alternate.login_name}")
-    action.component(ComponentUserIdentity, 201, label: "created").status.should eq(201)
-    action.component(ComponentUserIdentity, label: "default").status.should eq(200)
+    created = action.component(ComponentUserIdentity, 201, label: "created")
+    created.status.should eq(201)
+    created.body.should eq("<span>created:#{user.login_name}</span>")
+
+    accepted = action.component(ComponentUserIdentity, status: HTTP::Status::ACCEPTED, label: "accepted")
+    accepted.status.should eq(202)
+    accepted.body.should eq("<span>accepted:#{user.login_name}</span>")
+
+    default = action.component(ComponentUserIdentity, label: "default")
+    default.status.should eq(200)
+    default.body.should eq("<span>default:#{user.login_name}</span>")
     action.component(PlainLuckyComponent, label: "plain").body.should eq("<span>plain</span>")
   end
 end
