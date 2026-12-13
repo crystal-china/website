@@ -20,6 +20,7 @@ module Db::CounterHelpers
   # 子回复不计入，撤回不影响计数；物理删除已软删除的评论不会再次递减。
   # 这里只创建 trigger/function，不会回填已有记录的计数，需由 migration 另外处理。
   # 外键及额外 when 条件涉及的字段应保持不变；helper 不维护这些字段变更后的计数迁移。
+  # Trigger 使用 trg_ 前缀，与函数名称区分，也减少标识符长度。
   def add_counters_for(
     *,
     source_table : String,
@@ -89,17 +90,9 @@ module Db::CounterHelpers
   ) : Nil
     key = "#{source_table}_#{target_table}_#{target_counter_column}"
 
-    # 普通计数没有这两个 trigger；IF EXISTS 允许共用同一个清理入口。
-    execute "DROP TRIGGER IF EXISTS trigger_soft_delete_#{key} ON #{source_table};"
-    execute "DROP TRIGGER IF EXISTS trigger_restore_#{key} ON #{source_table};"
-
-    execute <<-SQL
-DROP TRIGGER IF EXISTS trigger_increment_#{key} ON #{source_table};
-SQL
-
-    execute <<-SQL
-DROP TRIGGER IF EXISTS trigger_decrement_#{key} ON #{source_table};
-SQL
+    {"soft_delete", "restore", "increment", "decrement"}.each do |event|
+      execute "DROP TRIGGER IF EXISTS trg_#{event}_#{key} ON #{source_table};"
+    end
 
     execute <<-SQL
 DROP FUNCTION IF EXISTS increment_#{key}();
@@ -176,7 +169,7 @@ SQL
     )
 
     execute <<-SQL
-CREATE TRIGGER trigger_soft_delete_#{key}
+CREATE TRIGGER trg_soft_delete_#{key}
 AFTER UPDATE OF #{soft_delete_column} ON #{source_table}
 FOR EACH ROW
 WHEN (OLD.#{soft_delete_column} IS NULL AND NEW.#{soft_delete_column} IS NOT NULL)
@@ -184,7 +177,7 @@ EXECUTE FUNCTION decrement_#{key}();
 SQL
 
     execute <<-SQL
-CREATE TRIGGER trigger_restore_#{key}
+CREATE TRIGGER trg_restore_#{key}
 AFTER UPDATE OF #{soft_delete_column} ON #{source_table}
 FOR EACH ROW
 WHEN (OLD.#{soft_delete_column} IS NOT NULL AND NEW.#{soft_delete_column} IS NULL)
@@ -202,7 +195,7 @@ SQL
     key = "#{source_table}_#{target_table}_#{target_counter_column}"
 
     execute <<-SQL
-CREATE TRIGGER trigger_increment_#{key}
+CREATE TRIGGER trg_increment_#{key}
 AFTER INSERT ON #{source_table}
 FOR EACH ROW
 #{when_clause ? "WHEN (NEW.#{when_clause})" : ""}
@@ -210,7 +203,7 @@ EXECUTE FUNCTION increment_#{key}();
 SQL
 
     execute <<-SQL
-CREATE TRIGGER trigger_decrement_#{key}
+CREATE TRIGGER trg_decrement_#{key}
 AFTER DELETE ON #{source_table}
 FOR EACH ROW
 #{when_clause ? "WHEN (OLD.#{when_clause})" : ""}

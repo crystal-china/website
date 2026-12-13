@@ -1,6 +1,76 @@
 require "../spec_helper"
 
 describe Db::CounterHelpers do
+  it "keeps complete short names and removes the generated triggers and functions" do
+    AppDatabase.transaction do
+      AppDatabase.exec "CREATE SCHEMA counter_trigger_names_spec"
+      AppDatabase.exec "SET LOCAL search_path TO counter_trigger_names_spec"
+      AppDatabase.exec "CREATE TABLE users (id bigint PRIMARY KEY, unread_notifications_count integer NOT NULL DEFAULT 0)"
+      AppDatabase.exec "CREATE TABLE notifications (id bigint PRIMARY KEY, user_id bigint, read_at timestamptz)"
+      AppDatabase.exec "CREATE TABLE comment_sections (id bigint PRIMARY KEY, root_comments_count integer NOT NULL DEFAULT 0)"
+      AppDatabase.exec "CREATE TABLE comments (id bigint PRIMARY KEY, comment_section_id bigint, parent_id bigint, soft_deleted_at timestamptz)"
+      migration = CreateComments::V20260908100000.new
+      migration.add_counters_for(
+        source_table: "comments",
+        source_foreign_key: "comment_section_id",
+        target_table: "comment_sections",
+        target_counter_column: "root_comments_count",
+        soft_delete_column: "soft_deleted_at",
+        when: "parent_id IS NULL"
+      )
+      migration.add_counters_for(
+        source_table: "notifications",
+        source_foreign_key: "user_id",
+        target_table: "users",
+        target_counter_column: "unread_notifications_count",
+        soft_delete_column: "read_at"
+      )
+      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
+      AppDatabase.exec "INSERT INTO users VALUES (1, 0)"
+      AppDatabase.exec "INSERT INTO comment_sections VALUES (1, 0)"
+      AppDatabase.exec "INSERT INTO notifications VALUES (1, 1, NULL)"
+      AppDatabase.exec "INSERT INTO comments VALUES (1, 1, NULL, NULL)"
+      trigger_query = <<-SQL
+        SELECT t.tgname::text
+        FROM pg_trigger AS t
+        JOIN pg_class AS c ON c.oid = t.tgrelid
+        JOIN pg_namespace AS n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'counter_trigger_names_spec' AND NOT t.tgisinternal
+        ORDER BY t.tgname
+        SQL
+      short_names = AppDatabase.query_all(trigger_query, as: String)
+      expected_names : Array(String) = {"comments_comment_sections_root_comments_count", "notifications_users_unread_notifications_count"}.flat_map do |key|
+        ["increment", "decrement", "soft_delete", "restore"].map { |event| "trg_#{event}_#{key}" }
+      end
+      short_names.sort.should eq(expected_names.sort)
+      short_names.all? { |name| name.bytesize <= 63 }.should be_true
+
+      AppDatabase.query_one("SELECT unread_notifications_count FROM users WHERE id = 1", as: Int32).should eq(1)
+      AppDatabase.query_one("SELECT root_comments_count FROM comment_sections WHERE id = 1", as: Int32).should eq(1)
+      AppDatabase.exec "UPDATE notifications SET read_at = now() WHERE id = 1"
+      AppDatabase.exec "UPDATE comments SET soft_deleted_at = now() WHERE id = 1"
+      AppDatabase.query_one("SELECT unread_notifications_count FROM users WHERE id = 1", as: Int32).should eq(0)
+      AppDatabase.query_one("SELECT root_comments_count FROM comment_sections WHERE id = 1", as: Int32).should eq(0)
+
+      AppDatabase.exec "UPDATE notifications SET read_at = NULL WHERE id = 1"
+      AppDatabase.exec "UPDATE comments SET soft_deleted_at = NULL WHERE id = 1"
+      AppDatabase.query_one("SELECT unread_notifications_count FROM users WHERE id = 1", as: Int32).should eq(1)
+      AppDatabase.query_one("SELECT root_comments_count FROM comment_sections WHERE id = 1", as: Int32).should eq(1)
+      AppDatabase.exec "DELETE FROM notifications"
+      AppDatabase.exec "DELETE FROM comments"
+      AppDatabase.query_one("SELECT unread_notifications_count FROM users WHERE id = 1", as: Int32).should eq(0)
+      AppDatabase.query_one("SELECT root_comments_count FROM comment_sections WHERE id = 1", as: Int32).should eq(0)
+      migration.reset_prepared_statements
+      migration.remove_counters_for(source_table: "comments", target_table: "comment_sections", target_counter_column: "root_comments_count")
+      migration.remove_counters_for(source_table: "notifications", target_table: "users", target_counter_column: "unread_notifications_count")
+      migration.prepared_statements.each { |statement| AppDatabase.exec(statement) }
+      AppDatabase.query_all(trigger_query, as: String).should be_empty
+      AppDatabase.query_one("SELECT count(*) FROM pg_proc WHERE pronamespace = 'counter_trigger_names_spec'::regnamespace", as: Int64).should eq(0)
+
+      AppDatabase.rollback
+    end
+  end
+
   it "rebuilds filtered and unfiltered counters, including zero matches and self-referencing tables" do
     AppDatabase.transaction do
       AppDatabase.exec "CREATE SCHEMA counter_rebuild_spec"
