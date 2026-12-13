@@ -102,7 +102,7 @@ describe "Stored content HTML" do
     end
   end
 
-  it "reads stored HTML in topic pages, comment cards and RSS, with a legacy NULL fallback" do
+  it "reads stored HTML in topic pages, comment cards and RSS, with a NULL fallback" do
     user = UserFactory.create
     topic = html_topic(user)
     thread = CommentSectionQuery.new.topic_id(topic.id).first
