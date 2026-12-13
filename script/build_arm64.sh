@@ -33,8 +33,24 @@ ssh crystal_china 'podman load -i ~/apps/crystal_china_production/bin/crystal-ch
 
 # podman image scp ghcr.io/crystal-china/website:latest pi::
 
-echo
-echo 'Run tasks on the Pi:'
-echo 'cd ~/apps/crystal_china_production'
-echo 'podman run --rm --pod systemd-crystal_china --env-file .env -v "$PWD/public:/app/public:rw" ghcr.io/crystal-china/website:latest db.migrate'
-echo 'podman run --rm --pod systemd-crystal_china --env-file .env -v "$PWD/public:/app/public:rw" ghcr.io/crystal-china/website:latest --help'
+cat <<'EOF'
+
+For future deployments and updates:
+
+Add the following alias to ~/.bashrc:
+
+alias crystal_china='podman run --rm --pod systemd-crystal_china --env-file "$HOME/apps/crystal_china_production/.env" -v "$HOME/apps/crystal_china_production/public:/app/public:rw" ghcr.io/crystal-china/website:latest'
+
+Reload your shell configuration:
+  source ~/.bashrc
+
+1. Run database migrations:
+   crystal_china db.migrate
+
+2. List available tasks and usage:
+   crystal_china --help
+
+3. Restart the entire pod after deployment:
+   systemctl --user restart crystal_china-pod.service
+
+EOF
