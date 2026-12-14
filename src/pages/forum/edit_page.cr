@@ -1,4 +1,5 @@
 class Forum::EditPage < ForumLayout
+  needs nodes : Array(Node)
   needs topic : Topic
   needs operation : UpdateTopic
 

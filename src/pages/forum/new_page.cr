@@ -1,4 +1,5 @@
 class Forum::NewPage < ForumLayout
+  needs nodes : Array(Node)
   needs operation : CreateTopic
 
   def page_title : String

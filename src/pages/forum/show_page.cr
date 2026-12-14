@@ -1,6 +1,10 @@
 class Forum::ShowPage < ForumLayout
   include MarkdownFormatter
 
+  needs nodes : Array(Node)
+  needs filters : Forum::Filters = Forum::Filters.new
+  needs unread_node_ids : Set(Int64) = Set(Int64).new
+  needs latest_topic_links : Array(TopicLink) = [] of TopicLink
   needs topic : Topic
   needs view_count : Int32
   needs comment_section : CommentSection
@@ -22,6 +26,31 @@ class Forum::ShowPage < ForumLayout
   end
 
   def forum_content : Nil
+    div class: "flex flex-col items-start gap-6 lg:flex-row" do
+      mount(
+        Forum::NodeNavigation,
+        nodes: nodes,
+        node: current_node,
+        filters: filters,
+        unread_node_ids: unread_node_ids
+      )
+
+      div class: "relative w-full min-w-0 max-w-[90ch] flex-1" do
+        render_topic
+
+        render_right_sidebar do
+          mount(
+            Forum::LatestTopics,
+            topic_links: latest_topic_links,
+            node: current_node,
+            filters: filters
+          )
+        end
+      end
+    end
+  end
+
+  private def render_topic : Nil
     scroll_to_topic_start_without_reloading_script = <<-HYPER
 on click
   halt the event
