@@ -185,7 +185,8 @@ HYPER
           comment_section_id: comment_section.id
         )
 
-        render_comments_placeholder(
+        mount(
+          Comments::Placeholder,
           comment_section_id: comment_section.id,
           focused_comment_id: focused_comment_id
         )

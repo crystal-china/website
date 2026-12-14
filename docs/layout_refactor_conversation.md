@@ -79,3 +79,10 @@
 - `NewPage`、`EditPage` 保留继承 `ForumLayout`，只删除已无调用的 `show_sidebars?`。
 - 撤销 `PartialPageResponse` 模块、两个布局的相关改动，以及仅随该拆分新增的表单布局测试。
 - 不改变表单、草稿、DOM、搜索范围和整页／局部响应行为。
+
+## 第 6 项：评论占位组件
+
+- 将 `PageHelpers#render_comments_placeholder` 原样移到 `Comments::Placeholder`，由主题详情页和文档页显式调用。
+- 保留定位评论优先级、`load`／`revealed` 触发规则、加载提示及替换目标。
+- 删除 `PageHelpers` 中不再使用的 `DocNavigation` require。
+- 补充评论占位组件测试；只做源码编译检查，不运行测试，不输出测试 diff。

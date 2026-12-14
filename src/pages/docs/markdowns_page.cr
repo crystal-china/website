@@ -97,7 +97,10 @@ class Docs::MarkdownsPage < DocLayout
         comment_section_id: comment_section.id
       )
 
-      render_comments_placeholder(comment_section_id: comment_section.id)
+      mount(
+        ::Comments::Placeholder,
+        comment_section_id: comment_section.id
+      )
     end
   end
 end
