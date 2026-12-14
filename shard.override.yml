@@ -4,3 +4,6 @@ dependencies:
   avram:
     github: luckyframework/avram
     branch: main
+  lucky_task:
+    github: luckyframework/lucky_task
+    branch: main

@@ -31,7 +31,7 @@ shards:
 
   cache:
     git: https://github.com/crystal-cache/cache.git
-    version: 1.1.0
+    version: 1.2.0
 
   cadmium_transliterator:
     git: https://github.com/cadmiumcr/transliterator.git
@@ -81,10 +81,6 @@ shards:
     git: https://github.com/ralsina/docopt.cr.git
     version: 1.5.0
 
-  ed25519:
-    git: https://github.com/spider-gazelle/ed25519.git
-    version: 1.1.0
-
   email:
     git: https://github.com/arcage/crystal-email.git
     version: 0.7.1
@@ -111,7 +107,7 @@ shards:
 
   jwt:
     git: https://github.com/crystal-community/jwt.git
-    version: 1.8.0
+    version: 2.1.0
 
   lucky:
     git: https://github.com/luckyframework/lucky.git
@@ -131,11 +127,11 @@ shards:
 
   lucky_router:
     git: https://github.com/luckyframework/lucky_router.git
-    version: 0.6.2
+    version: 0.6.3
 
-  lucky_task:
+  lucky_task: # Overridden
     git: https://github.com/luckyframework/lucky_task.git
-    version: 0.3.0
+    version: 0.3.0+git.commit.08222fd525f6030952906afd8bfd9ee3f6d8c9eb
 
   lucky_template:
     git: https://github.com/luckyframework/lucky_template.git
@@ -151,7 +147,7 @@ shards:
 
   openssl_ext:
     git: https://github.com/spider-gazelle/openssl_ext.git
-    version: 2.10.0
+    version: 2.11.0
 
   pg:
     git: https://github.com/will/crystal-pg.git
