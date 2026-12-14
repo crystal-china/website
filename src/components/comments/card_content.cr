@@ -31,7 +31,7 @@ HYPER
           if comment.withdrawn?
             para r("common.comment_withdrawn").t, class: "text-sm text-gray-500"
           else
-            raw(comment.content_html || user_markdown(comment.content))
+            raw(comment.content_html || user_markdown(comment.content, formatter: formatter))
           end
         end
       end

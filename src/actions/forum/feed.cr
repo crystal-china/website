@@ -42,7 +42,7 @@ class Forum::Feed < BrowserAction
               xml.element("title") { xml.text topic.title }
               xml.element("category") { xml.text topic.node.name }
               xml.element("link") { xml.text url }
-              xml.element("description") { xml.cdata(topic.content_html || user_markdown(topic.content)) }
+              xml.element("description") { xml.cdata(topic.content_html || user_markdown(topic.content, formatter: formatter)) }
             end
           end
         end

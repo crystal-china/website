@@ -25,7 +25,7 @@ module PageHelpers
 
   # User-authored Markdown may contain raw HTML, so sanitize the rendered HTML
   # before inserting it into the page. Trusted documentation uses MarkdownHelpers.render.
-  def user_markdown(text) : String
+  def user_markdown(text : String, *, formatter : Tartrazine::Formatter) : String
     UserMarkdown.render(text, formatter)[:html]
   end
 

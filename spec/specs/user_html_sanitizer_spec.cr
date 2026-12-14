@@ -2,19 +2,14 @@ require "../spec_helper"
 
 private class UserMarkdownHarness
   include PageHelpers
-
-  getter formatter = Tartrazine::Html.new(
-    theme: Tartrazine.theme("catppuccin-macchiato"),
-    line_numbers: true,
-    standalone: false,
-  )
 end
 
 describe UserHtmlSanitizer do
   renderer = UserMarkdownHarness.new
+  formatter = MarkdownFormatter.build
 
   it "removes scripts, event handlers, unsafe URLs, styles, and unknown classes" do
-    html = renderer.user_markdown(<<-MARKDOWN)
+    html = renderer.user_markdown(<<-MARKDOWN, formatter: formatter)
     <script>alert("script")</script>
     <img src="avatar.png" onerror="alert('image')">
     <a href="javascript:alert('link')">unsafe link</a>
@@ -31,7 +26,7 @@ describe UserHtmlSanitizer do
   end
 
   it "preserves safe Markdown and safe links" do
-    html = renderer.user_markdown("**strong** [Crystal](https://crystal-lang.org)")
+    html = renderer.user_markdown("**strong** [Crystal](https://crystal-lang.org)", formatter: formatter)
 
     html.should contain("<strong>strong</strong>")
     html.should contain(%(href="https://crystal-lang.org"))
@@ -39,7 +34,7 @@ describe UserHtmlSanitizer do
   end
 
   it "preserves info callouts and syntax highlighting" do
-    html = renderer.user_markdown(<<-MARKDOWN)
+    html = renderer.user_markdown(<<-MARKDOWN, formatter: formatter)
     ```info
     callout body
 
@@ -91,7 +86,7 @@ describe UserHtmlSanitizer do
   it "links valid mentions without requiring an existing user or changing the source" do
     content = "谢谢 @_zw_963，感谢你_。还有 @a_b_c、@Some.User-23 和 @Crystalist_123456。"
     original = content.dup
-    html = renderer.user_markdown(content)
+    html = renderer.user_markdown(content, formatter: formatter)
 
     ["_zw_963", "a_b_c", "Some.User-23", "Crystalist_123456"].each do |login_name|
       html.should contain(%(href="/users/#{login_name}/profile"))
@@ -122,7 +117,7 @@ describe UserHtmlSanitizer do
   end
 
   it "preserves formatting and punctuation around mentions" do
-    html = renderer.user_markdown("**@zw963** _@a_b_c_ @some.user. @zw963 @zw963")
+    html = renderer.user_markdown("**@zw963** _@a_b_c_ @some.user. @zw963 @zw963", formatter: formatter)
 
     html.should contain(%(<strong><a href="/users/zw963/profile"))
     html.should contain(%(<em><a href="/users/a_b_c/profile"))
@@ -132,7 +127,7 @@ describe UserHtmlSanitizer do
 
   it "links mentions next to Chinese text or after an underscore" do
     ["@zw963中文", "hello_@zw963", "_@zw963_"].each do |content|
-      html = renderer.user_markdown(content)
+      html = renderer.user_markdown(content, formatter: formatter)
 
       html.should contain(%(href="/users/zw963/profile"))
       html.should contain(">@zw963</a>")
@@ -140,7 +135,7 @@ describe UserHtmlSanitizer do
   end
 
   it "does not link mentions in code, existing links, images, or raw HTML links" do
-    html = renderer.user_markdown(<<-MARKDOWN)
+    html = renderer.user_markdown(<<-MARKDOWN, formatter: formatter)
     `@_zw_963`
 
     ```crystal
@@ -231,13 +226,13 @@ describe UserHtmlSanitizer do
   end
 
   it "does not link invalid handles, emails, or partial usernames" do
-    html = renderer.user_markdown("@a__b @a._b @abcdefghijklmnopqrstu test@some.user @zw963@example.com @x")
+    html = renderer.user_markdown("@a__b @a._b @abcdefghijklmnopqrstu test@some.user @zw963@example.com @x", formatter: formatter)
 
     html.should_not contain("/users/")
   end
 
   it "keeps literal placeholder-like text and displays callout mentions without links" do
-    html = renderer.user_markdown("USERMENTIONTOKEN0END\n\n```info\n谢谢 @zw963\n```")
+    html = renderer.user_markdown("USERMENTIONTOKEN0END\n\n```info\n谢谢 @zw963\n```", formatter: formatter)
 
     html.should contain("USERMENTIONTOKEN0END")
     html.should contain(%(class="box info"))
@@ -247,7 +242,7 @@ describe UserHtmlSanitizer do
 
   it "links only the first five distinct handles and permits repeated mentions" do
     content = "@Person5 @PERSON5 @Person4 @Person3 @Person2 @Person1 @Person0 @Person5"
-    html = renderer.user_markdown(content)
+    html = renderer.user_markdown(content, formatter: formatter)
     ["Person5", "PERSON5", "Person4", "Person3", "Person2", "Person1"].each do |login_name|
       html.should contain(%(href="/users/#{login_name}/profile"))
     end
@@ -258,10 +253,10 @@ describe UserHtmlSanitizer do
 end
 
 describe "Documentation Markdown" do
-  renderer = UserMarkdownHarness.new
+  formatter = MarkdownFormatter.build
 
   it "converts every info fence without converting ordinary code blocks" do
-    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: formatter)
     ```info
     **First callout**
     ```
@@ -283,7 +278,7 @@ describe "Documentation Markdown" do
   end
 
   it "renders info callouts inside blockquotes" do
-    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: formatter)
     > ```info
     > **callout body** @zw963
     > ```
@@ -297,7 +292,7 @@ describe "Documentation Markdown" do
   end
 
   it "leaves info examples inside longer code fences unchanged" do
-    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: renderer.formatter)
+    html = MarkdownHelpers.render(source: <<-MARKDOWN, formatter: formatter)
     ````
     ```info
     example body
@@ -311,7 +306,7 @@ describe "Documentation Markdown" do
   end
 
   it "preserves documentation heading anchors and trusted HTML" do
-    html = MarkdownHelpers.render(source: "# Heading\n\n<div data-table-scheduler></div>", formatter: renderer.formatter)
+    html = MarkdownHelpers.render(source: "# Heading\n\n<div data-table-scheduler></div>", formatter: formatter)
 
     html.should contain("#anchor-Heading")
     html.should contain(%(<div data-table-scheduler></div>))

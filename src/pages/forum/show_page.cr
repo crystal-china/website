@@ -163,7 +163,7 @@ HYPER
       end
 
       div class: "prose-neutral my-8 max-w-none prose text-base leading-7 text-gray-900" do
-        raw(topic.content_html || user_markdown(topic.content))
+        raw(topic.content_html || user_markdown(topic.content, formatter: formatter))
       end
 
       render_topic_reactions

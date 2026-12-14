@@ -36,7 +36,7 @@ class Admin::Trash::PreviewTopicPage < AdminLayout
         end
 
         div class: "prose-neutral max-w-none prose text-base leading-7" do
-          raw(topic.content_html || user_markdown(topic.content))
+          raw(topic.content_html || user_markdown(topic.content, formatter: formatter))
         end
       end
 

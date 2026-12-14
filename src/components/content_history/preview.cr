@@ -35,7 +35,7 @@ class ContentHistory::Preview < BaseComponent
       mount ContentHistory::Diff, previous: previous, current: revision.content
     else
       div class: "prose-neutral max-w-none prose text-base leading-7 break-words" do
-        raw user_markdown(revision.content)
+        raw user_markdown(revision.content, formatter: formatter)
       end
     end
   end
