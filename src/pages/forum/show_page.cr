@@ -26,11 +26,14 @@ class Forum::ShowPage < ForumLayout
   end
 
   def forum_content : Nil
+    # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
+    navigation_node = nodes.find { |node| node.slug == filters.node_slug }
+
     div class: "flex flex-col items-start gap-6 lg:flex-row" do
       mount(
         Forum::NodeNavigation,
         nodes: nodes,
-        node: current_node,
+        node: navigation_node,
         filters: filters,
         unread_node_ids: unread_node_ids
       )
@@ -38,11 +41,23 @@ class Forum::ShowPage < ForumLayout
       div class: "relative w-full min-w-0 max-w-[90ch] flex-1" do
         render_topic
 
-        render_right_sidebar do
+        mount Forum::RightSidebar do
+          mount(
+            Forum::AuthorCard,
+            user: topic.user,
+            followed: author_followed?
+          )
+
+          mount(
+            Shared::ScoreCard,
+            id: "topic-#{topic.id}-score",
+            score: topic.score
+          )
+
           mount(
             Forum::LatestTopics,
             topic_links: latest_topic_links,
-            node: current_node,
+            node: navigation_node,
             filters: filters
           )
         end
@@ -218,25 +233,5 @@ HYPER
     ) do
       img src: asset("svgs/actions/back.svg"), alt: r("common.back").t, class: "h-5.5 w-5.5 opacity-60"
     end
-  end
-
-  private def current_node : Node?
-    # 左侧导航保留进入详情前的节点筛选；主题所属分类仍由标题下的链接显示。
-    nodes.find { |node| node.slug == filters.node_slug }
-  end
-
-  # 作者卡片位于共用右侧栏，下面继续显示最新发布。
-  private def render_author_card : Nil
-    mount(
-      Forum::AuthorCard,
-      user: topic.user,
-      followed: author_followed?
-    )
-
-    mount(
-      Shared::ScoreCard,
-      id: "topic-#{topic.id}-score",
-      score: topic.score
-    )
   end
 end

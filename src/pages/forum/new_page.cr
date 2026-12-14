@@ -34,8 +34,4 @@ class Forum::NewPage < ForumLayout
       end
     end
   end
-
-  private def show_sidebars? : Bool
-    false
-  end
 end

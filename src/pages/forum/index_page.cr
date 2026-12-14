@@ -27,7 +27,7 @@ class Forum::IndexPage < ForumLayout
       div class: "relative w-full min-w-0 max-w-[90ch] flex-1" do
         render_topic_list
 
-        render_right_sidebar do
+        mount Forum::RightSidebar do
           mount(
             Forum::LatestTopics,
             topic_links: latest_topic_links,

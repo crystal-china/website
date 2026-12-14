@@ -27,22 +27,6 @@ abstract class ForumLayout < MainLayout
     end
   end
 
-  private def current_node : Node?
-    nil
-  end
-
-  private def render_right_sidebar(&) : Nil
-    aside class: "absolute top-0 left-full ml-6 hidden w-56 min-[100rem]:block" do
-      div class: "desktop-sidebar w-56 space-y-4" do
-        render_author_card
-        yield
-      end
-    end
-  end
-
-  private def render_author_card : Nil
-  end
-
   private def search_scope : String?
     "topics"
   end
