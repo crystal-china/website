@@ -42,4 +42,6 @@ require "./components/base_component"
 require "./components/**"
 require "./pages/**"
 require "../db/migrations/**"
+# Uncomment to enable the optional document booking table.
+# require "./features/hourly_schedule/feature"
 require "./app_server"
