@@ -44,20 +44,19 @@ module Db::ConstraintHelpers
   ) : Nil
     # num_nonnulls 是 PostgreSQL 内置函数，计算当前这一行的参数中，有几个不是 NULL。
     non_null_count = "num_nonnulls(#{columns.join(", ")})"
-    condition =
-      case relation
-      when :exactly_one_non_null
-        # 只有一个非空
-        "#{non_null_count} = 1"
-      when :both_null_or_both_non_null
-        # 非空数量要么 0, 要么所有
-        "#{non_null_count} IN (0, #{columns.size})"
-      when :at_least_one_non_null
-        # 至少一个
-        "#{non_null_count} >= 1"
-      else
-        raise ArgumentError.new("Unsupported nullability relation: #{relation}")
-      end
+    condition = case relation
+                when :exactly_one_non_null
+                  # 只有一个非空
+                  "#{non_null_count} = 1"
+                when :both_null_or_both_non_null
+                  # 非空数量要么 0, 要么所有
+                  "#{non_null_count} IN (0, #{columns.size})"
+                when :at_least_one_non_null
+                  # 至少一个
+                  "#{non_null_count} >= 1"
+                else
+                  raise ArgumentError.new("Unsupported nullability relation: #{relation}")
+                end
 
     execute <<-SQL
       ALTER TABLE #{table_name}

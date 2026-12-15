@@ -36,15 +36,14 @@ abstract class CommentAction < BrowserAction
       item_count = CommentQuery.find(root_id).descendants_count
     end
 
-    q =
-      case order_by
-      when "score"
-        q.score.desc_order.id.desc_order
-      when "asc"
-        q.floor.asc_order
-      else
-        q.floor.desc_order
-      end
+    q = case order_by
+        when "score"
+          q.score.desc_order.id.desc_order
+        when "asc"
+          q.floor.asc_order
+        else
+          q.floor.desc_order
+        end
     q = q.preload_user
     q = q.preload_parent &.preload_user
 
@@ -59,12 +58,11 @@ abstract class CommentAction < BrowserAction
       item_count: item_count,
       full_path: context.request.resource
     )
-    comments =
-      if page.item_count.zero?
-        [] of Comment
-      else
-        q.limit(page.per_page).offset(page.offset).results
-      end
+    comments = if page.item_count.zero?
+                 [] of Comment
+               else
+                 q.limit(page.per_page).offset(page.offset).results
+               end
 
     {
       count:    page.item_count,

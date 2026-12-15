@@ -3,12 +3,11 @@ class Forum::MuteButton < BaseComponent
   needs muted : Bool
 
   def render : Nil
-    options =
-      if muted?
-        {hx_delete: Forum::Mutes::Delete.with(topic_id: topic.id).path}
-      else
-        {hx_post: Forum::Mutes::Create.with(topic_id: topic.id).path}
-      end
+    options = if muted?
+                {hx_delete: Forum::Mutes::Delete.with(topic_id: topic.id).path}
+              else
+                {hx_post: Forum::Mutes::Create.with(topic_id: topic.id).path}
+              end
 
     button(
       options,

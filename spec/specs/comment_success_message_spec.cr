@@ -88,12 +88,11 @@ describe "Comment save feedback" do
       section = CommentSectionQuery.new.doc_id(doc.id).first
       root = CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Root") if replying
       existing = (App::SMALL_PER_PAGE + 1).times.map do |index|
-        comment =
-          if root
-            ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Existing #{index}")
-          else
-            CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Existing #{index}")
-          end
+        comment = if root
+                    ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Existing #{index}")
+                  else
+                    CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Existing #{index}")
+                  end
         counts = comment.reaction_counts
         counts.👍 = 5
         UpdateCommentReactionCounts.update!(comment, reaction_counts: counts)
@@ -102,21 +101,20 @@ describe "Comment save feedback" do
       Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
         {"asc", "score"}.each do |order|
           content = "Outside page #{replying} #{order}"
-          response =
-            if root
-              client.post(
-                "/htmx/comments/#{root.id}/replies?backdoor_user_id=#{author.id}",
-                content: content,
-                order_by: order
-              )
-            else
-              client.post(
-                "/htmx/comments?backdoor_user_id=#{author.id}",
-                comment_section_id: section.id,
-                content: content,
-                order_by: order
-              )
-            end
+          response = if root
+                       client.post(
+                         "/htmx/comments/#{root.id}/replies?backdoor_user_id=#{author.id}",
+                         content: content,
+                         order_by: order
+                       )
+                     else
+                       client.post(
+                         "/htmx/comments?backdoor_user_id=#{author.id}",
+                         comment_section_id: section.id,
+                         content: content,
+                         order_by: order
+                       )
+                     end
           created = CommentQuery.new.comment_section_id(section.id).content(content).first
           document = XML.parse_html(response.body)
           expected = order == "asc" ? existing : existing.reverse

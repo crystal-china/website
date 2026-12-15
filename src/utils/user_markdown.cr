@@ -22,7 +22,7 @@ module UserMarkdown
       mention_placeholder_regex,
       mention_name_map
     )
-    
+
     html, referenced_topic_ids = add_topic_reference_links(html, topic_reference_placeholder_regex)
 
     {html: html, mentions: mentions.to_a, referenced_topic_ids: referenced_topic_ids}

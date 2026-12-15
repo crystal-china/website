@@ -97,12 +97,11 @@ abstract class ForumAction < BrowserAction
       per_page: App::DEFAULT_PER_PAGE
     )
 
-    references =
-      if pages.item_count.zero?
-        [] of TopicReference
-      else
-        references_query.results
-      end
+    references = if pages.item_count.zero?
+                   [] of TopicReference
+                 else
+                   references_query.results
+                 end
 
     selected_reaction_types = me ? ReactionQuery.new.topic_id(topic.id).user_id(me.id).map(&.reaction_type) : [] of String
 

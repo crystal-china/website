@@ -6,17 +6,16 @@ module ErrorResponses
     # htmx 自己单独处理，跳过
     return head status if context.request.headers["HX-Request"]? || context.request.headers["HX-Request-Type"]?
 
-    message =
-      case status
-      when 400
-        r("errors.show.invalid_params").t
-      when 403
-        r("errors.show.forbidden").t
-      when 404
-        r("errors.show.not_found").t
-      else
-        r("errors.show.default_error").t
-      end
+    message = case status
+              when 400
+                r("errors.show.invalid_params").t
+              when 403
+                r("errors.show.forbidden").t
+              when 404
+                r("errors.show.not_found").t
+              else
+                r("errors.show.default_error").t
+              end
 
     page = Errors::ShowPage.new(context: context, message: message, status_code: status)
 

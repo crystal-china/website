@@ -4,12 +4,11 @@ private def comments_with_scores(*, author : User, section : CommentSection, roo
   scores = [5, 2] + Array.new(App::SMALL_PER_PAGE, 0) + [-1]
 
   scores.map do |score|
-    comment =
-      if root
-        ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Reply with score #{score}")
-      else
-        CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Root with score #{score}")
-      end
+    comment = if root
+                ReplyToComment.create!(user_id: author.id, parent_id: root.id, content: "Reply with score #{score}")
+              else
+                CreateComment.create!(user_id: author.id, comment_section_id: section.id, content: "Root with score #{score}")
+              end
     counts = comment.reaction_counts
 
     if score >= 0

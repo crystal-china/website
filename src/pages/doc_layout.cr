@@ -41,18 +41,16 @@ abstract class DocLayout < MainLayout
 
   private def render_document_layout(&) : Nil
     show_navigation = show_document_navigation?
-    main_class =
-      if show_navigation
-        "#{page_frame_classes} flex flex-col items-stretch lg:flex-row lg:items-start"
-      else
-        page_container_classes
-      end
-    section_class =
-      if show_navigation
-        "min-w-0 w-full flex-1 pt-6 #{page_gutter_classes} lg:pt-0 lg:pl-20"
-      else
-        "w-full"
-      end
+    main_class = if show_navigation
+                   "#{page_frame_classes} flex flex-col items-stretch lg:flex-row lg:items-start"
+                 else
+                   page_container_classes
+                 end
+    section_class = if show_navigation
+                      "min-w-0 w-full flex-1 pt-6 #{page_gutter_classes} lg:pt-0 lg:pl-20"
+                    else
+                      "w-full"
+                    end
     article_class = show_navigation ? "w-full max-w-[90ch]" : "mx-auto w-full max-w-[90ch]"
 
     main class: main_class do

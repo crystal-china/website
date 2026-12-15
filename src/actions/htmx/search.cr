@@ -145,12 +145,11 @@ class Htmx::Search < BrowserAction
   # 搜索当前范围内可见、未撤回的评论，结果链接定位到具体评论。
   private def search_comments(*, q : String, scope : String) : Array(NamedTuple(title: String, url: String, snippet: String))
     comments = CommentQuery.new.withdrawn(false)
-    comments =
-      if scope == "topics"
-        comments.publicly_visible_topic_comments
-      else
-        comments.publicly_visible_comments.join_comment_section(CommentSectionQuery.new.doc_id.is_not_nil)
-      end
+    comments = if scope == "topics"
+                 comments.publicly_visible_topic_comments
+               else
+                 comments.publicly_visible_comments.join_comment_section(CommentSectionQuery.new.doc_id.is_not_nil)
+               end
 
     comments = comments
       .order_by("pgroonga_score(comments.tableoid, comments.ctid)", :desc)

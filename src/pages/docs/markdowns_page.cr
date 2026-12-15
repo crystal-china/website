@@ -57,12 +57,11 @@ class Docs::MarkdownsPage < DocLayout
   )
     header, body = MarkdownHelpers.split_yml_header(source: markdown_source)
 
-    metadata =
-      if (navigation_page = DocNavigation.pages_by_path[current_path]?)
-        {title: navigation_page.title, sub_title: navigation_page.sub_title}
-      else
-        MarkdownHelpers.parse_yml_header(header: header)
-      end
+    metadata = if (navigation_page = DocNavigation.pages_by_path[current_path]?)
+                 {title: navigation_page.title, sub_title: navigation_page.sub_title}
+               else
+                 MarkdownHelpers.parse_yml_header(header: header)
+               end
 
     {metadata: metadata, body: body}
   end

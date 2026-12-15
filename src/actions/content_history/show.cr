@@ -10,12 +10,11 @@ class ContentHistory::Show < ContentHistoryAction
     return head 403 unless can_view_history?(author_id: author_id)
 
     query = ContentRevisionQuery.new.id.lt(revision.id)
-    query =
-      if (topic_id = revision.topic_id)
-        query.topic_id(topic_id)
-      else
-        query.comment_id(revision.comment_id.not_nil!)
-      end
+    query = if (topic_id = revision.topic_id)
+              query.topic_id(topic_id)
+            else
+              query.comment_id(revision.comment_id.not_nil!)
+            end
     previous_version_content = query.id.desc_order.first?.try(&.content)
 
     component(

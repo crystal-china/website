@@ -129,15 +129,14 @@ class ToggleReaction < Avram::Operation
   # 移除当前用户与本次表情互斥的反馈，并递减各自的缓存计数。
   private def remove_conflicting_reactions(*, reactions : ReactionQuery, reaction_counts_hash : Hash(String, Int32)) : Nil
     # 根据用户传入（点击）的 reaction_type，返回一个数组, 数组内 reaction 和传入的互斥。
-    conflicting_types =
-      case reaction_type
-      when "👎"
-        ["👍", "❤️"]
-      when "👍", "❤️"
-        ["👎"]
-      else
-        return
-      end
+    conflicting_types = case reaction_type
+                        when "👎"
+                          ["👍", "❤️"]
+                        when "👍", "❤️"
+                          ["👎"]
+                        else
+                          return
+                        end
 
     # reactions 为当前这条评论的表情记录，这里找到互斥的所有记录， 删除这些记录，
     # 并更新 reaction_counts_hash 减 1

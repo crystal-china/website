@@ -56,12 +56,11 @@ class Docs::Header < BaseComponent
   private def render_reactions : Nil
     me = current_user
 
-    selected_reaction_types =
-      if me.nil?
-        [] of String
-      else
-        ReactionQuery.new.user_id(me.id).doc_id(doc.id).map &.reaction_type
-      end
+    selected_reaction_types = if me.nil?
+                                [] of String
+                              else
+                                ReactionQuery.new.user_id(me.id).doc_id(doc.id).map &.reaction_type
+                              end
 
     div class: "doc-page-reactions" do
       mount(

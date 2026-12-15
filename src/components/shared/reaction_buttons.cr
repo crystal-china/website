@@ -9,14 +9,13 @@ class Shared::ReactionButtons < BaseComponent
     reaction_counts_hash.each do |(emoji, count)|
       primary = emoji.in?({"❤️", "👍", "👎"})
       kind = primary ? "reaction-button-primary" : "reaction-button-secondary"
-      state =
-        if emoji.in?(selected_reaction_types)
-          "reaction-button-selected"
-        elsif count == 0
-          "reaction-button-empty"
-        else
-          ""
-        end
+      state = if emoji.in?(selected_reaction_types)
+                "reaction-button-selected"
+              elsif count == 0
+                "reaction-button-empty"
+              else
+                ""
+              end
       group_end = emoji == "👎" ? "mr-2" : ""
       config = {
         class: "reaction-button #{kind} #{state} #{group_end}",
@@ -24,14 +23,13 @@ class Shared::ReactionButtons < BaseComponent
       }
 
       if current_user
-        hx_values =
-          if comment_id
-            %({"reaction_type": "#{emoji}", "comment_id": #{comment_id.not_nil!}})
-          elsif doc_id
-            %({"reaction_type": "#{emoji}", "doc_id": #{doc_id.not_nil!}})
-          else
-            %({"reaction_type": "#{emoji}", "topic_id": #{topic_id.not_nil!}})
-          end
+        hx_values = if comment_id
+                      %({"reaction_type": "#{emoji}", "comment_id": #{comment_id.not_nil!}})
+                    elsif doc_id
+                      %({"reaction_type": "#{emoji}", "doc_id": #{doc_id.not_nil!}})
+                    else
+                      %({"reaction_type": "#{emoji}", "topic_id": #{topic_id.not_nil!}})
+                    end
 
         config = config.merge(
           {

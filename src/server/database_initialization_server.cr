@@ -29,12 +29,11 @@ module DatabaseInitializationServer
           SQL
 
         Rosetta.with_locale(Rosetta.default_locale) do
-          message =
-            if initializing
-              r("errors.initialization_page.initializing").t
-            else
-              r("errors.initialization_page.manual_deployment").t
-            end
+          message = if initializing
+                      r("errors.initialization_page.initializing").t
+                    else
+                      r("errors.initialization_page.manual_deployment").t
+                    end
           context.response << HTML
             .gsub("{{LOCALE}}", Rosetta.locale)
             .gsub("{{PAGE_TITLE}}", ::HTML.escape(r("errors.initialization_page.page_title").t))
