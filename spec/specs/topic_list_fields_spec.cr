@@ -35,9 +35,9 @@ describe "Topic list fields" do
     node = SaveNode.create!(name: "Generic", slug: "generic-topic-links", summary: "Links", color: "#16a34a", position: 0)
     topic = CreateTopic.create!(user_id: author.id, node_id: node.id, title: "Generic link", content: "Body")
     topic_links = TopicLink.from_query(source: TopicQuery.new.id(topic.id))
-    topic_list_items_query = TopicListItem.from_query(source: topic_links)
+    topic_summaries_query = TopicSummary.from_query(source: topic_links)
 
-    topic_list_items_query.results.first.title.should eq(topic.title)
+    topic_summaries_query.results.first.title.should eq(topic.title)
     topic_links.query.selects.should eq(["\"id\"", "\"title\""])
   end
 
@@ -59,7 +59,7 @@ describe "Topic list fields" do
     topic_links.results.first.title.should eq(topics[1].title)
     original.query.statement.should eq(original_statement)
     original.query.statement.should contain("\"topics\".\"content\"")
-    TopicListItem.ensure_correct_column_mappings!
+    TopicSummary.ensure_correct_column_mappings!
     TopicLink.ensure_correct_column_mappings!
   end
 
@@ -73,10 +73,10 @@ describe "Topic list fields" do
     section = CommentSectionQuery.new.topic_id(topics.last.id).first
     CreateComment.create!(user_id: replier.id, comment_section_id: section.id, content: "Last reply")
     original = TopicQuery.new.node_id(node.id).id.desc_order
-    topic_list_items_query = TopicListItem.from_query(source: original).preload_user.preload_node.preload_last_reply_user
+    topic_summaries_query = TopicSummary.from_query(source: original).preload_user.preload_node.preload_last_reply_user
 
     {"content", "content_html", "reaction_counts", "score", "updated_at"}.each do |column|
-      topic_list_items_query.query.statement.should_not contain("\"topics\".\"#{column}\"")
+      topic_summaries_query.query.statement.should_not contain("\"topics\".\"#{column}\"")
     end
 
     test_mode = Pulsar.test_mode_enabled?
@@ -84,18 +84,18 @@ describe "Topic list fields" do
     Avram::Events::QueryEvent.logged_events.clear
 
     Avram.temp_config(lazy_load_enabled: false) do
-      topic_list_items = topic_list_items_query.results
+      topic_summaries = topic_summaries_query.results
 
-      topic_list_items.map(&.id).should eq(topics.reverse.map(&.id))
-      topic_list_items.each do |topic_list_item|
-        topic_list_item.user.id.should eq(author.id)
-        topic_list_item.node.id.should eq(node.id)
-        topic_list_item.pinned?.should be_false
-        topic_list_item.closed?.should be_false
+      topic_summaries.map(&.id).should eq(topics.reverse.map(&.id))
+      topic_summaries.each do |topic_summary|
+        topic_summary.user.id.should eq(author.id)
+        topic_summary.node.id.should eq(node.id)
+        topic_summary.pinned?.should be_false
+        topic_summary.closed?.should be_false
       end
-      topic_list_items.first.last_reply_user.not_nil!.id.should eq(replier.id)
-      topic_list_items.first.replies_count.should eq(1)
-      topic_list_items.last.last_reply_user.should be_nil
+      topic_summaries.first.last_reply_user.not_nil!.id.should eq(replier.id)
+      topic_summaries.first.replies_count.should eq(1)
+      topic_summaries.last.last_reply_user.should be_nil
     end
 
     Avram::Events::QueryEvent.logged_events.size.should eq(4)

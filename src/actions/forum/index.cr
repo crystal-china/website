@@ -59,13 +59,13 @@ class Forum::Index < ForumAction
       topics = query.limit(pages.per_page).offset(pages.offset)
     end
 
-    topic_list_items = TopicListItem.from_query(source: topics)
+    topic_summaries = TopicSummary.from_query(source: topics)
       .preload_user
       .preload_node
       .preload_last_reply_user
       .results
 
-    topic_ids = topic_list_items.map(&.id)
+    topic_ids = topic_summaries.map(&.id)
     pinned_topic_ids = pinned_topic_links.map(&.id)
     unread_topic_ids = Set(Int64).new
 
@@ -92,7 +92,7 @@ class Forum::Index < ForumAction
 
     html(
       Forum::IndexPage,
-      topic_list_items: topic_list_items,
+      topic_summaries: topic_summaries,
       pinned_topic_links: pinned_topic_links,
       latest_topic_links: latest_topic_links,
       pages: pages,

@@ -1,4 +1,4 @@
-class TopicListItem < BaseModel
+class TopicSummary < BaseModel
   # 相比完整 Topic，不读取这些字段：
 
   # content
