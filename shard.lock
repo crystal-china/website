@@ -31,7 +31,7 @@ shards:
 
   cache:
     git: https://github.com/crystal-cache/cache.git
-    version: 1.2.0
+    version: 1.2.1
 
   cadmium_transliterator:
     git: https://github.com/cadmiumcr/transliterator.git
@@ -91,7 +91,7 @@ shards:
 
   git:
     git: https://github.com/crystal-china/libgit2.cr.git
-    version: 0.1.0+git.commit.df06b74642482da147173c8b879a1c6e009dcdf2
+    version: 0.1.0+git.commit.80c8634a3d773e122e00cd6d25f74304424e81cc
 
   habitat:
     git: https://github.com/luckyframework/habitat.git
@@ -107,7 +107,7 @@ shards:
 
   jwt:
     git: https://github.com/crystal-community/jwt.git
-    version: 2.1.0
+    version: 2.2.0
 
   lucky:
     git: https://github.com/luckyframework/lucky.git
