@@ -31,7 +31,7 @@ inputs=(
   src config db tasks tasks.cr lib/* shard.yml shard.lock
   public/assets public/bun-manifest.json public/favicon.ico
   public/robots.txt public/social-preview.png
-  script/crystal_publish_image.sh build_scripts/bin/crystal_package_image
+  scripts/crystal_publish_image.sh build_scripts/bin/crystal_package_image
 )
 for file in shard.override.yml build_flags.conf .env; do
   if [[ -f "$file" ]]; then

@@ -2,8 +2,8 @@
 set -euo pipefail
 umask 077
 
-# script/db_backup.sh backup
-# script/db_backup.sh restore /path/to/backup.dump
+# scripts/db_backup.sh backup
+# scripts/db_backup.sh restore /path/to/backup.dump
 
 container=${DB_CONTAINER:-crystal_china_pg}
 database=${DB_NAME:-$(podman exec "$container" printenv POSTGRES_DB)}

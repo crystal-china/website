@@ -17,8 +17,8 @@
 2. From the project root, start PostgreSQL with PGroonga and initialize the app:
 
    ```bash
-   script/deps.sh
-   crystal run script/setup.cr
+   scripts/deps.sh
+   crystal run scripts/setup.cr
    ```
 3. Run `lucky dev` to start the app
 
@@ -31,7 +31,7 @@ Requires Linux, systemd, Bash, curl and Podman 5.8.6 or newer.
 1. Run on the server as a non-root user:
 
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/script/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/scripts/install.sh)
    ```
 
 2. At `Install or update ...?`, enter `y`. Enter your sudo password if requested.
@@ -158,7 +158,7 @@ The following manual deployment example builds on AMD64 Arch Linux and deploys t
 7. Create the runtime directories on the Pi:
 
    ```bash
-   ssh pi 'mkdir -p ~/apps/crystal_china_production/bin ~/apps/crystal_china_production/public ~/apps/crystal_china_production/script ~/.config/containers/systemd'
+   ssh pi 'mkdir -p ~/apps/crystal_china_production/bin ~/apps/crystal_china_production/public ~/.config/containers/systemd'
    ```
 
    Copy these files from the local project directory to the Pi. The optional Patchy uploader is excluded:
