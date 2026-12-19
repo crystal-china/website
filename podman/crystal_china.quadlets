@@ -27,6 +27,7 @@ Description=Crystal China Pod
 
 [Pod]
 PublishPort=127.0.0.1:5000:5000
+PublishPort=127.0.0.1:5432:5432
 
 [Service]
 Restart=on-failure
