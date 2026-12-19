@@ -51,7 +51,7 @@ describe "Comment business operations" do
 
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     CreateRootComment.run(comment_section: thread, user_id: author.id, content: "too late") do |operation, comment|
       comment.should be_nil
@@ -84,7 +84,7 @@ describe "Comment business operations" do
     NotificationQuery.new.select_count.should eq(notifications_count)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "rejects roots and replies under a soft-deleted topic" do
@@ -193,7 +193,7 @@ describe "Comment business operations" do
     withdrawn_root = SetCommentWithdrawal.run!(comment_id: root.id, actor: author, withdrawn: true)
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     EditComment.run(comment: withdrawn_root, actor: other, content: "forbidden") do |operation, comment|
       comment.should be_nil
@@ -224,7 +224,7 @@ describe "Comment business operations" do
     child.reload.soft_deleted?.should be_false
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "checks ownership and current reply counts before allowing an author to delete" do

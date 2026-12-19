@@ -81,7 +81,7 @@ describe "Topic list fields" do
 
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     Avram.temp_config(lazy_load_enabled: false) do
       topic_summaries = topic_summaries_query.results
@@ -101,7 +101,7 @@ describe "Topic list fields" do
     Avram::Events::QueryEvent.logged_events.size.should eq(4)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "uses narrow queries for the list and cards but still reads the body on topic details" do
@@ -112,7 +112,7 @@ describe "Topic list fields" do
 
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     response = ApiClient.new.get("/forum")
     queries = Avram::Events::QueryEvent.logged_events.map(&.query).select do |sql|
@@ -139,6 +139,6 @@ describe "Topic list fields" do
     response.body.should contain(topic.content)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 end

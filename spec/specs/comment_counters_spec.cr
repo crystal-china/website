@@ -13,7 +13,7 @@ describe "Comment pagination counters" do
     Pulsar.test_mode_enabled = true
 
     {"comment_section_id=#{empty_section.id}", "root_id=#{root.id}"}.each do |target|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = ApiClient.new.get("/htmx/comments?#{target}")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -23,7 +23,7 @@ describe "Comment pagination counters" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "loads roots once with preloaded reactions and fetches child lists only when expanded" do
@@ -38,7 +38,7 @@ describe "Comment pagination counters" do
     ToggleReaction.run!(comment_id: root.id, user_id: user.id, reaction_type: "👍")
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
     response = ApiClient.new.get("/htmx/comments?comment_section_id=#{section.id}&backdoor_user_id=#{user.id}")
     document = XML.parse_html(response.body)
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -55,7 +55,7 @@ describe "Comment pagination counters" do
     XML.parse_html(response.body).xpath_nodes("//article").map(&.["id"]).should eq(replies.reverse.map { |reply| "comment-#{reply.id}" })
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "counts kept roots on documents and topics across withdrawal, soft deletion, restoration, and physical deletion" do
@@ -144,7 +144,7 @@ describe "Comment pagination counters" do
     client = ApiClient.new
 
     {"comment_section_id=#{thread.id}" => 1, "root_id=#{roots.first.id}" => 2}.each do |target, expected_size|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = client.get("/htmx/comments?#{target}&page=2")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -154,6 +154,6 @@ describe "Comment pagination counters" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 end

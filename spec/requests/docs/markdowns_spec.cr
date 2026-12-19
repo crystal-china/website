@@ -16,7 +16,7 @@ describe Docs::Markdowns do
       {nil, user.id}.each do |user_id|
         path = "/docs/index?locale=en"
         path += "&backdoor_user_id=#{user_id}" if user_id
-        Avram::Events::QueryEvent.logged_events.clear
+        Avram::Events::QueryEvent.clear_logged_events
         response = client.get(path)
         document = XML.parse_html(response.body)
         selected = document.xpath_nodes("//div[@class='doc-page-reactions']//button[contains(@class, 'reaction-button-selected')]/span[1]").map(&.content)
@@ -29,7 +29,7 @@ describe Docs::Markdowns do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "shows the incremented reading count and does not count repeated visits from the same IP" do
@@ -42,7 +42,7 @@ describe Docs::Markdowns do
       SaveDoc.update!(doc, view_count: count)
 
       2.times do
-        Avram::Events::QueryEvent.logged_events.clear
+        Avram::Events::QueryEvent.clear_logged_events
         response = ApiClient.new.get("/docs/index?locale=en")
         metadata = XML.parse_html(response.body).xpath_node("//div[@class='doc-page-meta-text']").not_nil!
         queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -55,7 +55,7 @@ describe Docs::Markdowns do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
     VIEW_COUNT_CACHE.clear
   end
 

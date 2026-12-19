@@ -215,7 +215,7 @@ describe "Topic counters" do
       client.headers("HX-Request-Type": partial ? "partial" : "full")
 
       paths.each do |path, (list_id, expected_size)|
-        Avram::Events::QueryEvent.logged_events.clear
+        Avram::Events::QueryEvent.clear_logged_events
         response = client.get(path)
         queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -226,7 +226,7 @@ describe "Topic counters" do
     end
 
     {"following=true", "following=true&node=#{node.slug}"}.each do |filter|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = client.get("/forum?#{filter}&backdoor_user_id=#{other.id}")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -236,6 +236,6 @@ describe "Topic counters" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 end

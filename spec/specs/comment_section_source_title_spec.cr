@@ -40,7 +40,7 @@ describe "Comment section source titles" do
     CommentSectionQuery.new.topic_id(topic.id).first.source_title.should eq("Edited title")
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "uses navigation titles or paths and refreshes the cache even when document content is unchanged" do

@@ -142,7 +142,7 @@ describe "Site branding" do
     context = time_zone_context
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     Navbar.new(current_user: nil).context(context).render_to_string
     Footer.new(current_user: nil).context(context).render_to_string
@@ -152,6 +152,6 @@ describe "Site branding" do
     queries.count(&.matches?(/\bFROM\s+"?spaces"?\b/i)).should eq(1)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 end

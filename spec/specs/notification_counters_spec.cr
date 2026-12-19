@@ -108,7 +108,7 @@ describe "Notification counters" do
     client = ApiClient.new
 
     {"page=3" => 5, "only_show_unread=true&page=2" => 3}.each do |params, expected_size|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = client.get("/notifications?#{params}&backdoor_user_id=#{user.id}")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
       headers = HTTP::Headers.new
@@ -123,7 +123,7 @@ describe "Notification counters" do
     end
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = client.post("/notifications/read_all?backdoor_user_id=#{user.id}")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
       document = XML.parse_html(response.body)
@@ -137,7 +137,7 @@ describe "Notification counters" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "marks self mentions read and refreshes the bell when an HTMX topic save displays the topic" do

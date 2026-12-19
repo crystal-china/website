@@ -363,7 +363,7 @@ describe "Topic references" do
     Pulsar.test_mode_enabled = true
 
     {ApiClient.new, ApiClient.new.headers("HX-Request-Type": "partial")}.each do |client|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       response = client.get("/forum/#{topic.id}?locale=zh-CN")
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
 
@@ -373,7 +373,7 @@ describe "Topic references" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "renders backlink authors and source links on complete pages and HTMX responses" do
@@ -471,7 +471,7 @@ describe "Topic references" do
 
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     Avram.temp_config(lazy_load_enabled: false) do
       Db::Rebuild::TopicReferences.new.call
@@ -484,7 +484,7 @@ describe "Topic references" do
     NotificationQuery.new.user_id(owner.id).any?.should be_false
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "rebuilds old content idempotently without sending notifications or changing edit timestamps" do

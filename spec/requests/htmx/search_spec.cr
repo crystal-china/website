@@ -98,7 +98,7 @@ describe Htmx::Search do
     comment_sql.matches?(/\bJOIN\s+"?(?:topics|docs)"?\b/i).should be_false
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "excludes deleted, withdrawn and unavailable-target comments before applying the result limit" do

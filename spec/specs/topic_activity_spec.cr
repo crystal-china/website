@@ -11,7 +11,7 @@ describe "Topic activity" do
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Child")
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     deleted = DeleteComment.delete!(root, actor_id: admin.id, delete_descendants: true)
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -34,7 +34,7 @@ describe "Topic activity" do
     notification.source_title.should eq(topic.title)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "keeps the section loaded after self-deletion and restoration without changing activity semantics" do
@@ -45,7 +45,7 @@ describe "Topic activity" do
     root = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Root")
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     deleted = DeleteComment.delete!(root, actor_id: author.id)
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -60,7 +60,7 @@ describe "Topic activity" do
     result[:deleted_at].should eq(deleted.soft_deleted_at)
     restored.soft_deleted?.should be_false
     restored.comment_section_preloaded?.should be_true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     restored.comment_section.id.should eq(thread.id)
     Avram::Events::QueryEvent.logged_events.should be_empty
@@ -74,7 +74,7 @@ describe "Topic activity" do
     NotificationQuery.new.any?.should be_false
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "tracks visible replies, orders active topics first, and rebuilds safely" do

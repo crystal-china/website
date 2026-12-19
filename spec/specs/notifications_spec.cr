@@ -44,7 +44,7 @@ describe "Management notifications" do
     Pulsar.test_mode_enabled = true
 
     {:root, :reply}.each do |kind|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
 
       comment = if kind == :root
                   CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "New root")
@@ -68,7 +68,7 @@ describe "Management notifications" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "loads the comment section and document once for new document comments without writing topic read positions" do
@@ -81,7 +81,7 @@ describe "Management notifications" do
     Pulsar.test_mode_enabled = true
 
     {:root, :reply}.each do |kind|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
 
       comment = if kind == :root
                   CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: "@#{author.login_name} New root")
@@ -105,7 +105,7 @@ describe "Management notifications" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "shares one prepared comment across new references, notifications and the sender's read position" do
@@ -120,7 +120,7 @@ describe "Management notifications" do
     Pulsar.test_mode_enabled = true
 
     {:root, :reply}.each do |kind|
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       content = "@#{author.login_name} See ##{referenced.id}"
       comment = if kind == :root
                   CreateComment.create!(user_id: responder.id, comment_section_id: thread.id, content: content)
@@ -142,7 +142,7 @@ describe "Management notifications" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "reuses the section loaded by reference synchronization for mentions and admin edit notifications" do
@@ -158,7 +158,7 @@ describe "Management notifications" do
 
     {topic_thread, doc_thread}.each do |thread|
       comment = CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "Original")
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
 
       updated = UpdateComment.update!(comment, content: "@#{mentioned.login_name} Admin edit", actor_id: admin.id)
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -173,7 +173,7 @@ describe "Management notifications" do
       notifications.map(&.user_id).should eq([mentioned.id, author.id])
       notifications.map(&.actor_id).should eq([admin.id, admin.id])
       notifications.map(&.source_title).uniq.should eq([thread.topic_id ? topic.title : doc.path_index])
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
 
       updated = UpdateComment.update!(updated, content: "Author edit without mentions", actor_id: author.id)
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -184,7 +184,7 @@ describe "Management notifications" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "keeps the document preloaded for cascade deletion notifications and restoration" do
@@ -196,7 +196,7 @@ describe "Management notifications" do
     child = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Child")
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     deleted = DeleteComment.delete!(root, actor_id: admin.id, delete_descendants: true)
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -214,14 +214,14 @@ describe "Management notifications" do
     restored = RestoreComment.run!(deleted_comment: deleted).not_nil![:comment]
 
     restored.comment_section.doc_preloaded?.should be_true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     restored.comment_section.doc.not_nil!.id.should eq(doc.id)
     Avram::Events::QueryEvent.logged_events.should be_empty
     NotificationQuery.new.for_target(restored).kind(Notification::Kind::CommentDeleted).select_count.should eq(1)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "does not load the section or send notifications for reactions, withdrawal or an unchanged edit" do
@@ -233,7 +233,7 @@ describe "Management notifications" do
     reading = TopicReadQuery.new.topic_id(topic.id).user_id(author.id).first
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     SaveReaction.create!(user_id: author.id, comment_id: comment.id, reaction_type: "👍")
     reaction_counts = comment.reaction_counts
@@ -253,7 +253,7 @@ describe "Management notifications" do
     reading.reload.last_read_at.should eq(reading.last_read_at)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "notifies topic owners of actual edits and moves, including repeated operations" do
@@ -431,7 +431,7 @@ describe "Management notifications" do
     NotificationQuery.new.user_id(followers.last.id).delete
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     NotificationDelivery.comment_created(comment, [] of String)
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -440,7 +440,7 @@ describe "Management notifications" do
     NotificationQuery.new.for_target(comment).select_count.should eq(6)
     NotificationQuery.new.user_id(followers.last.id).first.kind.should eq(Notification::Kind::FollowedTopicReply)
     NotificationQuery.find(first_notification.id).read_at.should_not be_nil
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     2.times do |index|
       comment = UpdateComment.update!(comment, content: "管理员补充 #{index}", actor_id: admin.id)
@@ -451,7 +451,7 @@ describe "Management notifications" do
     NotificationQuery.new.user_id(replier.id).kind(Notification::Kind::CommentEdited).select_count.should eq(2)
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 end
 

@@ -95,7 +95,7 @@ describe "Soft deletion" do
         "zh-CN" => "不可恢复",
         "en"    => "Cannot restore this comment.",
       }.each do |locale, expected_message|
-        Avram::Events::QueryEvent.logged_events.clear
+        Avram::Events::QueryEvent.clear_logged_events
 
         response = client.post("/admin/trash/comments/#{child.id}/restore?backdoor_user_id=#{admin.id}&locale=#{locale}")
         document = XML.parse_html(response.body)
@@ -139,7 +139,7 @@ describe "Soft deletion" do
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "hides and restores topics without deleting their comment sections" do
@@ -269,7 +269,7 @@ describe "Soft deletion" do
     10.times { CreateComment.create!(user_id: author.id, comment_section_id: thread.id, content: "comment") }
     test_mode = Pulsar.test_mode_enabled?
     Pulsar.test_mode_enabled = true
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
 
     response = ApiClient.new.get("/htmx/comments?comment_section_id=#{thread.id}&backdoor_user_id=#{author.id}")
     queries = Avram::Events::QueryEvent.logged_events.map(&.query)
@@ -280,14 +280,14 @@ describe "Soft deletion" do
 
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       comment = CommentQuery.new.first
-      Avram::Events::QueryEvent.logged_events.clear
+      Avram::Events::QueryEvent.clear_logged_events
       ApiClient.new.delete("/htmx/comments/#{comment.id}?backdoor_user_id=#{author.id}").status_code.should eq(200)
       queries = Avram::Events::QueryEvent.logged_events.map(&.query)
       queries.any? { |sql| sql.starts_with?("SELECT 1") && sql.includes?("parent_id") }.should be_false
     end
   ensure
     Pulsar.test_mode_enabled = test_mode if test_mode.is_a?(Bool)
-    Avram::Events::QueryEvent.logged_events.clear
+    Avram::Events::QueryEvent.clear_logged_events
   end
 
   it "keeps newly synced empty Markdown documents visible" do
