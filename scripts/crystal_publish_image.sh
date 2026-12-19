@@ -21,6 +21,8 @@ hash_build_inputs() {
     sha256sum | cut -d ' ' -f 1
 }
 
+podman run --rm -v "$PWD:/app" -w /app docker.io/oven/bun:1 bun run prod
+
 step "Check production assets"
 if ! grep -q '"js/app-' "$ROOT/public/bun-manifest.json"; then
   echo 'Assets are not production assets; run bun run prod before publishing.' >&2
