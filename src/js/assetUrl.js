@@ -30,7 +30,7 @@ function createAssetUrl(assetHost, assetBasePath) {
         fallback = `/assets/${logicalPath}`,
     ) {
         const manifest = await loadAssetManifest();
-        const manifestPath = manifest[logicalPath];
+        const manifestPath = manifest[logicalPath]?.url;
         const resolvedPath =
             manifestPath == null
                 ? fallback
