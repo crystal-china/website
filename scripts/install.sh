@@ -132,19 +132,13 @@ systemctl --user start crystal_china_pg.service
 systemctl --user start crystal_china_web.service
 
 shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
-alias crystal_china_task="podman run --rm --pull=never --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,Z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
+# Check stdin when the alias is invoked, including after it is saved to .bashrc.
+alias crystal_china_task="podman run --rm --pull=never \$([[ -t 0 ]] && printf -- '-it') --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,Z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
 
 if ! task_alias_exists; then
-  if [[ -t 0 && -z "${SUPER_ADMIN_PASSWORD:-}" ]] && grep -q '^SUPER_ADMIN_EMAIL=.' "$env_file"; then
-    IFS= read -r -s -p 'Super admin password: ' SUPER_ADMIN_PASSWORD
-    printf '\n'
-    [[ "$SUPER_ADMIN_PASSWORD" == *[![:space:]]* ]] || fail 'Super admin password must not be blank.'
-  fi
-  export SUPER_ADMIN_PASSWORD
+  crystal_china_task db.migrate
 
-  for task in db.migrate db.seed.required_data; do
-    crystal_china_task "$task"
-  done
+  crystal_china_task db.seed.required_data
   printf '\n%s\n' "$(alias crystal_china_task)" >> "$HOME/.bashrc"
 fi
 
