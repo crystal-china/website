@@ -13,9 +13,11 @@ dependencies:
   lucky:
     github: luckyframework/lucky
     # version: ~> 1.3.0
+    branch: main
   avram:
     github: luckyframework/avram
     # version: ~> 1.3.0
+    branch: main
   carbon:
     github: luckyframework/carbon
     # version: ~> 0.6.0
@@ -26,10 +28,12 @@ dependencies:
     # version: ~> 0.2.0
   lucky_task:
     github: luckyframework/lucky_task
+    brnach:  main
     # version: ~> 0.3.0
   authentic:
     github: luckyframework/authentic
     # version: '>= 1.0.1, < 2.0.0'
+    branch: main
   jwt:
     github: crystal-community/jwt
     # version: ~> 1.6.1
