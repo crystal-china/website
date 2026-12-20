@@ -57,13 +57,22 @@ class Db::Seed::RequiredData < LuckyTask::Task
     puts "Done adding required data"
   end
 
-  # 显式提供初始密码时，创建指定的超级管理员账号；已有账号保持不变。
+  # 已有账号保持不变；缺失时优先使用环境变量，否则交互式询问初始密码。
   private def create_super_admin : Nil
     email = User.super_admin_email
-    password = ENV["SUPER_ADMIN_PASSWORD"]?
-
-    return unless !email.empty? && password && !password.strip.empty?
+    return if email.blank?
     return if UserQuery.new.email(email).any?
+
+    password = ENV.fetch("SUPER_ADMIN_PASSWORD", "")
+    if !LuckyEnv.test? && STDIN.tty? && password.blank?
+      output.print "Super admin password: "
+      output.flush
+      password = STDIN.noecho(&.gets).to_s
+      output.puts
+      abort "Super admin password must not be blank." unless password.present?
+    end
+
+    return unless password.present?
 
     unless password.size >= PasswordValidations::MIN_PASSWORD_LENGTH && password.bytesize <= PasswordValidations::MAX_PASSWORD_LENGTH
       abort "SUPER_ADMIN_PASSWORD must be at least 6 characters and at most 72 bytes."
