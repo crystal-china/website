@@ -142,6 +142,10 @@ if ! task_alias_exists; then
   printf '\n%s\n' "$(alias crystal_china_task)" >> "$HOME/.bashrc"
 fi
 
+if [[ ! -e "$HOME/.bash_profile" && ! -e "$HOME/.bash_login" && ! -e "$HOME/.profile" ]]; then
+  printf '%s\n' '. "$HOME/.bashrc"' > "$HOME/.profile"
+fi
+
 systemctl --user restart crystal_china_web.service
 
 printf '\nCrystal China is running at http://127.0.0.1:%s.\n' "$web_port"
