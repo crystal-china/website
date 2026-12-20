@@ -18,17 +18,17 @@ class ContentHistory::Diff < BaseComponent
       return
     end
 
-    Git::Patch.from_strings(previous, current).hunks do |hunk|
+    Agate::Patch.from_strings(previous, current).each_hunk do |hunk|
       render_hunk(hunk: hunk)
     end
   end
 
-  private def render_hunk(*, hunk : Git::DiffHunk) : Nil
+  private def render_hunk(*, hunk : Agate::Diff::Hunk) : Nil
     div class: "mb-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50" do
       div "@@ -#{hunk.old_start},#{hunk.old_lines} +#{hunk.new_start},#{hunk.new_lines} @@", class: "bg-gray-100 px-4 py-2 font-mono text-xs text-gray-500"
 
       pre class: "m-0 p-4 font-mono text-sm leading-7 break-words whitespace-pre-wrap" do
-        hunk.lines do |line|
+        hunk.lines.each do |line|
           if line.addition?
             ins line.content, class: "block bg-emerald-100 text-emerald-900 no-underline"
           elsif line.deletion?

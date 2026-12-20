@@ -3,6 +3,10 @@
 # NOTICE: This lockfile contains some overrides from shard.override.yml
 version: 2.0
 shards:
+  agate:
+    git: https://gitlab.com/bjjb/agate.git
+    version: 0.1.2
+
   authentic:
     git: https://github.com/luckyframework/authentic.git
     version: 1.0.2+git.commit.dea391d67eee80e4f97d3788224dceb1534af2c8
@@ -90,10 +94,6 @@ shards:
   exception_page:
     git: https://github.com/crystal-loot/exception_page.git
     version: 0.5.0
-
-  git:
-    git: https://github.com/crystal-china/libgit2.cr.git
-    version: 0.1.0+git.commit.02894dd533a30442db8c268e0f854d8a0f96eb87
 
   habitat:
     git: https://github.com/luckyframework/habitat.git

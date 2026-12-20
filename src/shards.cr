@@ -6,7 +6,7 @@ LuckyEnv.load?(".env")
 require "lucky"
 require "avram/lucky"
 require "rosetta"
-require "git"
+require "agate"
 require "carbon"
 require "authentic"
 require "jwt"
