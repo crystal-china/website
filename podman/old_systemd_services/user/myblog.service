@@ -4,6 +4,7 @@ Description=myblog
 Requires=crystal_china_pg.service
 After=crystal_china_pg.service crystal_china_redis.service
 
+
 # 不限制自动重试次数
 StartLimitIntervalSec=0
 
@@ -19,3 +20,5 @@ TimeoutStartSec=150
 
 [Install]
 WantedBy=default.target
+# 使 PG、Redis 启动时拉起 Myblog
+WantedBy=crystal_china_pg.service crystal_china_redis.service
