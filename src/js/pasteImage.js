@@ -1,7 +1,8 @@
 import t from "./i18n.js";
 import convertToWebp from "./convertToWebp.js";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_SOURCE_SIZE = 5 * 1024 * 1024;
+const MAX_UPLOAD_SIZE = 1024 * 1024;
 
 function pasteImage(textarea) {
     textarea.addEventListener("paste", async (event) => {
@@ -24,9 +25,9 @@ async function handlePasteEvent(event, textarea) {
             const file = item.getAsFile();
 
             // 检查是否超出文件大小限制
-            if (file.size > MAX_FILE_SIZE) {
+            if (file.size > MAX_SOURCE_SIZE) {
                 alert(
-                    t("file_too_large", { size: MAX_FILE_SIZE / (1024 * 1024) }),
+                    t("file_too_large", { size: MAX_SOURCE_SIZE / (1024 * 1024) }),
                 );
                 return; // 阻止后续上传逻辑
             }
@@ -40,6 +41,9 @@ async function handlePasteEvent(event, textarea) {
             try {
                 // 上传图片
                 const uploadFile = await convertToWebp(file);
+                if (uploadFile.size > MAX_UPLOAD_SIZE) {
+                    throw new Error(t("file_too_large", { size: MAX_UPLOAD_SIZE / (1024 * 1024) }));
+                }
                 const imageUrl = await uploadImage(uploadFile);
 
                 // 替换占位符为 Markdown 图片标签

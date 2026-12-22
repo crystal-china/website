@@ -1,4 +1,6 @@
 class Upload < BrowserAction
+  MAX_UPLOAD_SIZE = 1024 * 1024
+
   ALLOWED_IMAGE_TYPES = {
     "image/jpeg",
     "image/png",
@@ -14,7 +16,7 @@ class Upload < BrowserAction
     return json(
       {status: "failed", message: r(".too_large").t},
       HTTP::Status::PAYLOAD_TOO_LARGE
-    ) if File.size(source.path) > 5 * 1024 * 1024
+    ) if File.size(source.path) > MAX_UPLOAD_SIZE
 
     file = File.open(source.path)
     mime_type = ImageType.detect(file)
