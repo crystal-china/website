@@ -1,4 +1,5 @@
 import t from "./i18n.js";
+import convertToWebp from "./convertToWebp.js";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -38,7 +39,8 @@ async function handlePasteEvent(event, textarea) {
 
             try {
                 // 上传图片
-                const imageUrl = await uploadImage(file);
+                const uploadFile = await convertToWebp(file);
+                const imageUrl = await uploadImage(uploadFile);
 
                 // 替换占位符为 Markdown 图片标签
                 replacePlaceholderWithMarkdown(
