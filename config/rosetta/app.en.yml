@@ -605,7 +605,7 @@ en:
     edit_reservation: Edit reservation for %{date} at %{hour}:00
     reservation_prompt: Edit reservation (%{date} %{hour}:00)
 
-  upload:
+  uploads:
     failed: "Image upload failed. Please check the image and try again."
     invalid_response: The image upload service returned an invalid response
     too_large: File too large

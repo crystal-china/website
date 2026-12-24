@@ -11,7 +11,7 @@ private def upload_auth_session(user : User? = nil) : Tuple(ApiClient, String)
   {ApiClient.new.headers(Cookie: headers["Cookie"], "Content-Type": ""), token}
 end
 
-describe Internal::UploadAuth do
+describe Internal::Uploads::Authorize do
   around_each do |example|
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: true) do
       example.run
@@ -21,7 +21,7 @@ describe Internal::UploadAuth do
   it "authorizes an empty request with a valid login and CSRF header" do
     client, token = upload_auth_session(UserFactory.create)
 
-    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::UploadAuth, "")
+    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::Uploads::Authorize, "")
 
     response.status_code.should eq(204)
     response.body.should eq("")
@@ -33,7 +33,7 @@ describe Internal::UploadAuth do
       client, _ = upload_auth_session(UserFactory.create)
       client.headers("X-CSRF-TOKEN": token) if token
 
-      response = client.exec_raw(Internal::UploadAuth, "")
+      response = client.exec_raw(Internal::Uploads::Authorize, "")
 
       response.status_code.should eq(403)
       response.body.should eq("")
@@ -44,7 +44,7 @@ describe Internal::UploadAuth do
   it "rejects guests even with a valid CSRF token" do
     client, token = upload_auth_session
 
-    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::UploadAuth, "")
+    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::Uploads::Authorize, "")
 
     response.status_code.should eq(401)
     response.body.should eq("")
@@ -56,7 +56,7 @@ describe Internal::UploadAuth do
     client, token = upload_auth_session(user)
     UpdateUser.update!(user, password: "new-password", password_confirmation: "new-password")
 
-    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::UploadAuth, "")
+    response = client.headers("X-CSRF-TOKEN": token).exec_raw(Internal::Uploads::Authorize, "")
 
     response.status_code.should eq(401)
     response.headers["Location"]?.should be_nil

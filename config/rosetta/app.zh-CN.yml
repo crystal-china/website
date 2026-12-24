@@ -599,7 +599,7 @@ zh-CN:
     edit_reservation: 修改 %{date} %{hour}:00 的预约
     reservation_prompt: 修改预约（%{date} %{hour}:00）
 
-  upload:
+  uploads:
     failed: "图片上传失败，请检查图片后重试。"
     invalid_response: 图片上传服务返回了无效响应
     too_large: 文件过大

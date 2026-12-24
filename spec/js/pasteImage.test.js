@@ -55,6 +55,7 @@ test("allows a source above 1 MiB when conversion reduces it to the upload limit
     output = new Blob([new Uint8Array(MIB)], { type: "image/webp" });
     await paste(5 * MIB, "image/jpeg");
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(globalThis.fetch.mock.calls[0][0]).toBe("/uploads");
     const options = globalThis.fetch.mock.calls[0][1];
     const uploaded = options.body.get("source");
     expect(uploaded.size).toBe(MIB);

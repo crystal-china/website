@@ -1,4 +1,4 @@
-class Upload < BrowserAction
+class Uploads < BrowserAction
   MAX_UPLOAD_SIZE = 1024 * 1024
 
   ALLOWED_IMAGE_TYPES = {
@@ -9,7 +9,7 @@ class Upload < BrowserAction
     "image/avif",
   }
 
-  post "/upload" do
+  post "/uploads" do
     source = params.from_multipart.last["source"]
     upload_fiber_owns_file = false
 

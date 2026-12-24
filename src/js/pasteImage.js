@@ -140,7 +140,7 @@ async function uploadImage(file) {
     const formData = new FormData();
     formData.append("source", file);
 
-    const response = await fetch("/upload", {
+    const response = await fetch("/uploads", {
         method: "POST",
         headers: {
             "X-CSRF-TOKEN": document.querySelector(

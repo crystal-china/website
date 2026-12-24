@@ -1,6 +1,6 @@
 require "../spec_helper"
 
-describe Upload do
+describe Uploads do
   it "rejects files above 1 MiB before forwarding and accepts the exact size boundary for type detection" do
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       user = UserFactory.create
@@ -18,7 +18,7 @@ describe Upload do
 
         response = ApiClient.new
           .headers("Content-Type": "multipart/form-data; boundary=#{boundary}")
-          .exec_raw(Upload, body.rewind)
+          .exec_raw(Uploads, body.rewind)
 
         response.status_code.should eq(expected_status.value)
         JSON.parse(response.body)["status"].as_s.should eq("failed")
