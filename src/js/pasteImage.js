@@ -138,7 +138,7 @@ function replacePlaceholderWithError(textarea, placeholderId, errorMessage) {
 
 async function uploadImage(file) {
     const formData = new FormData();
-    formData.append("source", file);
+    formData.append("file", file);
 
     const response = await fetch("/uploads", {
         method: "POST",
@@ -150,13 +150,12 @@ async function uploadImage(file) {
         body: formData,
     });
 
-    const data = await response.json();
-
-    if (data.status === "success") {
-        return data.image_url; // 返回图片 URL
-    } else {
-        throw new Error(data.message || t("upload_error"));
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.id || typeof data.ext !== "string") {
+        throw new Error(data?.error || t("upload_error"));
     }
+
+    return new URL(`/files/${encodeURIComponent(data.id + data.ext)}`, window.location.origin).href;
 }
 
 // const items = (event.clipboardData || event.originalEvent.clipboardData).items;

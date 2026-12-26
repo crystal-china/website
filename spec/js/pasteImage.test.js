@@ -3,6 +3,7 @@ import pasteImage from "../../src/js/pasteImage.js";
 
 const original = {
     document: globalThis.document,
+    window: globalThis.window,
     createImageBitmap: globalThis.createImageBitmap,
     fetch: globalThis.fetch,
     alert: globalThis.alert,
@@ -17,6 +18,7 @@ beforeEach(() => {
     const translations = { textContent: JSON.stringify({
         file_too_large: "Maximum %{size}MB",
         upload_failed: "Upload failed: %{message}",
+        upload_error: "Upload error",
     }) };
     globalThis.document = {
         getElementById: () => translations,
@@ -26,8 +28,11 @@ beforeEach(() => {
             toBlob: (callback) => callback(output),
         }),
     };
+    globalThis.window = { location: { origin: "https://forum.example.com" } };
     globalThis.createImageBitmap = mock(async () => ({ width: 100, height: 100, close() {} }));
-    globalThis.fetch = mock(async () => new Response(JSON.stringify({ status: "success", image_url: "/files/image.webp" })));
+    globalThis.fetch = mock(async () => new Response(JSON.stringify({
+        id: "image", ext: ".webp", directLink: "https://patchy.invalid/-/file/image",
+    })));
     globalThis.alert = mock();
     errors = spyOn(console, "error").mockImplementation(() => {});
     textarea = {
@@ -57,12 +62,13 @@ test("allows a source above 2 MiB when conversion reduces it to the upload limit
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls[0][0]).toBe("/uploads");
     const options = globalThis.fetch.mock.calls[0][1];
-    const uploaded = options.body.get("source");
+    const uploaded = options.body.get("file");
+    expect(options.body.has("source")).toBe(false);
     expect(uploaded.size).toBe(2 * MIB);
     expect(uploaded.name).toBe("image.webp");
     expect(uploaded.type).toBe("image/webp");
     expect(options.headers["X-CSRF-TOKEN"]).toBe("csrf-token");
-    expect(textarea.value).toBe("Before ![image](/files/image.webp)");
+    expect(textarea.value).toBe("Before ![image](https://forum.example.com/files/image.webp)");
     expect(textarea.dispatchEvent).toHaveBeenCalledTimes(1);
 });
 
@@ -90,4 +96,25 @@ test("rejects sources above 5 MiB before decoding or uploading", async () => {
     expect(globalThis.createImageBitmap).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(textarea.value).toBe("Before ");
+});
+
+test("shows Patchy's upload error and saves the changed draft", async () => {
+    globalThis.fetch = mock(async () => new Response(JSON.stringify({ error: "File is too big" }), { status: 413 }));
+    await paste(100, "image/gif");
+    expect(textarea.value).toContain("Upload failed: File is too big");
+    expect(textarea.value).not.toContain("Uploading_");
+    expect(textarea.dispatchEvent).toHaveBeenCalledTimes(1);
+});
+
+test("handles non-JSON proxy errors without showing JSON parsing details", async () => {
+    globalThis.fetch = mock(async () => new Response("<html>Forbidden</html>", { status: 403 }));
+    await paste(100, "image/gif");
+    expect(textarea.value).toContain("Upload failed: Upload error");
+    expect(textarea.value).not.toContain("Uploading_");
+});
+
+test("rejects an incomplete successful upload response", async () => {
+    globalThis.fetch = mock(async () => new Response(JSON.stringify({ id: "image" })));
+    await paste(100, "image/gif");
+    expect(textarea.value).toContain("Upload failed: Upload error");
 });
