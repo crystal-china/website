@@ -104,6 +104,10 @@ server {
     # ^~ 是前缀匹配，表示优先不使用正则匹配。
     location ^~ /internal/ { return 404; }
 
+    # 原外层 Nginx 的隐藏文件和备份文件访问限制。
+    location ~* /\.(?!well-known\/) { deny all; }
+    location ~* (?:\#.*\#|\.(?:bak|conf|dist|fla|in[ci]|log|orig|psd|sh|sql|sw[op])|~)$ { deny all; }
+
     location = /uploads {
         if ($request_method != POST) { return 405; }
         
@@ -138,6 +142,8 @@ server {
     # 上传前授权
     location = /_upload_auth {
         internal;
+        # 授权子请求继承上传长度，但不发送图片，实际大小由 /uploads 限制。
+        client_max_body_size 0;
         # nginx 使用 POST 方法发送请求。
         proxy_method POST;
         
@@ -156,6 +162,37 @@ server {
         # 两个安全设置
         add_header X-Content-Type-Options nosniff always;
         add_header Content-Security-Policy "sandbox; default-src 'none'" always;
+    }
+}
+server {
+    listen 8081;
+    listen [::]:8081;
+    server_name images.crystal-china.org;
+
+    location / { return 404; }
+
+    location ^~ /files/ {
+        if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+        alias /app/images/;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "sandbox; default-src 'none'" always;
+    }
+}
+server {
+    listen 8081;
+    listen [::]:8081;
+    server_name assets.crystal-china.org;
+    root /app/public;
+
+    # 沿用原 assets 域名的文件访问限制。
+    location ~* \.(md|ya?ml)$ { return 410; }
+    location ~* /\.(?!well-known\/) { deny all; }
+    location ~* (?:\#.*\#|\.(?:bak|conf|dist|fla|in[ci]|log|orig|psd|sh|sql|sw[op])|~)$ { deny all; }
+
+    location / {
+        expires max;
+        add_header Cache-Control "public, immutable";
+        add_header Access-Control-Allow-Origin *;
     }
 }
 NGINX
@@ -273,7 +310,12 @@ systemctl --user start crystal_china_web.service
 
 shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
 # Check stdin when the alias is invoked, including after it is saved to .bashrc.
-alias crystal_china_task="podman run --rm --pull=never \$([[ -t 0 ]] && printf -- '-it') --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,Z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
+alias crystal_china_task="podman run --rm --pull=never \$([[ -t 0 ]] && printf -- '-it') --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
+
+# 已保存的任务 alias 也必须使用共享标签，避免重新标记 Nginx 正在读取的目录。
+if task_alias_exists; then
+    sed -i '/^alias crystal_china_task=/s|/app/public:rw,Z|/app/public:rw,z|g' "$HOME/.bashrc"
+fi
 
 if ! task_alias_exists; then
     crystal_china_task db.migrate
