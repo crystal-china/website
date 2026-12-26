@@ -6,6 +6,7 @@
 # crystal_china_redis.container   | systemd-crystal_china_redis   | crystal_china_redis.service
 # crystal_china_web.container     | systemd-crystal_china_web     | crystal_china_web.service
 # crystal_china_nginx.container   | systemd-crystal_china_nginx   | crystal_china_nginx.service
+# crystal_china_patchy.container  | systemd-crystal_china_patchy  | crystal_china_patchy.service
 #
 # Default resource names: add the systemd- prefix and remove the extension.
 # Services: .container -> .service; .pod -> -pod.service; .volume -> -volume.service.
@@ -27,7 +28,7 @@
 Description=Crystal China Pod
 
 [Pod]
-PublishPort=127.0.0.1:5000:5000
+PublishPort=127.0.0.1:5000:8081
 PublishPort=127.0.0.1:5432:5432
 
 [Service]
@@ -41,13 +42,13 @@ WantedBy=default.target
 # FileName=crystal_china_nginx
 [Unit]
 Description=Crystal China Nginx
-Requires=crystal_china_web.service
-After=crystal_china_web.service
+Requires=crystal_china_web.service crystal_china_patchy.service
+After=crystal_china_web.service crystal_china_patchy.service
 
 [Container]
 Image=docker.io/library/nginx:stable-alpine
 Pod=crystal_china.pod
-# Not activated until the frontend and the Pod's HTTP port mapping are adapted.
+# Started explicitly after initialization, and at boot.
 StartWithPod=false
 Pull=missing
 Secret=crystal_china_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf
@@ -58,6 +59,31 @@ LogDriver=journald
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
+
+---
+# FileName=crystal_china_patchy
+[Unit]
+Description=Crystal China Patchy
+
+[Container]
+Image=localhost/patchy:latest
+Pod=crystal_china.pod
+StartWithPod=false
+Pull=never
+WorkingDir=/app
+LogDriver=journald
+Volume=%h/apps/patchy/config:/app/config:ro
+Volume=%h/apps/patchy/data:/app/data:rw,z
+Volume=%h/apps/patchy/locales:/app/locales:ro
+# Kemal 接收上传文件时使用的临时目录。
+Tmpfs=/tmp:rw,mode=1777
+
+[Service]
+Restart=on-failure
+RestartSec=5
 
 ---
 # FileName=crystal_china_pgdata

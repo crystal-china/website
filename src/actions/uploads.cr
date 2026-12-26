@@ -72,7 +72,7 @@ class Uploads < BrowserAction
       ext = body.dig("ext")
       if LuckyEnv.production?
         url = url
-          .sub("http://127.0.0.1:8080", "https://upload.crystal-china.org")
+          .sub("http://127.0.0.1:8080", "https://images.crystal-china.org")
           .sub("-/file", "files")
       end
 

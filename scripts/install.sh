@@ -78,7 +78,7 @@ geo $realip_remote_addr $trusted_proxy {
 # map 输入值 输出变量 {
    # 匹配值 对应结果;
    # default 默认结果;
-}
+# }
 map "$trusted_proxy:$http_x_forwarded_proto" $client_proto {
    default $scheme;
     "1:https" https;
@@ -239,7 +239,7 @@ fi
 
 web_port=
 if [[ -f "$app_dir/crystal_china.quadlets" ]]; then
-    web_port=$(sed -n 's/^PublishPort=127\.0\.0\.1:\([0-9]*\):5000$/\1/p' "$app_dir/crystal_china.quadlets")
+    web_port=$(sed -n 's/^PublishPort=127\.0\.0\.1:\([0-9]*\):\(5000\|8081\)$/\1/p' "$app_dir/crystal_china.quadlets")
 fi
 
 if [[ -z "$web_port" ]]; then
@@ -248,7 +248,7 @@ fi
 
 curl -fsSL https://raw.githubusercontent.com/crystal-china/website/master/podman/crystal_china.quadlets \
      -o "$app_dir/crystal_china.quadlets"
-sed -i "s/^PublishPort=127\\.0\\.0\\.1:5000:5000$/PublishPort=127.0.0.1:$web_port:5000/" \
+sed -i "s/^PublishPort=127\\.0\\.0\\.1:5000:8081$/PublishPort=127.0.0.1:$web_port:8081/" \
     "$app_dir/crystal_china.quadlets"
 
 # Website：显式 pull
@@ -260,6 +260,10 @@ podman pull "$image"
 # Image=docker.io/library/nginx:stable-alpine
 # Secret=my_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf
 nginx_config | podman secret create --replace crystal_china_nginx_config - >/dev/null
+# 检查 nginx 有没有语法错误。
+podman run --rm --pull=missing \
+    --secret crystal_china_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf \
+    docker.io/library/nginx:stable-alpine nginx -t
 
 # Pull=missing 本地没有才下载, 已有就继续使用, 免运行安装脚本时顺便升级数据库和 Redis.
 podman quadlet install --replace "$app_dir/crystal_china.quadlets"
@@ -282,9 +286,13 @@ if [[ ! -e "$HOME/.bash_profile" && ! -e "$HOME/.bash_login" && ! -e "$HOME/.pro
     printf '%s\n' '. "$HOME/.bashrc"' > "$HOME/.profile"
 fi
 
-systemctl --user restart crystal_china_web.service
+systemctl --user restart crystal_china-pod.service
+systemctl --user start crystal_china_web.service crystal_china_nginx.service
 
 printf '\nCrystal China is running at http://127.0.0.1:%s.\n' "$web_port"
 printf 'Point your HTTPS reverse proxy at this address.\n'
 printf 'Configuration: %s\n' "$env_file"
 printf 'Logs: journalctl --user -u crystal_china_web.service -f\n'
+if [[ -z "${TRUSTED_PROXY_CIDR:-$(sed -n 's/^TRUSTED_PROXY_CIDR=//p' "$env_file")}" ]]; then
+    printf '%s\n' 'No trusted proxy configured: client IP and HTTPS forwarding headers are ignored. For an outer reverse proxy, set TRUSTED_PROXY_CIDR in .env and rerun this installer.'
+fi
