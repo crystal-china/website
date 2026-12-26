@@ -51,14 +51,14 @@ async function paste(size, type) {
     });
 }
 
-test("allows a source above 1 MiB when conversion reduces it to the upload limit", async () => {
-    output = new Blob([new Uint8Array(MIB)], { type: "image/webp" });
+test("allows a source above 2 MiB when conversion reduces it to the upload limit", async () => {
+    output = new Blob([new Uint8Array(2 * MIB)], { type: "image/webp" });
     await paste(5 * MIB, "image/jpeg");
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls[0][0]).toBe("/uploads");
     const options = globalThis.fetch.mock.calls[0][1];
     const uploaded = options.body.get("source");
-    expect(uploaded.size).toBe(MIB);
+    expect(uploaded.size).toBe(2 * MIB);
     expect(uploaded.name).toBe("image.webp");
     expect(uploaded.type).toBe("image/webp");
     expect(options.headers["X-CSRF-TOKEN"]).toBe("csrf-token");
@@ -66,21 +66,21 @@ test("allows a source above 1 MiB when conversion reduces it to the upload limit
     expect(textarea.dispatchEvent).toHaveBeenCalledTimes(1);
 });
 
-test("rejects converted files above 1 MiB without issuing an upload", async () => {
-    output = new Blob([new Uint8Array(MIB + 1)], { type: "image/webp" });
-    await paste(2 * MIB, "image/jpeg");
+test("rejects converted files above 2 MiB without issuing an upload", async () => {
+    output = new Blob([new Uint8Array(2 * MIB + 1)], { type: "image/webp" });
+    await paste(3 * MIB, "image/jpeg");
     expect(globalThis.fetch).not.toHaveBeenCalled();
-    expect(textarea.value).toContain("Upload failed: Maximum 1MB");
+    expect(textarea.value).toContain("Upload failed: Maximum 2MB");
     expect(textarea.value).not.toContain("Uploading_");
     expect(textarea.dispatchEvent).toHaveBeenCalledTimes(1);
 });
 
 test("applies the same final limit to original files kept without conversion", async () => {
-    await paste(MIB, "image/gif");
+    await paste(2 * MIB, "image/gif");
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    await paste(MIB + 1, "image/gif");
+    await paste(2 * MIB + 1, "image/gif");
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    expect(textarea.value).toContain("Upload failed: Maximum 1MB");
+    expect(textarea.value).toContain("Upload failed: Maximum 2MB");
     expect(globalThis.createImageBitmap).not.toHaveBeenCalled();
 });
 

@@ -1,13 +1,13 @@
 require "../spec_helper"
 
 describe Uploads do
-  it "rejects files above 1 MiB before forwarding and accepts the exact size boundary for type detection" do
+  it "rejects files above 2 MiB before forwarding and accepts the exact size boundary for type detection" do
     Lucky::ProtectFromForgery.temp_config(allow_forgery_protection: false) do
       user = UserFactory.create
 
       {
-        {1024 * 1024, HTTP::Status::UNSUPPORTED_MEDIA_TYPE},
-        {1024 * 1024 + 1, HTTP::Status::PAYLOAD_TOO_LARGE},
+        {2 * 1024 * 1024, HTTP::Status::UNSUPPORTED_MEDIA_TYPE},
+        {2 * 1024 * 1024 + 1, HTTP::Status::PAYLOAD_TOO_LARGE},
       }.each do |size, expected_status|
         body = IO::Memory.new
         boundary = "upload-limit-spec"

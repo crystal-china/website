@@ -5,6 +5,7 @@
 # crystal_china_pg.container      | systemd-crystal_china_pg      | crystal_china_pg.service
 # crystal_china_redis.container   | systemd-crystal_china_redis   | crystal_china_redis.service
 # crystal_china_web.container     | systemd-crystal_china_web     | crystal_china_web.service
+# crystal_china_nginx.container   | systemd-crystal_china_nginx   | crystal_china_nginx.service
 #
 # Default resource names: add the systemd- prefix and remove the extension.
 # Services: .container -> .service; .pod -> -pod.service; .volume -> -volume.service.
@@ -16,7 +17,7 @@
 # Podman uses --- to separate the contents of individual files in .quadlets.
 # Each # FileName=<name> must appear within the section it names.
 #
-# Export the five files without reloading systemd:
+# Export the files without reloading systemd:
 # XDG_CONFIG_HOME="$PWD/quadlet-export" \
 #   podman quadlet install --reload-systemd=false podman/crystal_china.quadlets
 # Output directory: quadlet-export/containers/systemd/
@@ -35,6 +36,28 @@ RestartSec=5
 
 [Install]
 WantedBy=default.target
+
+---
+# FileName=crystal_china_nginx
+[Unit]
+Description=Crystal China Nginx
+Requires=crystal_china_web.service
+After=crystal_china_web.service
+
+[Container]
+Image=docker.io/library/nginx:stable-alpine
+Pod=crystal_china.pod
+# Not activated until the frontend and the Pod's HTTP port mapping are adapted.
+StartWithPod=false
+Pull=missing
+Secret=crystal_china_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf
+Volume=%h/apps/patchy/data/files:/app/images:ro,z
+LogDriver=journald
+
+[Service]
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=900
 
 ---
 # FileName=crystal_china_pgdata

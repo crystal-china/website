@@ -1,5 +1,5 @@
 class Uploads < BrowserAction
-  MAX_UPLOAD_SIZE = 1024 * 1024
+  MAX_UPLOAD_SIZE = 2 * 1024 * 1024
 
   ALLOWED_IMAGE_TYPES = {
     "image/jpeg",

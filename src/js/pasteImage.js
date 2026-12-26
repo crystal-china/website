@@ -2,7 +2,7 @@ import t from "./i18n.js";
 import convertToWebp from "./convertToWebp.js";
 
 const MAX_SOURCE_SIZE = 5 * 1024 * 1024;
-const MAX_UPLOAD_SIZE = 1024 * 1024;
+const MAX_UPLOAD_SIZE = 2 * 1024 * 1024;
 
 function pasteImage(textarea) {
     textarea.addEventListener("paste", async (event) => {
