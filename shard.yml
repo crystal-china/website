@@ -29,7 +29,7 @@ dependencies:
   lucky_task:
     github: luckyframework/lucky_task
     brnach:  main
-    # version: ~> 0.3.0
+    version: ~> 0.3.0
   authentic:
     github: luckyframework/authentic
     # version: '>= 1.0.1, < 2.0.0'
@@ -41,6 +41,7 @@ dependencies:
     github: crystal-china/baked_file_system_mounter
   tartrazine:
     github: ralsina/tartrazine
+    version: ~> 0.27.2
   markd:
     github: icyleaf/markd
   sanitize:

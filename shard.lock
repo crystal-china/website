@@ -5,15 +5,15 @@ version: 2.0
 shards:
   agate:
     git: https://gitlab.com/bjjb/agate.git
-    version: 0.1.2
+    version: 0.2.0
 
   authentic:
     git: https://github.com/luckyframework/authentic.git
     version: 1.0.2+git.commit.dea391d67eee80e4f97d3788224dceb1534af2c8
 
-  avram:
+  avram: # Overridden
     git: https://github.com/luckyframework/avram.git
-    version: 1.5.0+git.commit.51c374306bd8d6b1600db7f9a0a5fe6492f86d66
+    version: 1.5.0+git.commit.c58577941a68b4ebe510dbd801c6bcee92870ceb
 
   backtracer:
     git: https://github.com/sija/backtracer.cr.git
@@ -57,7 +57,7 @@ shards:
 
   crimage:
     git: https://github.com/naqvis/crimage.git
-    version: 1.0.5+git.commit.7d3244a3850646e3d398cef071f7c3e3f52c7518
+    version: 1.0.6+git.commit.cfe6f28ede1f974fba916fa8527e8fbfda4fd56d
 
   cron_parser:
     git: https://github.com/kostya/cron_parser.git
@@ -85,7 +85,7 @@ shards:
 
   docopt:
     git: https://github.com/ralsina/docopt.cr.git
-    version: 1.5.0
+    version: 0.4.0
 
   email:
     git: https://github.com/arcage/crystal-email.git
@@ -101,7 +101,7 @@ shards:
 
   hansa:
     git: https://github.com/ralsina/hansa.git
-    version: 0.2.1
+    version: 0.1.6
 
   html5:
     git: https://github.com/naqvis/crystal-html5.git
@@ -111,9 +111,9 @@ shards:
     git: https://github.com/crystal-community/jwt.git
     version: 2.2.0
 
-  lucky:
+  lucky: # Overridden
     git: https://github.com/luckyframework/lucky.git
-    version: 1.5.0+git.commit.039d5e084a62613e74501a8e380932a3bb385850
+    version: 1.5.0+git.commit.8aa04dc0bf380d0cc744f96adbef3122b8d46ac6
 
   lucky_cache:
     git: https://github.com/luckyframework/lucky_cache.git
@@ -131,9 +131,9 @@ shards:
     git: https://github.com/luckyframework/lucky_router.git
     version: 0.6.3
 
-  lucky_task:
+  lucky_task: # Overridden
     git: https://github.com/luckyframework/lucky_task.git
-    version: 0.3.0
+    version: 0.3.0+git.commit.08222fd525f6030952906afd8bfd9ee3f6d8c9eb
 
   lucky_template:
     git: https://github.com/luckyframework/lucky_template.git
@@ -185,7 +185,7 @@ shards:
 
   tartrazine:
     git: https://github.com/ralsina/tartrazine.git
-    version: 0.27.2
+    version: 0.26.4
 
   teeplate:
     git: https://github.com/luckyframework/teeplate.git
