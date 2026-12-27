@@ -1,8 +1,6 @@
-# Configuration file             | Pod/container/volume name    | systemd service
+# Configuration file             | Pod/container name           | systemd service
 # ------------------------------ | ---------------------------- | -----------------------------------
 # crystal_china.pod              | systemd-crystal_china         | crystal_china-pod.service
-# crystal_china_public.volume     | crystal_china_public          | crystal_china_public-volume.service
-# crystal_china_pgdata.volume     | crystal_china_pgdata          | crystal_china_pgdata-volume.service
 # crystal_china_pg.container      | systemd-crystal_china_pg      | crystal_china_pg.service
 # crystal_china_redis.container   | systemd-crystal_china_redis   | crystal_china_redis.service
 # crystal_china_web.container     | systemd-crystal_china_web     | crystal_china_web.service
@@ -10,8 +8,10 @@
 # crystal_china_patchy.container  | systemd-crystal_china_patchy  | crystal_china_patchy.service
 #
 # Default resource names: add the systemd- prefix and remove the extension.
-# Services: .container -> .service; .pod -> -pod.service; .volume -> -volume.service.
-# VolumeName= overrides the default volume names above.
+# Services: .container -> .service; .pod -> -pod.service.
+#
+# Named volumes (automatically created on first use):
+# crystal_china_public: Website public files; crystal_china_pgdata: PostgreSQL data.
 #
 # Every section in a .quadlets file must include # FileName=<name>.
 # This is not an optional default. Podman does not infer these filenames
@@ -88,22 +88,6 @@ Restart=on-failure
 RestartSec=5
 
 ---
-# FileName=crystal_china_public
-[Unit]
-Description=Crystal China Public Files
-
-[Volume]
-VolumeName=crystal_china_public
-
----
-# FileName=crystal_china_pgdata
-[Unit]
-Description=Crystal China PostgreSQL Data
-
-[Volume]
-VolumeName=crystal_china_pgdata
-
----
 # FileName=crystal_china_pg
 [Unit]
 Description=Crystal China PostgreSQL
@@ -112,7 +96,7 @@ Description=Crystal China PostgreSQL
 Image=docker.io/groonga/pgroonga:4.1.0-debian-18
 Pod=crystal_china.pod
 EnvironmentFile=%h/apps/crystal_china_production/.env
-Volume=crystal_china_pgdata.volume:/var/lib/postgresql
+Volume=crystal_china_pgdata:/var/lib/postgresql
 Pull=missing
 HealthCmd=psql -w -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -c 'SELECT 1'
 HealthInterval=10s
