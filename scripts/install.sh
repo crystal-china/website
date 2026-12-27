@@ -38,50 +38,16 @@ task_alias_exists() {
 }
 
 nginx_config() {
-    # 提取一个 IP，例如：192.168.1.10/32;
-    local proxy=${TRUSTED_PROXY_CIDR:-$(sed -n 's/^TRUSTED_PROXY_CIDR=//p' "$env_file")}
+    cat <<'NGINX'
+# 只适用于回环发布端口和可信 Pod 网络；外层代理必须覆盖 IP 和协议头。
+# 宿主机进程及可直连 Pod 的容器均视为可信，不能直接将入口开放到公网。
+set_real_ip_from 0.0.0.0/0;
+set_real_ip_from ::/0;
+real_ip_header X-Forwarded-For;
 
-    case "$proxy" in
-        # 匹配 ipv4, ipv6 以及 CIDR
-        *[!0-9a-fA-F:./]*|0.0.0.0/0|::/0)
-            fail 'TRUSTED_PROXY_CIDR must be a trusted proxy IP address or CIDR.' ;;
-    esac
-
-    local proxy_config trusted_proxy_entry config
-
-    # 两个判断一个控制相信谁提供的 IP，另一个控制相信谁提供的 HTTPS 信息。
-    if [[ -n "$proxy" ]]; then
-        # 例如：
-        # real_ip_header X-Forwarded-For; # 告诉 nginx, 从X-Forwarded-For 获取真实 IP，下一个条件一起配合工作
-        # set_real_ip_from 192.168.1.10/32; # 但必须来自可信的 192.168.1.10 号码段。
-        # 这一步，$remote_addr 已经被 realip 模块替换成了客户端 IP，$realip_remote_addr 保持原始的 $remote_addr, 即：上一跳地址。
-        proxy_config="real_ip_header X-Forwarded-For;
-set_real_ip_from $proxy;"
-
-        # 例如：192.168.1.10/32 1;
-        trusted_proxy_entry="$proxy 1;"
-    else
-        proxy_config=
-        trusted_proxy_entry=
-    fi
-
-    config=$(cat <<'NGINX'
-@PROXY_CONFIG@
-
-# 原始 ip （上一跳）是本地地址，trusted_proxy 设定为 1
-geo $realip_remote_addr $trusted_proxy {
-    default 0;
-    @TRUSTED_PROXY_ENTRY@
-}
-
-# 类似于 Crystal 里面的 case ... when
-# map 输入值 输出变量 {
-   # 匹配值 对应结果;
-   # default 默认结果;
-# }
-map "$trusted_proxy:$http_x_forwarded_proto" $client_proto {
-   default $scheme;
-    "1:https" https;
+map $http_x_forwarded_proto $client_proto {
+    default $scheme;
+    https https;
 }
 
 # 创建名为 image_uploads 的限频 zone，按用户 IP 分开记录，平均每分钟允许 10 次。
@@ -196,10 +162,6 @@ server {
     }
 }
 NGINX
-          )
-    config=${config//@PROXY_CONFIG@/$proxy_config}
-    config=${config//@TRUSTED_PROXY_ENTRY@/$trusted_proxy_entry}
-    printf '%s\n' "$config"
 }
 
 [[ $EUID -ne 0 ]] || fail 'Run this script as your deployment user, not root.'
@@ -270,7 +232,6 @@ APP_DOMAIN=${domain%/}
 ASSET_HOST=
 SUPER_ADMIN_EMAIL=${SUPER_ADMIN_EMAIL:-}
 TZ=${TZ:-UTC}
-TRUSTED_PROXY_CIDR=${TRUSTED_PROXY_CIDR:-}
 EOF
 fi
 
@@ -335,6 +296,3 @@ printf '\nCrystal China is running at http://127.0.0.1:%s.\n' "$web_port"
 printf 'Point your HTTPS reverse proxy at this address.\n'
 printf 'Configuration: %s\n' "$env_file"
 printf 'Logs: journalctl --user -u crystal_china_web.service -f\n'
-if [[ -z "${TRUSTED_PROXY_CIDR:-$(sed -n 's/^TRUSTED_PROXY_CIDR=//p' "$env_file")}" ]]; then
-    printf '%s\n' 'No trusted proxy configured: client IP and HTTPS forwarding headers are ignored. For an outer reverse proxy, set TRUSTED_PROXY_CIDR in .env and rerun this installer.'
-fi
