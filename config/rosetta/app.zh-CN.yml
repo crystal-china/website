@@ -9,6 +9,7 @@ zh-CN:
         branding: 站点信息
         clear_password: 清除已保存的 SMTP 密码
         defaults_help: 图片、联系邮箱和源码地址未设置时填入默认值，保存后生效；清空后保存则隐藏对应内容。
+        docs_repository_help: 填写公开的 HTTP(S) Git 克隆地址，清空后不使用仓库。保存只记录地址，不执行克隆或同步。
         links_help: 每行一个链接，按行的顺序显示；全部留空或移除可隐藏所有图标。
         mail: 邮件发送
         mail_help: 填写 SMTP 服务器、端口和发件邮箱后启用；服务器需支持 STARTTLS。

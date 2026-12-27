@@ -59,6 +59,10 @@ describe "Admin site settings" do
       logo_input["value"].should eq(Space::DEFAULT_LOGO_PATH)
       email_input["value"].should eq(Space::DEFAULT_CONTACT_EMAIL)
       form.xpath_node(".//input[@name='space:source_url']").not_nil!["value"].should eq(Space::DEFAULT_SOURCE_URL)
+      form.xpath_node(".//input[@name='space:docs_repository_url'][@type='url']").not_nil!["value"].should eq(Space::DEFAULT_DOCS_REPOSITORY_URL)
+      form.content.should contain(locale == "en" ? "Documentation repository URL" : "文档仓库地址")
+      form.content.should contain(locale == "en" ? "Saving only stores the address" : "保存只记录地址")
+      mail_form.xpath_node(".//input[@name='space:docs_repository_url']").should be_nil
       form.xpath_node(".//input[@name='space:show_source_link']").should be_nil
       tls_options.size.should eq(1)
       tls_options.first.content.should eq("STARTTLS")
@@ -88,6 +92,7 @@ describe "Admin site settings" do
       space.logo_url.should be_nil
       space.contact_email.should be_nil
       space.source_url.should be_nil
+      space.docs_repository_url.should be_nil
       space.footer_links.should be_nil
     end
   end
@@ -359,6 +364,94 @@ describe "Admin site settings" do
     document.xpath_node("//input[@name='space:source_url']").not_nil!["value"].should eq("")
     document.xpath_node("//header//nav//a[@href='https://example.com/source']").should be_nil
     document.xpath_node("//header//nav//a[@href='#{Space::DEFAULT_SOURCE_URL}']").should be_nil
+  end
+
+  it "persists the displayed default repository only when it is submitted" do
+    admin = UserFactory.create &.email("settings-admin@example.com")
+
+    response = ApiClient.new.put(
+      "/admin/settings?backdoor_user_id=#{admin.id}",
+      space: {docs_repository_url: Space::DEFAULT_DOCS_REPOSITORY_URL}
+    )
+
+    response.status_code.should eq(200)
+    Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq(Space::DEFAULT_DOCS_REPOSITORY_URL)
+  end
+
+  it "saves HTTP and HTTPS repository URLs, preserves omitted values and keeps explicit clearing blank" do
+    admin = UserFactory.create &.email("settings-admin@example.com")
+    client = ApiClient.new
+    path = "/admin/settings?backdoor_user_id=#{admin.id}"
+
+    {
+      "http://example.com/docs.git",
+      "https://token@example.com/docs.git",
+      "https://user:password@example.com/docs.git",
+      "https://example.com/docs.git",
+    }.each do |url|
+      response = client.put(path, space: {docs_repository_url: " #{url} "})
+
+      response.status_code.should eq(200)
+      Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq(url)
+      XML.parse_html(response.body).xpath_node("//input[@name='space:docs_repository_url']").not_nil!["value"].should eq(url)
+    end
+
+    client.put(path, space: {name: "Updated name"})
+    Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq("https://example.com/docs.git")
+
+    response = client.put(path, space: {docs_repository_url: "   "})
+
+    response.status_code.should eq(200)
+    Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq("")
+    XML.parse_html(response.body).xpath_node("//input[@name='space:docs_repository_url']").not_nil!["value"].should eq("")
+    XML.parse_html(client.get(path).body).xpath_node("//input[@name='space:docs_repository_url']").not_nil!["value"].should eq("")
+  end
+
+  it "rejects non-HTTP repository URLs and missing hosts without saving other changes" do
+    admin = UserFactory.create &.email("settings-admin@example.com")
+    space = UpdateSpaceSettings.update!(
+      Space::BaseQuery.find(Space::DEFAULT_ID),
+      docs_repository_url: "https://example.com/docs.git"
+    )
+
+    {
+      "git@example.com:docs.git",
+      "ssh://example.com/docs.git",
+      "file:///tmp/docs",
+      "/relative/docs",
+      "https://",
+    }.each do |url|
+      response = ApiClient.new.put(
+        "/admin/settings?backdoor_user_id=#{admin.id}&locale=en",
+        space: {docs_repository_url: url, name: "must-not-save"}
+      )
+      document = XML.parse_html(response.body)
+
+      response.status_code.should eq(200)
+      document.xpath_node("//form[@id='site-settings-form']//*[contains(@class, 'error')]").should_not be_nil
+      document.content.should contain("must be an http or https URL with a hostname")
+      document.xpath_node("//input[@name='space:docs_repository_url']").not_nil!["value"].should eq(url)
+      space = space.reload
+      space.docs_repository_url.should eq("https://example.com/docs.git")
+      space.name.should eq("Crystal 中文社区")
+    end
+  end
+
+  it "keeps a cleared repository input blank when another field fails validation" do
+    admin = UserFactory.create &.email("settings-admin@example.com")
+    space = UpdateSpaceSettings.update!(
+      Space::BaseQuery.find(Space::DEFAULT_ID),
+      docs_repository_url: "https://example.com/docs.git"
+    )
+
+    response = ApiClient.new.put(
+      "/admin/settings?backdoor_user_id=#{admin.id}",
+      space: {docs_repository_url: "", name: " "}
+    )
+
+    response.status_code.should eq(200)
+    XML.parse_html(response.body).xpath_node("//input[@name='space:docs_repository_url']").not_nil!["value"].should eq("")
+    space.reload.docs_repository_url.should eq("https://example.com/docs.git")
   end
 
   it "saves SMTP settings without returning the password or accepting encrypted credentials from the browser" do

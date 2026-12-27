@@ -28,6 +28,7 @@ en:
     date: Date
     descendants_count: Comment branch descendant count
     doc_id: Document
+    docs_repository_url: Documentation repository URL
     edited_at: Edited at
     email: Email
     email_from: Sender email

@@ -3,10 +3,11 @@ class UpdateSpaceSettings < Space::SaveOperation
     name,
     logo_url,
     contact_email,
-    source_url
+    source_url,
+    docs_repository_url
   )
 
-  # 保存站点信息 Tab 的名称、图片、联系邮箱、源码入口和 Footer 链接。
+  # 保存站点信息 Tab 的名称、图片、联系邮箱、源码入口、文档仓库和 Footer 链接。
   before_save do
     normalize_site_fields
     validate_site_fields
@@ -34,6 +35,10 @@ class UpdateSpaceSettings < Space::SaveOperation
     if (value = source_url.value)
       source_url.value = value.strip
     end
+
+    if (value = docs_repository_url.value)
+      docs_repository_url.value = value.strip
+    end
   end
 
   private def validate_site_fields : Nil
@@ -45,6 +50,10 @@ class UpdateSpaceSettings < Space::SaveOperation
 
     if (url = source_url.value) && !url.blank? && !http_url?(url)
       source_url.add_error r("validations.site_http_url").t
+    end
+
+    if (url = docs_repository_url.value) && url.present? && !http_url?(url)
+      docs_repository_url.add_error r("validations.site_http_url").t
     end
 
     unless contact_email.value.to_s.blank?

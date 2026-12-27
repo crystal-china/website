@@ -28,6 +28,7 @@ zh-CN:
     date: 日期
     descendants_count: 评论分支后代数量
     doc_id: 文档
+    docs_repository_url: 文档仓库地址
     edited_at: 编辑时间
     email: 电子邮件
     email_from: 发件邮箱

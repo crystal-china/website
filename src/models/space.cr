@@ -1,8 +1,9 @@
 class Space < BaseModel
-  DEFAULT_ID            = 1_i64
-  DEFAULT_LOGO_PATH     = "svgs/crystal-china.svg"
-  DEFAULT_CONTACT_EMAIL = "admin@crystal-china.org"
-  DEFAULT_SOURCE_URL    = "https://github.com/crystal-china/website"
+  DEFAULT_ID                  = 1_i64
+  DEFAULT_LOGO_PATH           = "svgs/crystal-china.svg"
+  DEFAULT_CONTACT_EMAIL       = "admin@crystal-china.org"
+  DEFAULT_SOURCE_URL          = "https://github.com/crystal-china/website"
+  DEFAULT_DOCS_REPOSITORY_URL = "https://github.com/crystal-china/docs.git"
 
   enum SmtpTlsMode
     Starttls = 1
@@ -48,6 +49,8 @@ class Space < BaseModel
     column logo_url : String?, allow_blank: true
     column contact_email : String?, allow_blank: true
     column source_url : String?, allow_blank: true
+    # NULL 使用默认文档仓库，空字符串表示不使用仓库。
+    column docs_repository_url : String?, allow_blank: true
     # NULL 使用默认链接，空数组隐藏全部链接；数组顺序就是展示顺序。
     column footer_links : Array(Space::FooterLink)?, serialize: true
     column smtp_host : String?

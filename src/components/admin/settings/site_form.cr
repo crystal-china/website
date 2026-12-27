@@ -13,6 +13,7 @@ class Admin::Settings::SiteForm < BaseComponent
       hx_push_url: "false"
     ) do
       render_branding_fields
+      render_docs_repository_fields
       render_footer_link_fields
 
       div class: "flex justify-end border-t border-gray-200 pt-5" do
@@ -62,6 +63,19 @@ class Admin::Settings::SiteForm < BaseComponent
           &.url_input(value: operation.source_url.value || Space::DEFAULT_SOURCE_URL)
         )
       end
+    end
+  end
+
+  private def render_docs_repository_fields : Nil
+    section class: "space-y-4 border-t border-gray-200 pt-5" do
+      mount(
+        Shared::Field,
+        attribute: operation.docs_repository_url,
+        label_text: r("fields.docs_repository_url").t,
+        &.url_input(value: operation.docs_repository_url.value || Space::DEFAULT_DOCS_REPOSITORY_URL)
+      )
+
+      para r(".docs_repository_help").t, class: "m-0 text-sm text-gray-600"
     end
   end
 

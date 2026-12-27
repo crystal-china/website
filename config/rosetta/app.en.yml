@@ -9,6 +9,7 @@ en:
         branding: Site information
         clear_password: Clear saved SMTP password
         defaults_help: The logo, contact email and source URL use defaults until saved. Clear one to hide it.
+        docs_repository_help: Public HTTP(S) Git clone URL. Clear to disable. Saving only stores the address; it does not clone or sync documents.
         links_help: One link per row, in display order. Leave all rows blank or remove them to hide all icons.
         mail: Outgoing email
         mail_help: Enter the SMTP host, port and sender address to enable email. The server must support STARTTLS.
