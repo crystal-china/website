@@ -7,7 +7,7 @@ class AddDocsRepositoryUrlToSpaces::V20261227171830 < Avram::Migrator::Migration
 
   def rollback : Nil
     alter :spaces do
-      remove docs_repository_url
+      remove :docs_repository_url
     end
   end
 end
