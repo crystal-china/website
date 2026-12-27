@@ -4,7 +4,7 @@ en:
     docs:
       setup:
         already_cloned: A documentation repository already exists. It was not cloned again or changed.
-        clone_failed: 'The repository URL was saved, but cloning failed: %{message}'
+        clone_failed: 'The repository URL was saved, but cloning or document indexing failed: %{message}'
         cloned: Documentation repository cloned.
         incomplete_repository: The repository was cloned, but navigation.yml or index.md is missing. Add the required files to the repository.
         repository_required: The documentation repository URL is empty. Enter an address before cloning.
@@ -267,6 +267,9 @@ en:
     version_label:
       edited_by: Edited by %{name}
       unknown_editor: Editor unknown
+
+  doc_content:
+    incomplete_directory: The Markdown directory is incomplete; existing documents will not be marked missing.
 
   doc_layout:
     comments_invitation: Share your thoughts, questions and suggestions in the comments

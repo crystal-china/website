@@ -116,6 +116,9 @@ describe "Documentation repository setup" do
   it "saves only the URL and clones the remote default branch in one submission" do
     super_admin = UserFactory.create &.email("docs-admin@example.com")
     DocRepository.setup_spec_remote = setup_spec_remote
+    commit_setup_spec_remote(files: {
+      "unvisited.md" => "# CloneSearchNeedle\n",
+    })
 
     response = ApiClient.new.post(
       "/admin/docs?backdoor_user_id=#{super_admin.id}&locale=en",
@@ -127,6 +130,12 @@ describe "Documentation repository setup" do
     space.docs_repository_url.should eq("https://example.com/docs.git")
     space.name.should eq("Crystal 中文社区")
     File.read("public/markdowns/index.md").should eq("# Cloned document\n")
+    unvisited = DocQuery.new.path_index("/docs/unvisited").first
+    unvisited.view_count.should eq(0)
+    CommentSectionQuery.new.doc_id(unvisited.id).first.source_title.should eq("/docs/unvisited")
+    search = ApiClient.new.get("/htmx/search?scope=docs&q=CloneSearchNeedle&backdoor_user_id=#{super_admin.id}")
+    search.status_code.should eq(200)
+    search.body.should contain(%(href="/docs/unvisited"))
     Agate::Repository.open(MarkdownFile::ROOT) do |repository|
       repository.head.name.should eq("refs/heads/documentation")
     end
@@ -179,7 +188,7 @@ describe "Documentation repository setup" do
     response.status_code.should eq(303)
     Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq("https://example.com/docs.git")
     File.read("public/markdowns/existing.md").should eq("Keep this file\n")
-    follow_doc_setup(response, super_admin).body.should contain("The repository URL was saved, but cloning failed:")
+    follow_doc_setup(response, super_admin).body.should contain("The repository URL was saved, but cloning or document indexing failed:")
   end
 
   it "does not offer or repeat cloning for an existing incomplete repository" do
@@ -264,6 +273,62 @@ describe "Documentation repository setup" do
     end
   end
 
+  it "indexes unvisited documents and updates comment source titles when only navigation changes" do
+    admin = UserFactory.create &.role(User::Role::Admin)
+    url = setup_spec_remote
+    commit_setup_spec_remote(files: {
+      "navigation.yml" => "- path: /docs/index\n  title: Home\n- path: /docs/existing\n  title: Original source title\n",
+      "existing.md"    => "# Existing document body\n",
+    })
+    DocRepository.clone(url: url)
+    ApiClient.new.get("/docs/existing?locale=en").status_code.should eq(200)
+    doc = DocQuery.new.path_index("/docs/existing").first
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    comment = CreateComment.create!(user_id: admin.id, comment_section_id: section.id, content: "SourceTitleSearchNeedle")
+    commit_setup_spec_remote(files: {
+      "navigation.yml" => "- path: /docs/index\n  title: Home\n- path: /docs/existing\n  title: Updated source title\n- path: /docs/unvisited\n  title: Unvisited chapter\n",
+      "unvisited.md"   => "# SyncSearchNeedle\n",
+    })
+
+    response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
+
+    response.status_code.should eq(303)
+    unvisited = DocQuery.new.path_index("/docs/unvisited").first
+    unvisited.view_count.should eq(0)
+    unvisited.content.should eq("# SyncSearchNeedle\n")
+    CommentSectionQuery.new.doc_id(unvisited.id).first.source_title.should eq("Unvisited chapter")
+    doc.reload.content_updated_at.should eq(doc.content_updated_at)
+    doc.reload.updated_at.should eq(doc.updated_at)
+    section.reload.source_title.should eq("Updated source title")
+    section.reload.updated_at.should eq(section.updated_at)
+
+    search = ApiClient.new.get("/htmx/search?scope=docs&q=SyncSearchNeedle&backdoor_user_id=#{admin.id}")
+    search.status_code.should eq(200)
+    search.body.should contain(%(href="/docs/unvisited"))
+    search = ApiClient.new.get("/htmx/search?scope=docs&q=SourceTitleSearchNeedle&backdoor_user_id=#{admin.id}")
+    search.status_code.should eq(200)
+    search.body.should contain(%(href="/comments/#{comment.id}"))
+    search.body.should contain("Updated source title")
+    search.body.should_not contain("Original source title")
+  end
+
+  it "does not mark existing documents missing when navigation or Markdown files are absent" do
+    doc = SaveDoc.create!(path_index: "/docs/keep", content: "Keep existing content")
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    Dir.mkdir("public/markdowns")
+    File.write("public/markdowns/index.md", "# Incomplete repository\n")
+
+    expect_raises(DocContent::IncompleteDirectoryError) { DocContent.sync_all }
+    doc.reload.content.should eq("Keep existing content")
+    section.reload.target_available?.should be_true
+
+    File.delete("public/markdowns/index.md")
+    File.write(DocNavigation::CONFIG_PATH, "[]\n")
+    expect_raises(DocContent::IncompleteDirectoryError) { DocContent.sync_all }
+    doc.reload.content.should eq("Keep existing content")
+    section.reload.target_available?.should be_true
+  end
+
   it "links to the configured GitHub repository and actual branch on full and partial document pages" do
     url = setup_spec_remote
     commit_setup_spec_remote(files: {"install/guide.md" => "# Installation guide\n"})
@@ -310,7 +375,23 @@ describe "Documentation repository setup" do
     DocNavigation.pages_by_path.should be(pages_by_path)
   end
 
-  it "refreshes navigation and content after sync even with the same modification time for full and partial responses" do
+  it "refreshes all navigation caches when file content changes but the modification time does not" do
+    Dir.mkdir("public/markdowns")
+    File.write(DocNavigation::CONFIG_PATH, "- path: /docs/index\n  title: Before\n")
+    DocNavigation.load
+    modified_at = File.info(DocNavigation::CONFIG_PATH).modification_time
+    File.write(DocNavigation::CONFIG_PATH, "- path: /docs/index\n  title: After\n- path: /docs/added\n  title: Added\n")
+    File.utime(modified_at, modified_at, DocNavigation::CONFIG_PATH)
+
+    DocNavigation.load
+
+    DocNavigation.navigation.map(&.title).should eq(["After", "Added"])
+    DocNavigation.pages.map(&.path).should eq(["/docs/index", "/docs/added"])
+    DocNavigation.pages_by_path["/docs/index"].title.should eq("After")
+    DocNavigation.pages_by_path["/docs/added"].title.should eq("Added")
+  end
+
+  it "refreshes navigation and content after sync for full and partial responses" do
     admin = UserFactory.create &.role(User::Role::Admin)
     DocRepository.clone(url: setup_spec_remote)
     ApiClient.new.get("/docs/index?locale=en").status_code.should eq(200)
@@ -319,7 +400,6 @@ describe "Documentation repository setup" do
 
     {"full", "partial"}.each do |request_type|
       DocNavigation.load
-      modified_at = File.info(DocNavigation::CONFIG_PATH).modification_time
       previous_title = DocNavigation.pages_by_path["/docs/index"].title
       title = "#{request_type} updated title"
       body = "#{request_type} updated document body"
@@ -331,9 +411,6 @@ describe "Documentation repository setup" do
       response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
       response.status_code.should eq(303)
       response.headers["Location"].should eq("/docs/index")
-      # A changed file must invalidate the cache even if its timestamp was preserved.
-      File.utime(modified_at, modified_at, DocNavigation::CONFIG_PATH)
-      File.info(DocNavigation::CONFIG_PATH).modification_time.should eq(modified_at)
       page = ApiClient.new.headers("HX-Request-Type": request_type).get("/docs/index?locale=en")
       document = XML.parse_html(page.body)
 
@@ -454,6 +531,11 @@ describe "Documentation repository setup" do
       page.body.should contain("#{step} document") unless step == "deleted"
 
       preserved_doc = DocQuery.new.path_index("/docs/preserved").first
+      if step == "deleted"
+        preserved_doc.content.should be_nil
+      else
+        preserved_doc.content.to_s.should contain("#{step} document")
+      end
       preserved_doc.id.should eq(doc.id)
       DocQuery.new.path_index("/docs/preserved").select_count.should eq(1)
       preserved_doc.created_at.should eq(original_doc.created_at)
@@ -461,6 +543,7 @@ describe "Documentation repository setup" do
       preserved_doc.score.should eq(original_doc.score)
       preserved_doc.reaction_counts.to_json.should eq(original_doc.reaction_counts.to_json)
       preserved_section = CommentSectionQuery.new.doc_id(doc.id).first
+      preserved_section.target_available?.should eq(step != "deleted")
       preserved_section.id.should eq(section.id)
       CommentSectionQuery.new.doc_id(doc.id).select_count.should eq(1)
       preserved_section.floor_counter.should eq(original_section.floor_counter)
@@ -473,6 +556,13 @@ describe "Documentation repository setup" do
       CommentQuery.find(reply.id).root_id.should eq(root.id)
       ReactionQuery.new.doc_id(doc.id).id.asc_order.map(&.id).should eq(doc_reaction_ids)
       ReactionQuery.new.comment_id(root.id).id.asc_order.map(&.id).should eq(comment_reaction_ids)
+
+      search = ApiClient.new.get("/htmx/search?scope=docs&q=document&backdoor_user_id=#{admin.id}")
+      if step == "deleted"
+        search.body.should_not contain(%(href="/docs/preserved"))
+      else
+        search.body.should contain(%(href="/docs/preserved"))
+      end
     end
 
     comments = ApiClient.new.get("/htmx/comments?comment_section_id=#{section.id}")

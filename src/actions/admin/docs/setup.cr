@@ -18,6 +18,7 @@ class Admin::Docs::Setup < SuperAdminAction
         else
           DocRepository.clone(url: url)
           if DocSetup.missing_files.empty?
+            DocContent.sync_all
             flash.success = r(".cloned").t
           else
             flash.failure = r(".incomplete_repository").t
@@ -36,8 +37,8 @@ class Admin::Docs::Setup < SuperAdminAction
         )
       end
     end
-  rescue error : Agate::Error | File::Error
-    # 克隆失败
+  rescue error : Agate::Error | File::Error | DocContent::IncompleteDirectoryError | PQ::PQError | YAML::ParseException
+    # 克隆或内容同步失败
     flash.failure = r(".clone_failed").t(message: error.message.to_s)
 
     redirect to: ::Docs::Markdowns.with(requested_path: "index")

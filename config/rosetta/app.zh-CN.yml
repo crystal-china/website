@@ -4,7 +4,7 @@ zh-CN:
     docs:
       setup:
         already_cloned: 文档仓库已存在，未重复克隆或修改现有文件。
-        clone_failed: 仓库地址已保存，但克隆失败：%{message}
+        clone_failed: 仓库地址已保存，但克隆或文档搜索内容同步失败：%{message}
         cloned: 文档仓库克隆成功。
         incomplete_repository: 仓库已克隆，但缺少 navigation.yml 或 index.md，请在仓库中补齐必要文件。
         repository_required: 文档仓库地址为空，请填写地址后再克隆。
@@ -265,6 +265,9 @@ zh-CN:
     version_label:
       edited_by: 由 %{name} 编辑
       unknown_editor: 编辑者未知
+
+  doc_content:
+    incomplete_directory: Markdown 目录不完整，不会将现有文档标记为缺失。
 
   doc_layout:
     comments_invitation: 欢迎在评论区留下你的见解、问题或建议
