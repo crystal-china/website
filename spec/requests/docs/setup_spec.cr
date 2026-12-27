@@ -34,6 +34,26 @@ private def setup_spec_remote(*, include_home : Bool = true) : String
   "file://#{directory}"
 end
 
+private def commit_setup_spec_remote(*, files : Hash(String, String), deleted_files : Array(String) = [] of String) : Nil
+  Agate::Repository.open("remote") do |repository|
+    index = repository.index
+    files.each do |path, content|
+      target = Path["remote", path]
+      Dir.mkdir_p(target.parent)
+      File.write(target, content)
+      index.add(path)
+    end
+    deleted_files.each do |path|
+      File.delete(Path["remote", path])
+      index.remove(path)
+    end
+    index.write
+    tree = Agate::Tree.lookup(repository, index.write_tree)
+    author = Agate::Signature.create("Docs Test", "docs@example.com", Time.utc)
+    Agate::Commit.create(repository, "Update documentation", tree, author, author, [repository.last_commit])
+  end
+end
+
 private def follow_doc_setup(response : HTTP::Client::Response, user : User, locale : String = "en") : HTTP::Client::Response
   headers = HTTP::Headers.new
   HTTP::Cookies.from_server_headers(response.headers).add_request_headers(headers)
@@ -102,7 +122,7 @@ describe "Documentation repository setup" do
       space: {docs_repository_url: " https://example.com/docs.git ", name: "must-not-change"}
     )
 
-    response.status_code.should eq(302)
+    response.status_code.should eq(303)
     space = Space::BaseQuery.find(Space::DEFAULT_ID)
     space.docs_repository_url.should eq("https://example.com/docs.git")
     space.name.should eq("Crystal 中文社区")
@@ -122,7 +142,7 @@ describe "Documentation repository setup" do
       space: {docs_repository_url: " "}
     )
 
-    response.status_code.should eq(302)
+    response.status_code.should eq(303)
     Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq("")
     Dir.exists?("public/markdowns").should be_false
     page = follow_doc_setup(response, super_admin)
@@ -156,7 +176,7 @@ describe "Documentation repository setup" do
       space: {docs_repository_url: "https://example.com/docs.git"}
     )
 
-    response.status_code.should eq(302)
+    response.status_code.should eq(303)
     Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should eq("https://example.com/docs.git")
     File.read("public/markdowns/existing.md").should eq("Keep this file\n")
     follow_doc_setup(response, super_admin).body.should contain("The repository URL was saved, but cloning failed:")
@@ -177,7 +197,7 @@ describe "Documentation repository setup" do
       space: {docs_repository_url: "https://example.com/another.git"}
     )
 
-    response.status_code.should eq(302)
+    response.status_code.should eq(303)
     Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should be_nil
     follow_doc_setup(response, super_admin).body.should contain("It was not cloned again")
   end
@@ -217,7 +237,7 @@ describe "Documentation repository setup" do
 
     response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
 
-    response.status_code.should eq(302)
+    response.status_code.should eq(303)
     File.read("public/markdowns/index.md").should eq("# Repaired document\n")
     page = follow_doc_setup(response, admin)
     page.body.should contain("Documentation synced.")
@@ -241,6 +261,133 @@ describe "Documentation repository setup" do
       version.content.should contain("v2")
       version.xpath_node(".//code").not_nil!["title"].should eq(DocRepository.version.not_nil!.commit_hash)
       document.xpath_node("//form[@action='/admin/docs/sync']").should be_nil
+    end
+  end
+
+  it "refreshes warm navigation caches and document content after sync for full and partial responses" do
+    admin = UserFactory.create &.role(User::Role::Admin)
+    DocRepository.clone(url: setup_spec_remote)
+    ApiClient.new.get("/docs/index?locale=en").status_code.should eq(200)
+    previous_body = "Cloned document"
+    previous_digest = DocQuery.new.path_index("/docs/index").first.content_digest
+
+    {"full", "partial"}.each do |request_type|
+      # Make the cached timestamp distinct without depending on a sleep or filesystem precision.
+      old_time = Time.utc - 1.minute
+      File.utime(old_time, old_time, DocNavigation::CONFIG_PATH)
+      DocNavigation.load
+      previous_title = DocNavigation.pages_by_path["/docs/index"].title
+      title = "#{request_type} updated title"
+      body = "#{request_type} updated document body"
+      commit_setup_spec_remote(files: {
+        "navigation.yml" => "- path: /docs/index\n  title: #{title}\n  sub_title: Updated subtitle\n",
+        "index.md"       => "# #{body}\n",
+      })
+
+      response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
+      response.status_code.should eq(303)
+      response.headers["Location"].should eq("/docs/index")
+      page = ApiClient.new.headers("HX-Request-Type": request_type).get("/docs/index?locale=en")
+      document = XML.parse_html(page.body)
+
+      page.status_code.should eq(200)
+      page.body.includes?("<!DOCTYPE").should eq(request_type == "full")
+      document.xpath_node("//h1[@class='doc-page-title']").not_nil!.content.should eq(title)
+      document.xpath_node("//p[@class='doc-page-subtitle']").not_nil!.content.should eq("Updated subtitle")
+      document.xpath_node("//*[@id='sidebar']//a[@href='/docs/index']").not_nil!.content.should eq(title)
+      document.xpath_node("//*[@id='doc-content']").not_nil!.content.should contain(body)
+      page.body.should_not contain(previous_body)
+      page.body.should_not contain(previous_title)
+      DocNavigation.navigation.first.title.should eq(title)
+      DocNavigation.pages.first.title.should eq(title)
+      DocNavigation.pages_by_path["/docs/index"].title.should eq(title)
+      doc = DocQuery.new.path_index("/docs/index").first
+      doc.content.to_s.should contain(body)
+      doc.content_digest.should_not eq(previous_digest)
+      previous_body = body
+      previous_digest = doc.content_digest
+    end
+  end
+
+  it "adds and removes documents, nested navigation and pager links after sync without restarting Web" do
+    admin = UserFactory.create &.role(User::Role::Admin)
+    url = setup_spec_remote
+    commit_setup_spec_remote(files: {
+      "navigation.yml" => "- path: /docs/index\n  title: Home\n- path: /docs/chapter\n  title: Old chapter\n  children:\n    - path: /docs/removed\n      title: Removed page\n",
+      "chapter.md"     => "# Original chapter body\n",
+      "removed.md"     => "# Removed document body\n",
+    })
+    DocRepository.clone(url: url)
+    old_time = Time.utc - 1.minute
+    File.utime(old_time, old_time, DocNavigation::CONFIG_PATH)
+    ApiClient.new.get("/docs/chapter?locale=en").body.should contain("Original chapter body")
+    ApiClient.new.get("/docs/removed?locale=en").status_code.should eq(200)
+    DocNavigation.pages_by_path.has_key?("/docs/removed").should be_true
+
+    commit_setup_spec_remote(
+      files: {
+        "navigation.yml"   => "- path: /docs/index\n  title: Home\n- path: /docs/chapter\n  title: Updated chapter\n  children:\n    - path: /docs/chapter/added\n      title: Added page\n",
+        "chapter.md"       => "# Updated chapter body\n",
+        "chapter/added.md" => "# Newly added document body\n",
+      },
+      deleted_files: ["removed.md"]
+    )
+
+    response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
+    response.status_code.should eq(303)
+    home = XML.parse_html(follow_doc_setup(response, admin).body)
+    home.xpath_node("//*[@id='sidebar']//a[@href='/docs/chapter/added']").not_nil!.content.should eq("Added page")
+    home.xpath_node("//*[@id='sidebar']//a[@href='/docs/removed']").should be_nil
+    DocNavigation.navigation[1].children.map(&.path).should eq(["/docs/chapter/added"])
+    DocNavigation.pages.map(&.path).should eq(["/docs/index", "/docs/chapter", "/docs/chapter/added"])
+    DocNavigation.pages_by_path.has_key?("/docs/removed").should be_false
+
+    {"full", "partial"}.each do |request_type|
+      client = ApiClient.new.headers("HX-Request-Type": request_type)
+      chapter = client.get("/docs/chapter?locale=en")
+      chapter.status_code.should eq(200)
+      chapter.body.should contain("Updated chapter body")
+      chapter.body.should_not contain("Original chapter body")
+      document = XML.parse_html(chapter.body)
+      document.xpath_node("//h1[@class='doc-page-title']").not_nil!.content.should eq("Updated chapter")
+      document.xpath_node("//article/nav//a[@href='/docs/chapter/added']").should_not be_nil
+      document.xpath_node("//article/nav//a[@href='/docs/removed']").should be_nil
+
+      added = client.get("/docs/chapter/added?locale=en")
+      added.status_code.should eq(200)
+      added.body.should contain("Newly added document body")
+      XML.parse_html(added.body).xpath_node("//h1[@class='doc-page-title']").not_nil!.content.should eq("Added page")
+      client.get("/docs/removed?locale=en").status_code.should eq(404)
+    end
+    # An old database record must not make a removed Markdown file accessible.
+    DocQuery.new.path_index("/docs/removed").any?.should be_true
+  end
+
+  it "shows the persisted version on first access without cloning, syncing or contacting the remote" do
+    url = setup_spec_remote
+    Agate::Repository.clone_at(url, MarkdownFile::ROOT).close
+    commit_hash = Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+      repository.tags.create_lightweight("persisted-release", repository.last_commit)
+      repository.head.target_id.to_s
+    end
+    File.rename("remote", "unavailable-remote")
+    Space::BaseQuery.find(Space::DEFAULT_ID).docs_repository_url.should be_nil
+
+    # Start with empty navigation caches, then return to the persisted checkout.
+    Dir.mkdir_p("empty-web/public")
+    Dir.cd("empty-web") { DocNavigation.load }
+    DocNavigation.pages.should be_empty
+
+    {"full", "partial"}.each do |request_type|
+      page = ApiClient.new.headers("HX-Request-Type": request_type).get("/docs/index?locale=en")
+      document = XML.parse_html(page.body)
+      version = document.xpath_node("//*[@data-doc-repository-version]").not_nil!
+
+      page.status_code.should eq(200)
+      version.content.should contain("persisted-release")
+      version.content.should contain(commit_hash[0, 10])
+      version.xpath_node(".//code").not_nil!["title"].should eq(commit_hash)
+      document.xpath_node("//*[@id='sidebar']//a[@href='/docs/index']").not_nil!.content.should eq("Cloned docs")
     end
   end
 
