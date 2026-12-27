@@ -271,6 +271,7 @@ zh-CN:
   docs:
     sidebar:
       title: 目录
+      sync: 同步文档
     page_navigation:
       no_next: 没有下一页了
       no_previous: 没有上一页了

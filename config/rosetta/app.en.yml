@@ -273,6 +273,7 @@ en:
   docs:
     sidebar:
       title: Contents
+      sync: Sync docs
     page_navigation:
       no_next: No next page
       no_previous: No previous page
