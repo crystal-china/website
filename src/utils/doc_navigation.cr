@@ -16,13 +16,12 @@ module DocNavigation
   @@navigation : Array(Page)? = nil
   @@pages : Array(Page)? = nil
   @@pages_by_path : Hash(String, Page)? = nil
-  @@modified_at : Time? = nil
+  @@source : String? = nil
 
   def self.load : Nil
-    modified_at = File.info?(CONFIG_PATH).try(&.modification_time)
-    return if @@navigation && @@modified_at == modified_at
+    source = File.file?(CONFIG_PATH) ? File.read(CONFIG_PATH) : ""
+    return if @@source == source
 
-    source = modified_at ? File.read(CONFIG_PATH) : ""
     navigation = source.strip.empty? ? [] of Page : Array(Page).from_yaml(source)
     pages = navigation.flat_map { |page| flatten(page) }
     validate(pages)
@@ -31,7 +30,7 @@ module DocNavigation
     @@navigation = navigation
     @@pages = pages
     @@pages_by_path = pages.to_h { |page| {page.path, page} }
-    @@modified_at = modified_at
+    @@source = source
   end
 
   def self.navigation : Array(Page)

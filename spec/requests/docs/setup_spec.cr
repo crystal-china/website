@@ -264,7 +264,24 @@ describe "Documentation repository setup" do
     end
   end
 
-  it "refreshes warm navigation caches and document content after sync for full and partial responses" do
+  it "reuses parsed navigation when only the modification time changes" do
+    Dir.mkdir("public/markdowns")
+    File.write(DocNavigation::CONFIG_PATH, "- path: /docs/index\n  title: Unchanged\n")
+    DocNavigation.load
+    navigation = DocNavigation.navigation
+    pages = DocNavigation.pages
+    pages_by_path = DocNavigation.pages_by_path
+    changed_time = File.info(DocNavigation::CONFIG_PATH).modification_time + 1.minute
+    File.utime(changed_time, changed_time, DocNavigation::CONFIG_PATH)
+
+    DocNavigation.load
+
+    DocNavigation.navigation.should be(navigation)
+    DocNavigation.pages.should be(pages)
+    DocNavigation.pages_by_path.should be(pages_by_path)
+  end
+
+  it "refreshes navigation and content after sync even with the same modification time for full and partial responses" do
     admin = UserFactory.create &.role(User::Role::Admin)
     DocRepository.clone(url: setup_spec_remote)
     ApiClient.new.get("/docs/index?locale=en").status_code.should eq(200)
@@ -272,10 +289,8 @@ describe "Documentation repository setup" do
     previous_digest = DocQuery.new.path_index("/docs/index").first.content_digest
 
     {"full", "partial"}.each do |request_type|
-      # Make the cached timestamp distinct without depending on a sleep or filesystem precision.
-      old_time = Time.utc - 1.minute
-      File.utime(old_time, old_time, DocNavigation::CONFIG_PATH)
       DocNavigation.load
+      modified_at = File.info(DocNavigation::CONFIG_PATH).modification_time
       previous_title = DocNavigation.pages_by_path["/docs/index"].title
       title = "#{request_type} updated title"
       body = "#{request_type} updated document body"
@@ -287,6 +302,9 @@ describe "Documentation repository setup" do
       response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
       response.status_code.should eq(303)
       response.headers["Location"].should eq("/docs/index")
+      # A changed file must invalidate the cache even if its timestamp was preserved.
+      File.utime(modified_at, modified_at, DocNavigation::CONFIG_PATH)
+      File.info(DocNavigation::CONFIG_PATH).modification_time.should eq(modified_at)
       page = ApiClient.new.headers("HX-Request-Type": request_type).get("/docs/index?locale=en")
       document = XML.parse_html(page.body)
 
@@ -318,8 +336,6 @@ describe "Documentation repository setup" do
       "removed.md"     => "# Removed document body\n",
     })
     DocRepository.clone(url: url)
-    old_time = Time.utc - 1.minute
-    File.utime(old_time, old_time, DocNavigation::CONFIG_PATH)
     ApiClient.new.get("/docs/chapter?locale=en").body.should contain("Original chapter body")
     ApiClient.new.get("/docs/removed?locale=en").status_code.should eq(200)
     DocNavigation.pages_by_path.has_key?("/docs/removed").should be_true
