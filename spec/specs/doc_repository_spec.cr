@@ -113,6 +113,41 @@ describe GitRepository do
 end
 
 describe DocRepository do
+  it "builds GitHub edit links from the configured repository, checked-out branch and relative file path" do
+    {"documentation" => "documentation", "feature/docs" => "feature%2Fdocs"}.each do |branch, encoded_branch|
+      with_doc_repository_workspace do
+        DocRepository.clone(url: create_doc_remote(branch))
+
+        {"https://github.com/example/notes", "https://github.com/example/notes.git/"}.each do |url|
+          DocRepository.edit_url(url: url, markdown_path: "public/markdowns/install/guide.md").should eq(
+            "https://github.com/example/notes/edit/#{encoded_branch}/install/guide.md"
+          )
+          DocRepository.edit_url(url: url, markdown_path: "public/markdowns/安装/开始 使用.md").should eq(
+            "https://github.com/example/notes/edit/#{encoded_branch}/#{URI.encode_path("安装/开始 使用.md")}"
+          )
+        end
+
+        DocRepository.edit_url(url: "", markdown_path: "public/markdowns/index.md").should be_nil
+        DocRepository.edit_url(url: "https://gitlab.com/example/notes.git", markdown_path: "public/markdowns/index.md").should be_nil
+      end
+    end
+  end
+
+  it "does not guess an edit branch for files without a repository or a detached checkout" do
+    with_doc_repository_workspace do
+      url = "https://github.com/example/notes.git"
+      DocRepository.edit_url(url: url, markdown_path: "public/markdowns/index.md").should be_nil
+
+      DocRepository.clone(url: create_doc_remote("main"))
+      Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+        repository.tags.create_lightweight("detached", repository.last_commit)
+        repository.head = "refs/tags/detached"
+        repository.head_detached?.should be_true
+      end
+      DocRepository.edit_url(url: url, markdown_path: "public/markdowns/index.md").should be_nil
+    end
+  end
+
   it "clones the remote default branch with its files, Git directory and history" do
     {"main", "master", "documentation"}.each do |branch|
       with_doc_repository_workspace do

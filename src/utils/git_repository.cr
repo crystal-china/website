@@ -53,4 +53,14 @@ module GitRepository
       Version.new(commit_id.to_s, tags.sort)
     end
   end
+
+  def self.current_branch(*, path : String | Path) : String?
+    return unless Agate.repository?(path)
+
+    Agate::Repository.open(path) do |repository|
+      return if repository.head_unborn? || repository.head_detached?
+
+      repository.head.shorthand
+    end
+  end
 end

@@ -73,10 +73,13 @@ class Docs::MarkdownsPage < DocLayout
   end
 
   private def render_edit_link : Nil
+    repository_url = context.site_space.not_nil!.docs_repository_url || Space::DEFAULT_DOCS_REPOSITORY_URL
+    return unless edit_url = DocRepository.edit_url(url: repository_url, markdown_path: markdown_path)
+
     div class: "mt-6 flex justify-end" do
       a(
         r("doc_layout.edit_on_github").t,
-        href: "https://github.com/crystal-china/website/edit/master/#{URI.encode_path(markdown_path)}",
+        href: edit_url,
         target: "_blank",
         rel: "noopener",
         class: "text-sm text-gray-500 underline decoration-dotted underline-offset-4 transition hover:text-sky-700 hover:decoration-solid"

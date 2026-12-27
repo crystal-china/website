@@ -264,6 +264,35 @@ describe "Documentation repository setup" do
     end
   end
 
+  it "links to the configured GitHub repository and actual branch on full and partial document pages" do
+    url = setup_spec_remote
+    commit_setup_spec_remote(files: {"install/guide.md" => "# Installation guide\n"})
+    DocRepository.clone(url: url)
+    space = Space::BaseQuery.find(Space::DEFAULT_ID)
+
+    {
+      nil                                     => "https://github.com/crystal-china/docs",
+      "https://github.com/example/notes.git/" => "https://github.com/example/notes",
+    }.each do |repository_url, web_url|
+      UpdateSpaceSettings.update!(space, docs_repository_url: repository_url)
+      {"en" => "Edit this page on GitHub", "zh-CN" => "在 GitHub 编辑此页"}.each do |locale, label|
+        {"full", "partial"}.each do |request_type|
+          page = ApiClient.new.headers("HX-Request-Type": request_type).get("/docs/install/guide?locale=#{locale}")
+          document = XML.parse_html(page.body)
+          expected_url = "#{web_url}/edit/documentation/install/guide.md"
+
+          page.status_code.should eq(200)
+          document.xpath_node("//a[@href='#{expected_url}']").not_nil!.content.should eq(label)
+          document.xpath_node("//a[contains(@href, '/public/markdowns/')]").should be_nil
+        end
+      end
+    end
+
+    UpdateSpaceSettings.update!(space, docs_repository_url: "")
+    page = ApiClient.new.get("/docs/install/guide?locale=en")
+    XML.parse_html(page.body).xpath_node("//a[contains(@href, '/edit/')]").should be_nil
+  end
+
   it "reuses parsed navigation when only the modification time changes" do
     Dir.mkdir("public/markdowns")
     File.write(DocNavigation::CONFIG_PATH, "- path: /docs/index\n  title: Unchanged\n")
@@ -377,6 +406,83 @@ describe "Documentation repository setup" do
     end
     # An old database record must not make a removed Markdown file accessible.
     DocQuery.new.path_index("/docs/removed").any?.should be_true
+  end
+
+  it "keeps document identity, comments, reactions and counters when Git updates, removes and restores the same path" do
+    VIEW_COUNT_CACHE.clear
+    admin = UserFactory.create &.role(User::Role::Admin)
+    reader = UserFactory.create
+    url = setup_spec_remote
+    navigation = "- path: /docs/index\n  title: Home\n- path: /docs/preserved\n  title: Preserved document\n"
+    commit_setup_spec_remote(files: {
+      "navigation.yml" => navigation,
+      "preserved.md"   => "# Original document\n",
+    })
+    DocRepository.clone(url: url)
+    ApiClient.new.get("/docs/preserved?locale=en").status_code.should eq(200)
+    doc = DocQuery.new.path_index("/docs/preserved").first
+    section = CommentSectionQuery.new.doc_id(doc.id).first
+    root = CreateComment.create!(user_id: reader.id, comment_section_id: section.id, content: "Preserved root comment")
+    reply = ReplyToComment.create!(user_id: admin.id, parent_id: root.id, content: "Preserved reply")
+    ToggleReaction.run!(doc_id: doc.id, user_id: reader.id, reaction_type: "👍")
+    ToggleReaction.run!(comment_id: root.id, user_id: admin.id, reaction_type: "❤️")
+    SaveDoc.update!(doc, view_count: 17)
+    original_doc = DocQuery.find(doc.id)
+    original_section = CommentSectionQuery.find(section.id)
+    original_root = CommentQuery.find(root.id)
+    doc_reaction_ids = ReactionQuery.new.doc_id(doc.id).id.asc_order.map(&.id)
+    comment_reaction_ids = ReactionQuery.new.comment_id(root.id).id.asc_order.map(&.id)
+
+    {"updated", "deleted", "restored"}.each do |step|
+      if step == "deleted"
+        commit_setup_spec_remote(
+          files: {"navigation.yml" => "- path: /docs/index\n  title: Home\n"},
+          deleted_files: ["preserved.md"]
+        )
+      else
+        commit_setup_spec_remote(files: {
+          "navigation.yml" => navigation,
+          "preserved.md"   => "# #{step} document\n",
+        })
+      end
+
+      response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
+      response.status_code.should eq(303)
+      follow_doc_setup(response, admin).status_code.should eq(200)
+      page = ApiClient.new.get("/docs/preserved?locale=en")
+      page.status_code.should eq(step == "deleted" ? 404 : 200)
+      page.body.should contain("#{step} document") unless step == "deleted"
+
+      preserved_doc = DocQuery.new.path_index("/docs/preserved").first
+      preserved_doc.id.should eq(doc.id)
+      DocQuery.new.path_index("/docs/preserved").select_count.should eq(1)
+      preserved_doc.created_at.should eq(original_doc.created_at)
+      preserved_doc.view_count.should eq(original_doc.view_count)
+      preserved_doc.score.should eq(original_doc.score)
+      preserved_doc.reaction_counts.to_json.should eq(original_doc.reaction_counts.to_json)
+      preserved_section = CommentSectionQuery.new.doc_id(doc.id).first
+      preserved_section.id.should eq(section.id)
+      CommentSectionQuery.new.doc_id(doc.id).select_count.should eq(1)
+      preserved_section.floor_counter.should eq(original_section.floor_counter)
+      preserved_section.root_comments_count.should eq(original_section.root_comments_count)
+      CommentQuery.new.comment_section_id(section.id).id.asc_order.map(&.id).should eq([root.id, reply.id])
+      CommentQuery.find(root.id).content.should eq("Preserved root comment")
+      CommentQuery.find(root.id).reaction_counts.to_json.should eq(original_root.reaction_counts.to_json)
+      CommentQuery.find(root.id).descendants_count.should eq(original_root.descendants_count)
+      CommentQuery.find(reply.id).parent_id.should eq(root.id)
+      CommentQuery.find(reply.id).root_id.should eq(root.id)
+      ReactionQuery.new.doc_id(doc.id).id.asc_order.map(&.id).should eq(doc_reaction_ids)
+      ReactionQuery.new.comment_id(root.id).id.asc_order.map(&.id).should eq(comment_reaction_ids)
+    end
+
+    comments = ApiClient.new.get("/htmx/comments?comment_section_id=#{section.id}")
+    comments.status_code.should eq(200)
+    comments.body.should contain("Preserved root comment")
+    replies = ApiClient.new.get("/htmx/comments?root_id=#{root.id}")
+    replies.status_code.should eq(200)
+    replies.body.should contain("Preserved reply")
+  ensure
+    VIEW_COUNT_CACHE.clear
   end
 
   it "shows the persisted version on first access without cloning, syncing or contacting the remote" do

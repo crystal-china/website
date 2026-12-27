@@ -143,13 +143,11 @@ describe "Document partial navigation" do
   it "localizes document controls and descriptions on full and partial pages" do
     {
       "en" => {
-        edit:        "Edit this page on GitHub",
         invitation:  "Share your thoughts, questions and suggestions in the comments",
         pagination:  "Documentation pagination",
         description: "第一篇文档: 第一篇说明.",
       },
       "zh-CN" => {
-        edit:        "在 GitHub 编辑此页",
         invitation:  "欢迎在评论区留下你的见解、问题或建议",
         pagination:  "文档分页",
         description: "第一篇文档：第一篇说明。",
@@ -159,10 +157,9 @@ describe "Document partial navigation" do
         response = client.get("/docs/index?locale=#{locale}")
         document = XML.parse_html(response.body)
         article = document.xpath_node("//*[@id='doc-content']//article").not_nil!
-        edit = article.xpath_node(".//a[starts-with(@href, 'https://github.com/crystal-china/website/edit/')]").not_nil!
 
         response.status_code.should eq(200)
-        edit.content.should eq(labels[:edit])
+        article.xpath_node(".//a[contains(@href, '/edit/')]").should be_nil
         article.content.should contain(labels[:invitation])
         article.xpath_node("./nav").not_nil!["aria-label"].should eq(labels[:pagination])
         document.xpath_node("//head/meta[@name='description']").not_nil!["content"].should eq(labels[:description])
