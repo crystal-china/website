@@ -1,53 +1,9 @@
 module DocSetup
-  FILES = {
-    DocNavigation::CONFIG_PATH => <<-YAML,
-      - path: /docs/index
-        title: Documentation
-      YAML
-    "public/markdowns/index.md" => <<-MARKDOWN,
-      ---
-      title: Documentation
-      subtitle: Start your documentation here
-      ---
+  def self.guide_url(*, filename : String) : String
+    "https://github.com/crystal-china/website/blob/master/docs/#{URI.encode_path(filename)}"
+  end
 
-      Welcome to your documentation.
-
-      ## Add a page
-
-      Create a Markdown file in `public/markdowns/`, for example `guide.md`.
-      It is available at `/docs/guide`.
-
-      Add its path and title to `navigation.yml` to include it in the sidebar and pager.
-      MARKDOWN
-  }
-
-  def self.create_missing_files : Array(String)
-    created_files = [] of String
-    Dir.mkdir_p(MarkdownFile::ROOT)
-
-    FILES.each do |path, source|
-      next if File.exists?(path) || File.symlink?(path)
-
-      file = File.tempfile(
-        "doc-setup",
-        ".tmp",
-        dir: MarkdownFile::ROOT.to_s
-      )
-
-      begin
-        file << source
-        file.flush
-        file.chmod(0o644)
-        # Publish the complete file without overwriting a file created by another request.
-        File.link(file.path, path)
-        created_files << path
-      rescue File::AlreadyExistsError
-      ensure
-        file.close
-        file.delete
-      end
-    end
-
-    created_files
+  def self.missing_files : Array(String)
+    [DocNavigation::CONFIG_PATH, "public/markdowns/index.md"].reject { |path| File.file?(path) }
   end
 end

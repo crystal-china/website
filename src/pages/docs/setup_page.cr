@@ -1,5 +1,7 @@
 class Docs::SetupPage < MainLayout
   needs missing_files : Array(String)
+  needs repository_exists : Bool
+  needs operation : UpdateSpaceSettings
 
   def page_title : String
     r(".page_title").t
@@ -10,68 +12,66 @@ class Docs::SetupPage < MainLayout
       article class: "prose-neutral mx-auto max-w-3xl prose" do
         h1 r(".heading").t
         para r(".introduction").t
-        para r(".working_directory").t
+        para do
+          guide_url = DocSetup.guide_url(filename: r(".repository_guide_filename").t)
 
-        h2 r(".missing_files").t
-
-        ul do
-          missing_files.each do |path|
-            li do
-              code path
-            end
-          end
+          a(
+            r(".repository_guide").t,
+            href: guide_url,
+            target: "_blank",
+            rel: "noopener"
+          )
         end
 
-        if (me = current_user) && me.admin?
-          form_for Admin::Docs::Setup do
-            submit r(".generate").t, class: "form-submit"
-          end
-          para r(".never_overwrite").t
+        render_missing_files
+
+        if repository_exists?
+          para r(".repository_exists").t
+          mount Docs::SyncButton
+        elsif current_user.try(&.super_admin?)
+          render_clone_form
         else
-          para r(".admin_help").t
+          render_sign_in_help
+        end
+      end
+    end
+  end
 
-          unless current_user
-            link(
-              r("common.sign_in").t,
-              to: SignIns::New.with(return_to: current_path),
-              class: "form-submit"
-            )
+  private def render_missing_files : Nil
+    unless missing_files.empty?
+      h2 r(".missing_files").t
+      ul do
+        missing_files.each do |path|
+          li do
+            code path
           end
         end
-
-        h2 r(".navigation_heading").t
-        para r(".navigation_help").t
-
-        pre do
-          code DocSetup::FILES[DocNavigation::CONFIG_PATH]
-        end
-
-        para r(".empty_navigation").t
-
-        h2 r(".index_heading").t
-        para r(".index_help").t
-
-        pre do
-          code DocSetup::FILES["public/markdowns/index.md"]
-        end
-
-        h2 r(".more_heading").t
-        para r(".more_help").t
-        para r(".sidebar_help").t
-
-        pre do
-          code <<-YAML
-            - path: /docs/guide
-              title: Getting started
-            YAML
-        end
-
-        para r(".unlisted_help").t
-
-        h2 r(".apply_heading").t
-        para r(".refresh_help").t
-        para r(".search_help").t
       end
+    end
+  end
+
+  private def render_clone_form : Nil
+    form_for Admin::Docs::Setup, class: "not-prose space-y-4" do
+      mount(
+        Shared::Field,
+        attribute: operation.docs_repository_url,
+        label_text: r("fields.docs_repository_url").t,
+        &.url_input(value: operation.docs_repository_url.value || Space::DEFAULT_DOCS_REPOSITORY_URL)
+      )
+      para r(".repository_help").t, class: "text-sm text-gray-600"
+      submit r(".clone").t, class: "form-submit"
+    end
+  end
+
+  private def render_sign_in_help : Nil
+    para r(".admin_help").t
+
+    unless current_user
+      link(
+        r("common.sign_in").t,
+        to: SignIns::New.with(return_to: current_path),
+        class: "form-submit"
+      )
     end
   end
 end

@@ -9,11 +9,16 @@ class Docs::Markdowns < DocAction
     raise Lucky::RouteNotFoundError.new(context) unless current_path == "/docs/#{requested_path}"
 
     if requested_path == "index"
-      missing_files = [] of String
-      missing_files << DocNavigation::CONFIG_PATH unless File.file?(DocNavigation::CONFIG_PATH)
-      missing_files << "public/markdowns/index.md" if markdown_path.nil?
+      missing_files = DocSetup.missing_files
 
-      return html Docs::SetupPage, missing_files: missing_files unless missing_files.empty?
+      unless missing_files.empty?
+        return html(
+          Docs::SetupPage,
+          missing_files: missing_files,
+          repository_exists: DocRepository.exists?,
+          operation: UpdateSpaceSettings.new(context.site_space.not_nil!)
+        )
+      end
     end
 
     raise Lucky::RouteNotFoundError.new(context) if markdown_path.nil?

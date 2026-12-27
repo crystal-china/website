@@ -1,6 +1,18 @@
 ---
 zh-CN:
   admin:
+    docs:
+      setup:
+        already_cloned: 文档仓库已存在，未重复克隆或修改现有文件。
+        clone_failed: 仓库地址已保存，但克隆失败：%{message}
+        cloned: 文档仓库克隆成功。
+        incomplete_repository: 仓库已克隆，但缺少 navigation.yml 或 index.md，请在仓库中补齐必要文件。
+        repository_required: 文档仓库地址为空，请填写地址后再克隆。
+      sync:
+        incomplete_repository: 仓库已同步，但仍缺少 navigation.yml 或 index.md。请修复远端仓库后再次同步。
+        repository_required: 文档仓库尚未克隆，请先克隆仓库。
+        sync_failed: 同步文档失败：%{message}
+        synced: 文档同步成功。
     settings:
       update:
         settings_updated: 站点设置已保存
@@ -133,12 +145,6 @@ zh-CN:
       recent_topics: 最近主题
       statistics: 站点统计
       view_all: 查看全部
-    docs:
-      create:
-        already_exists: 文档文件已存在，没有修改任何文件。
-        create_failed: 无法创建文档文件，请检查 public/markdowns 的写入权限。
-        created: 已创建 %{files}，已有文件保持不变。
-
   admin_layout:
     description: 管理 Crystal 中文社区。
     page_title: 后台管理
@@ -272,31 +278,22 @@ zh-CN:
   docs:
     sidebar:
       title: 目录
-      sync: 同步文档
+    sync_button:
+      label: 同步文档
     page_navigation:
       no_next: 没有下一页了
       no_previous: 没有上一页了
     setup_page:
-      admin_help: 只有管理员可以自动生成文件，请使用管理员账号登录；你也可以手动创建文件。
-      apply_heading: 4. 应用改动
-      empty_navigation: 空文件或 [] 也合法：文档仍可访问，但不显示侧栏和上一页、下一页。此时标题可来自 Markdown 的 YAML front matter。
-      generate: 生成初始文件
+      admin_help: 只有超级管理员可以保存仓库地址并克隆，请联系超级管理员初始化文档；也可以手动准备文件。
+      clone: 保存并克隆
       heading: 创建文档入口
-      index_heading: 2. 创建 index.md
-      index_help: 这是 /docs/index 的文档首页。文件开头两行 --- 之间的可选 YAML front matter 定义标题和副标题，其余部分为 Markdown。页面列在 navigation.yml 中时，该配置中的标题优先。
-      introduction: 文档文件独立于程序二进制。你可以手动创建下面的文件，也可以由管理员一键生成初始文件。
+      introduction: 准备一个公开的 Git 仓库，在这里克隆后即可使用，文档文件独立于程序二进制。
       missing_files: 缺少的文件
-      more_heading: 3. 添加更多文档
-      more_help: 例如创建 public/markdowns/guide.md 即可访问 /docs/guide；也支持子目录：public/markdowns/install/linux.md 对应 /docs/install/linux。
-      navigation_heading: 1. 创建 navigation.yml
-      navigation_help: 这个 YAML 文件保存页面列表，每项需要 path 和 title。path 是不含 .md 扩展名的 /docs/ 地址。列表顺序决定上一页和下一页，children 用来组织侧栏中的子页面。
-      never_overwrite: 只创建缺少的文件，不覆盖任何已有文件，包括空的 navigation.yml。
       page_title: 文档初始化
-      refresh_help: 创建或修改文件后刷新文档页面即可，无须重新编译或重启程序。远程部署时，先将 public/markdowns/ 同步到服务器。
-      search_help: 访问文档时，内容会同步到数据库供搜索使用。要一次同步全部文档，请在项目根目录下，使用该站点的数据库配置运行 bin/tasks db.sync_doc_content。
-      sidebar_help: 要将页面加入侧栏和分页导航，在 navigation.yml 中追加一项：
-      unlisted_help: 未列在 navigation.yml 中的 Markdown 文件仍可直接访问和搜索。仅增加导航配置不会自动创建 Markdown 文件。
-      working_directory: 路径相对于服务器的工作目录，而非二进制文件所在目录。例如从项目根目录运行 ./bin/crystal_china，文档目录就是该根目录下的 public/markdowns/。
+      repository_exists: 仓库已存在，但缺少必要的文档文件。请修复远端仓库，再由管理员在这里同步。
+      repository_guide: 仓库目录结构、可运行示例与参考仓库
+      repository_guide_filename: 文档仓库.md
+      repository_help: 保存 HTTP(S) 仓库地址并将默认分支克隆到 public/markdowns。清空地址不会回退默认仓库，不覆盖已有文件。
 
   errors:
     content_unavailable_page:

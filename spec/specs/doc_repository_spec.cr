@@ -49,6 +49,38 @@ private def create_doc_remote(branch : String) : String
   "file://#{directory}"
 end
 
+private def commit_doc_file(directory : String, content : String) : Agate::OID
+  Agate::Repository.open(directory) do |repository|
+    File.write(File.join(directory, "index.md"), content)
+    index = repository.index
+    index.add("index.md")
+    index.write
+    tree = Agate::Tree.lookup(repository, index.write_tree)
+    author = Agate::Signature.create("Docs Test", "docs@example.com", Time.utc)
+    Agate::Commit.create(repository, "Update document", tree, author, author, [repository.last_commit])
+  end
+end
+
+describe GitRepository do
+  it "clones and pulls at the supplied path without depending on the documentation directory" do
+    with_doc_repository_workspace do
+      url = create_doc_remote("main")
+      path = Path[Dir.current, "checkout"]
+      GitRepository.clone(url: url, path: path)
+      File.read(path / "index.md").should eq("# main docs\n")
+      target = commit_doc_file("remote", "# Updated checkout\n")
+
+      GitRepository.pull(path: path)
+
+      File.read(path / "index.md").should eq("# Updated checkout\n")
+      Agate::Repository.open(path) do |repository|
+        repository.head.target_id.should eq(target)
+      end
+      Dir.exists?(MarkdownFile::ROOT).should be_false
+    end
+  end
+end
+
 describe DocRepository do
   it "clones the remote default branch with its files, Git directory and history" do
     {"main", "master", "documentation"}.each do |branch|
@@ -100,6 +132,63 @@ describe DocRepository do
       end
 
       Agate.repository?(MarkdownFile::ROOT).should be_false
+    end
+  end
+
+  it "syncs the cloned branch and does not create a merge commit on repeated syncs" do
+    {"main", "master", "documentation"}.each do |branch|
+      with_doc_repository_workspace do
+        DocRepository.clone(url: create_doc_remote(branch))
+        target = commit_doc_file("remote", "# Updated remotely\n")
+
+        2.times do
+          DocRepository.sync
+
+          File.read("public/markdowns/index.md").should eq("# Updated remotely\n")
+          Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+            repository.head.name.should eq("refs/heads/#{branch}")
+            repository.head.target_id.should eq(target)
+            repository.last_commit.parents.size.should eq(1)
+          end
+        end
+      end
+    end
+  end
+
+  it "rejects conflicting local edits and divergent history without overwriting them" do
+    {false, true}.each do |local_commit|
+      with_doc_repository_workspace do
+        DocRepository.clone(url: create_doc_remote("main"))
+        if local_commit
+          commit_doc_file("public/markdowns", "# Local content\n")
+        else
+          File.write("public/markdowns/index.md", "# Local content\n")
+        end
+        original_head = Agate::Repository.open(MarkdownFile::ROOT) { |repository| repository.head.target_id }
+        commit_doc_file("remote", "# Remote content\n")
+
+        expect_raises(Agate::Error) { DocRepository.sync }
+
+        File.read("public/markdowns/index.md").should eq("# Local content\n")
+        Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+          repository.head.target_id.should eq(original_head)
+        end
+      end
+    end
+  end
+
+  it "keeps the checkout unchanged when fetching fails" do
+    with_doc_repository_workspace do
+      DocRepository.clone(url: create_doc_remote("main"))
+      original_head = Agate::Repository.open(MarkdownFile::ROOT) { |repository| repository.head.target_id }
+      File.rename("remote", "unavailable-remote")
+
+      expect_raises(Agate::Error) { DocRepository.sync }
+
+      File.read("public/markdowns/index.md").should eq("# main docs\n")
+      Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+        repository.head.target_id.should eq(original_head)
+      end
     end
   end
 end

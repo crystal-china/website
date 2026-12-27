@@ -1,6 +1,18 @@
 ---
 en:
   admin:
+    docs:
+      setup:
+        already_cloned: A documentation repository already exists. It was not cloned again or changed.
+        clone_failed: 'The repository URL was saved, but cloning failed: %{message}'
+        cloned: Documentation repository cloned.
+        incomplete_repository: The repository was cloned, but navigation.yml or index.md is missing. Add the required files to the repository.
+        repository_required: The documentation repository URL is empty. Enter an address before cloning.
+      sync:
+        incomplete_repository: The repository was synced, but navigation.yml or index.md is still missing. Fix the remote repository, then sync again.
+        repository_required: No documentation repository exists. Clone it first.
+        sync_failed: 'Could not sync documentation: %{message}'
+        synced: Documentation synced.
     settings:
       update:
         settings_updated: Site settings saved
@@ -133,12 +145,6 @@ en:
       recent_topics: Recent topics
       statistics: Site statistics
       view_all: View all
-    docs:
-      create:
-        already_exists: Documentation files already exist. No files were changed.
-        create_failed: Could not create documentation files. Check write permissions for public/markdowns.
-        created: Created %{files}. Existing files were not changed.
-
   admin_layout:
     description: Manage the Crystal China Community.
     page_title: Administration
@@ -274,31 +280,22 @@ en:
   docs:
     sidebar:
       title: Contents
-      sync: Sync docs
+    sync_button:
+      label: Sync docs
     page_navigation:
       no_next: No next page
       no_previous: No previous page
     setup_page:
-      admin_help: Automatic generation is available to administrators only. Sign in with an administrator account. You can also create the files manually.
-      apply_heading: 4. Apply changes
-      empty_navigation: 'An empty file or [] is also valid: documents remain accessible, but have no sidebar or previous/next page links. Titles can then come from the Markdown front matter.'
-      generate: Generate starter files
+      admin_help: Only the super administrator can save a repository URL and clone it. Contact them to initialize documentation, or prepare the files manually.
+      clone: Save and clone
       heading: Set up your documentation
-      index_heading: 2. Create index.md
-      index_help: This is the documentation home page at /docs/index. The optional YAML front matter between --- lines defines its title and subtitle. Everything after it is Markdown. When a page is in navigation.yml, that file's title takes precedence.
-      introduction: Documentation files live outside the application binary. Create the files below manually, or let an administrator generate the starter files.
+      introduction: Prepare a public Git repository, then clone it here. Documentation files remain separate from the application binary.
       missing_files: Missing files
-      more_heading: 3. Add more documents
-      more_help: 'For example, create public/markdowns/guide.md to publish /docs/guide. Subdirectories work too: public/markdowns/install/linux.md is available at /docs/install/linux.'
-      navigation_heading: 1. Create navigation.yml
-      navigation_help: This YAML file is a list of pages. Each entry needs a path and a title. The path is a /docs/ URL without the .md extension. List order controls the previous/next page links; children can be used to group pages in the sidebar.
-      never_overwrite: Only missing files are created. Existing files, including an empty navigation.yml, are never overwritten.
       page_title: Documentation setup
-      refresh_help: After creating or editing these files, refresh the document page. No application rebuild or restart is required. For a remote deployment, synchronize public/markdowns/ to the server first.
-      search_help: Viewing a document syncs its content into the database for search. To sync all documents at once, run bin/tasks db.sync_doc_content from the project root with the site's database configuration.
-      sidebar_help: 'To add a page to the sidebar and pager, append an entry to navigation.yml:'
-      unlisted_help: A Markdown file not listed in navigation.yml is still directly accessible and searchable. A navigation entry alone does not create its Markdown file.
-      working_directory: Paths are relative to the server's working directory, not the binary's location. For example, if you start ./bin/crystal_china from the project root, use public/markdowns/ inside that root.
+      repository_exists: A repository already exists, but required documentation files are missing. Fix the remote repository, then ask an administrator to sync here.
+      repository_guide: Repository structure, working example and reference repository
+      repository_guide_filename: documentation-repository.md
+      repository_help: Save the HTTP(S) repository URL and clone its default branch into public/markdowns. Clearing the address does not restore the default. Existing files are not overwritten.
 
   errors:
     content_unavailable_page:

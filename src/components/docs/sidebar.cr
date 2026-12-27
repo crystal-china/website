@@ -33,13 +33,7 @@ class Docs::Sidebar < BaseComponent
     div class: "my-4 flex items-center justify-between gap-3" do
       h1 r(".title").t, class: "m-0 text-[2em] leading-tight font-bold tracking-tight"
 
-      if current_user.try(&.admin?)
-        button(
-          r(".sync").t,
-          type: "button",
-          class: "action-button action-button-neutral cursor-pointer"
-        )
-      end
+      mount Docs::SyncButton
     end
 
     nav(
