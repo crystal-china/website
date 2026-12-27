@@ -1,6 +1,7 @@
 # Configuration file             | Pod/container/volume name    | systemd service
 # ------------------------------ | ---------------------------- | -----------------------------------
 # crystal_china.pod              | systemd-crystal_china         | crystal_china-pod.service
+# crystal_china_public.volume     | crystal_china_public          | crystal_china_public-volume.service
 # crystal_china_pgdata.volume     | crystal_china_pgdata          | crystal_china_pgdata-volume.service
 # crystal_china_pg.container      | systemd-crystal_china_pg      | crystal_china_pg.service
 # crystal_china_redis.container   | systemd-crystal_china_redis   | crystal_china_redis.service
@@ -10,7 +11,7 @@
 #
 # Default resource names: add the systemd- prefix and remove the extension.
 # Services: .container -> .service; .pod -> -pod.service; .volume -> -volume.service.
-# VolumeName=crystal_china_pgdata overrides the default volume name above.
+# VolumeName= overrides the default volume names above.
 #
 # Every section in a .quadlets file must include # FileName=<name>.
 # This is not an optional default. Podman does not infer these filenames
@@ -53,7 +54,7 @@ StartWithPod=false
 Pull=missing
 Secret=crystal_china_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf
 Volume=%h/apps/patchy/data/files:/app/files:ro,z
-Volume=%h/apps/crystal_china_production/public:/app/public:ro,z
+Volume=crystal_china_public:/app/public:ro
 LogDriver=journald
 
 [Service]
@@ -85,6 +86,14 @@ Tmpfs=/tmp:rw,mode=1777
 [Service]
 Restart=on-failure
 RestartSec=5
+
+---
+# FileName=crystal_china_public
+[Unit]
+Description=Crystal China Public Files
+
+[Volume]
+VolumeName=crystal_china_public
 
 ---
 # FileName=crystal_china_pgdata
@@ -168,7 +177,7 @@ Pod=crystal_china.pod
 StartWithPod=false
 # 路径改为你的实际环境变量文件
 EnvironmentFile=%h/apps/crystal_china_production/.env
-Volume=%h/apps/crystal_china_production/public:/app/public:rw,z
+Volume=crystal_china_public:/app/public:rw
 WorkingDir=/app
 Tmpfs=/tmp:rw,mode=1777
 # 确保写入系统日志文件，也能通过 systemd 改默认

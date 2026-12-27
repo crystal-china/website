@@ -189,6 +189,7 @@ systemctl --user show-environment >/dev/null
 app_dir="$HOME/apps/crystal_china_production"
 env_file="$app_dir/.env"
 image=ghcr.io/crystal-china/website:latest
+public_volume=crystal_china_public
 
 if [[ -t 0 ]]; then
     read -r -p "Install or update Crystal China in $app_dir? [y/N] " answer
@@ -204,7 +205,7 @@ if [[ $(loginctl show-user "$(id -un)" -p Linger --value) != yes ]]; then
 fi
 
 umask 077
-mkdir -p "$app_dir/public"
+mkdir -p "$app_dir"
 
 if [[ ! -f "$env_file" ]]; then
     domain=${1:-}
@@ -282,12 +283,7 @@ systemctl --user start crystal_china_web.service
 
 shopt -s expand_aliases # 让 非交互式 Bash 脚本也展开 alias。默认只有交互式终端会展开
 # Check stdin when the alias is invoked, including after it is saved to .bashrc.
-alias crystal_china_task="podman run --rm --pull=never \$([[ -t 0 ]] && printf -- '-it') --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$app_dir/public:/app/public:rw,z\" --tmpfs /tmp:rw,mode=1777 \"$image\""
-
-# 已保存的任务 alias 也必须使用共享标签，避免重新标记 Nginx 正在读取的目录。
-if task_alias_exists; then
-    sed -i '/^alias crystal_china_task=/s|/app/public:rw,Z|/app/public:rw,z|g' "$HOME/.bashrc"
-fi
+alias crystal_china_task="podman run --rm --pull=never \$([[ -t 0 ]] && printf -- '-it') --pod systemd-crystal_china --env-file \"$env_file\" --env SUPER_ADMIN_PASSWORD --volume \"$public_volume:/app/public:rw\" --tmpfs /tmp:rw,mode=1777 \"$image\""
 
 if ! task_alias_exists; then
     crystal_china_task db.migrate

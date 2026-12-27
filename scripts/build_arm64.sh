@@ -39,7 +39,7 @@ For future deployments and updates:
 
 Add the following alias to ~/.bashrc:
 
-alias crystal_china='podman run --rm --pod systemd-crystal_china --env-file "$HOME/apps/crystal_china_production/.env" -v "$HOME/apps/crystal_china_production/public:/app/public:rw" ghcr.io/crystal-china/website:latest'
+alias crystal_china='podman run --rm --pod systemd-crystal_china --env-file "$HOME/apps/crystal_china_production/.env" -v "crystal_china_public:/app/public:rw" ghcr.io/crystal-china/website:latest'
 
 Reload your shell configuration:
   source ~/.bashrc
