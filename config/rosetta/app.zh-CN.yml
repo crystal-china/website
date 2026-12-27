@@ -302,7 +302,6 @@ zh-CN:
   git_repository:
     missing_upstream: 当前分支未配置上游分支
     missing_remote: 当前分支未配置远端仓库
-    non_fast_forward: 当前分支无法快进更新
 
   errors:
     content_unavailable_page:

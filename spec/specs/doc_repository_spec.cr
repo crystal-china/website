@@ -221,7 +221,7 @@ describe DocRepository do
     end
   end
 
-  it "rejects conflicting local edits and divergent history without overwriting them" do
+  it "discards tracked local edits and divergent commits to match the upstream" do
     {false, true}.each do |local_commit|
       with_doc_repository_workspace do
         DocRepository.clone(url: create_doc_remote("main"))
@@ -230,16 +230,47 @@ describe DocRepository do
         else
           File.write("public/markdowns/index.md", "# Local content\n")
         end
-        original_head = Agate::Repository.open(MarkdownFile::ROOT) { |repository| repository.head.target_id }
-        commit_doc_file("remote", "# Remote content\n")
+        target = commit_doc_file("remote", "# Remote content\n")
 
-        error = expect_raises(Agate::Error) { DocRepository.sync }
-        error.should be_a(GitRepository::NonFastForwardError) if local_commit
+        DocRepository.sync
 
-        File.read("public/markdowns/index.md").should eq("# Local content\n")
+        File.read("public/markdowns/index.md").should eq("# Remote content\n")
         Agate::Repository.open(MarkdownFile::ROOT) do |repository|
-          repository.head.target_id.should eq(original_head)
+          repository.head.target_id.should eq(target)
         end
+      end
+    end
+  end
+
+  it "restores tracked edits and deletions even when the upstream has not changed, without removing untracked files" do
+    with_doc_repository_workspace do
+      DocRepository.clone(url: create_doc_remote("main"))
+      File.write("public/markdowns/index.md", "# Local edit\n")
+      File.delete("public/markdowns/navigation.yml")
+      File.write("public/markdowns/untracked.md", "Keep untracked content\n")
+
+      DocRepository.sync
+
+      File.read("public/markdowns/index.md").should eq("# main docs\n")
+      File.read("public/markdowns/navigation.yml").should contain("/docs/index")
+      File.read("public/markdowns/untracked.md").should eq("Keep untracked content\n")
+    end
+  end
+
+  it "follows rewritten upstream history instead of requiring a fast-forward" do
+    with_doc_repository_workspace do
+      DocRepository.clone(url: create_doc_remote("main"))
+      target = Agate::Repository.open("remote") do |repository|
+        previous_commit = repository.last_commit.parents.first
+        repository.reset(previous_commit, :hard)
+        previous_commit.oid
+      end
+
+      DocRepository.sync
+
+      File.read("public/markdowns/index.md").should eq("# Initial docs\n")
+      Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+        repository.head.target_id.should eq(target)
       end
     end
   end

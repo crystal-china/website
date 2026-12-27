@@ -42,7 +42,7 @@ The site's default repository is shown when no URL has been configured. Explicit
 
 If cloning fails, an error is shown and the saved URL is retained. Nonempty directories are not overwritten or deleted, and existing repositories are not cloned again. If required files are missing, add and push them to the remote repository, then an administrator can click **Sync docs** on the setup page. The normal documentation sidebar uses the same sync button.
 
-Sync uses the remote and branch established during cloning. Only fast-forward updates are allowed; local changes are not automatically merged or overwritten. Changing the repository URL in site settings does not change an existing repository's remote.
+Sync uses the remote and branch established during cloning. After fetching updates, it resets the local branch and tracked files to match the upstream. Local commits and changes to tracked files are discarded without merging; untracked files are not removed. Changing the repository URL in site settings does not change an existing repository's remote.
 
 For container deployments, documentation and `.git` are stored in Website's public named volume and survive Web restarts. Documentation does not need to be compiled into the application.
 

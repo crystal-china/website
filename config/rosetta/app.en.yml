@@ -304,7 +304,6 @@ en:
   git_repository:
     missing_upstream: The current branch has no upstream
     missing_remote: The current branch has no remote
-    non_fast_forward: The current branch cannot be fast-forwarded
 
   errors:
     content_unavailable_page:

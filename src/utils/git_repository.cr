@@ -12,15 +12,12 @@ module GitRepository
   class MissingRemoteError < Agate::Error
   end
 
-  class NonFastForwardError < Agate::Error
-  end
-
   # 跟随远端默认分支，保留完整仓库和工作区。
   def self.clone(*, url : String, path : String | Path) : Nil
     Agate::Repository.clone_at(url, path).close
   end
 
-  # 相当于 git pull --ff-only，不创建合并提交。
+  # 只读副本直接对齐上游，丢弃本地提交及已跟踪文件的修改。
   def self.pull(*, path : String | Path) : Nil
     Agate::Repository.open(path) do |repository|
       head = repository.head
@@ -30,12 +27,7 @@ module GitRepository
       remote.fetch
       target = branch.upstream.not_nil!.peel
 
-      unless repository.merge_base?(head.target_id, target.oid) == head.target_id
-        raise NonFastForwardError.new(r(".non_fast_forward").t)
-      end
-
-      repository.checkout_tree(target)
-      head.update(target.oid, "Pull (fast-forward)")
+      repository.reset(target, :hard)
     end
   end
 
