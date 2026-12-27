@@ -7,6 +7,8 @@ class Db::Seed::SampleData < LuckyTask::Task
 
   def call : Nil
     abort "db.seed.sample_data 只允许在 development 环境运行" unless LuckyEnv.development?
+    super_admin_email = User.super_admin_email
+    abort "Set SUPER_ADMIN_EMAIL before running db.seed.sample_data." if super_admin_email.blank?
 
     Process.on_terminate do
       print_exit("\n操作已中断")
@@ -23,13 +25,9 @@ class Db::Seed::SampleData < LuckyTask::Task
     UserQuery.truncate(cascade: true)
     CommentQuery.truncate(cascade: true)
 
-    Db::Seed::RequiredData.new.call
-
-    # TRUNCATE 不触发逐行删除计数；Space 和节点配置保留，重新计算为零。
-    Db::Fix::TopicCounts.new.call
-
+    # 先创建样例管理员，required_data 不再询问密码或重复创建账号。
     users = [
-      {"admin@crystal-china.org", "社区管理员", "admin"},
+      {super_admin_email, "社区管理员", "admin"},
       {"me@163.com", "小明", "xiaoming"},
       {"user1@163.com", "Ruby 转 Crystal", "ruby_to_crystal"},
       {"user2@163.com", "并发学习者", "concurrency"},
@@ -42,6 +40,11 @@ class Db::Seed::SampleData < LuckyTask::Task
         login_name: login_name
       )
     end
+
+    Db::Seed::RequiredData.new.call
+
+    # TRUNCATE 不触发逐行删除计数；Space 和节点配置保留，重新计算为零。
+    Db::Fix::TopicCounts.new.call
 
     seed_account_events(users)
 
