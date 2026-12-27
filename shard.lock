@@ -85,7 +85,7 @@ shards:
 
   docopt:
     git: https://github.com/ralsina/docopt.cr.git
-    version: 0.4.0
+    version: 1.5.0
 
   email:
     git: https://github.com/arcage/crystal-email.git
@@ -101,7 +101,7 @@ shards:
 
   hansa:
     git: https://github.com/ralsina/hansa.git
-    version: 0.1.6
+    version: 0.2.1
 
   html5:
     git: https://github.com/naqvis/crystal-html5.git
@@ -184,8 +184,8 @@ shards:
     version: 1.0.0
 
   tartrazine:
-    git: https://github.com/ralsina/tartrazine.git
-    version: 0.26.4
+    git: https://github.com/zw963/tartrazine.git
+    version: 0.27.2+git.commit.173f02e792b2a8550bf8f32d64e6dc9d21ca49ee
 
   teeplate:
     git: https://github.com/luckyframework/teeplate.git
