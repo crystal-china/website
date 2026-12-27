@@ -282,12 +282,14 @@ en:
       title: Contents
     sync_button:
       label: Sync docs
+      syncing: Syncing...
     page_navigation:
       no_next: No next page
       no_previous: No previous page
     setup_page:
       admin_help: Only the super administrator can save a repository URL and clone it. Contact them to initialize documentation, or prepare the files manually.
       clone: Save and clone
+      cloning: Cloning...
       heading: Set up your documentation
       introduction: Prepare a public Git repository, then clone it here. Documentation files remain separate from the application binary.
       missing_files: Missing files

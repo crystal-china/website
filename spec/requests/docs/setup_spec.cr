@@ -80,6 +80,8 @@ describe "Documentation repository setup" do
         if id == super_admin.id
           form.not_nil!.xpath_node(".//input[@name='space:docs_repository_url']").not_nil!["value"].should eq(Space::DEFAULT_DOCS_REPOSITORY_URL)
           form.not_nil!.content.should contain(locale == "en" ? "Save and clone" : "保存并克隆")
+          form.not_nil!["hx-disable"].should eq("find button[type=submit]")
+          form.not_nil!.xpath_node(".//button[@type='submit']/span[@role='status']").not_nil!.content.should eq(locale == "en" ? "Cloning..." : "正在克隆...")
         else
           form.should be_nil
         end
@@ -191,6 +193,11 @@ describe "Documentation repository setup" do
       page = ApiClient.new.get(path)
       form = XML.parse_html(page.body).xpath_node("//form[@action='/admin/docs/sync']")
       form.nil?.should eq(id != admin.id)
+      if form
+        form["hx-boost"].should eq("true")
+        form["hx-disable"].should eq("find button[type=submit]")
+        form.xpath_node(".//button[@type='submit']/span[@role='status']").not_nil!.content.should eq("Syncing...")
+      end
     end
 
     Agate::Repository.open("remote") do |repository|
@@ -211,7 +218,10 @@ describe "Documentation repository setup" do
     page.body.should contain("Documentation synced.")
     page.body.should contain("Repaired document")
     document = XML.parse_html(page.body)
-    document.xpath_node("//form[@action='/admin/docs/sync']").should_not be_nil
+    sync_form = document.xpath_node("//form[@action='/admin/docs/sync']").not_nil!
+    sync_form["hx-boost"].should eq("true")
+    sync_form["hx-disable"].should eq("find button[type=submit]")
+    sync_form.xpath_node(".//button[@type='submit']/span[@role='status']").not_nil!.content.should eq("Syncing...")
     document.xpath_node("//form[@action='/admin/docs']").should be_nil
   end
 

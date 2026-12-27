@@ -51,7 +51,11 @@ class Docs::SetupPage < MainLayout
   end
 
   private def render_clone_form : Nil
-    form_for Admin::Docs::Setup, class: "not-prose space-y-4" do
+    form_for(
+      Admin::Docs::Setup,
+      class: "group not-prose space-y-4",
+      hx_disable: "find button[type=submit]"
+    ) do
       mount(
         Shared::Field,
         attribute: operation.docs_repository_url,
@@ -59,7 +63,10 @@ class Docs::SetupPage < MainLayout
         &.url_input(value: operation.docs_repository_url.value || Space::DEFAULT_DOCS_REPOSITORY_URL)
       )
       para r(".repository_help").t, class: "text-sm text-gray-600"
-      submit r(".clone").t, class: "form-submit"
+      button type: "submit", class: "form-submit disabled:cursor-wait disabled:opacity-60" do
+        span r(".clone").t, class: "group-[.htmx-request]:hidden"
+        span r(".cloning").t, class: "hidden group-[.htmx-request]:inline", role: "status"
+      end
     end
   end
 

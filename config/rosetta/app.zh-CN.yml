@@ -280,12 +280,14 @@ zh-CN:
       title: 目录
     sync_button:
       label: 同步文档
+      syncing: 正在同步...
     page_navigation:
       no_next: 没有下一页了
       no_previous: 没有上一页了
     setup_page:
       admin_help: 只有超级管理员可以保存仓库地址并克隆，请联系超级管理员初始化文档；也可以手动准备文件。
       clone: 保存并克隆
+      cloning: 正在克隆...
       heading: 创建文档入口
       introduction: 准备一个公开的 Git 仓库，在这里克隆后即可使用，文档文件独立于程序二进制。
       missing_files: 缺少的文件
