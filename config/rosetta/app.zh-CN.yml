@@ -289,13 +289,18 @@ zh-CN:
       clone: 保存并克隆
       cloning: 正在克隆...
       heading: 创建文档入口
-      introduction: 准备一个公开的 Git 仓库，在这里克隆后即可使用，文档文件独立于程序二进制。
+      introduction: 准备一个公开的 Git 仓库，在这里克隆后即可使用，文档独立于网站部署。
       missing_files: 缺少的文件
       page_title: 文档初始化
       repository_exists: 仓库已存在，但缺少必要的文档文件。请修复远端仓库，再由管理员在这里同步。
       repository_guide: 仓库目录结构、可运行示例与参考仓库
       repository_guide_filename: 文档仓库.md
       repository_help: 保存 HTTP(S) 仓库地址并将默认分支克隆到 public/markdowns。清空地址不会回退默认仓库，不覆盖已有文件。
+
+  git_repository:
+    missing_upstream: 当前分支未配置上游分支
+    missing_remote: 当前分支未配置远端仓库
+    non_fast_forward: 当前分支无法快进更新
 
   errors:
     content_unavailable_page:

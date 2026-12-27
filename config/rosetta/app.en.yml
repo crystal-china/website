@@ -291,13 +291,18 @@ en:
       clone: Save and clone
       cloning: Cloning...
       heading: Set up your documentation
-      introduction: Prepare a public Git repository, then clone it here. Documentation files remain separate from the application binary.
+      introduction: Prepare a public Git repository, then clone it here. Documentation is deployed independently of the website.
       missing_files: Missing files
       page_title: Documentation setup
       repository_exists: A repository already exists, but required documentation files are missing. Fix the remote repository, then ask an administrator to sync here.
       repository_guide: Repository structure, working example and reference repository
       repository_guide_filename: documentation-repository.md
       repository_help: Save the HTTP(S) repository URL and clone its default branch into public/markdowns. Clearing the address does not restore the default. Existing files are not overwritten.
+
+  git_repository:
+    missing_upstream: The current branch has no upstream
+    missing_remote: The current branch has no remote
+    non_fast_forward: The current branch cannot be fast-forwarded
 
   errors:
     content_unavailable_page:

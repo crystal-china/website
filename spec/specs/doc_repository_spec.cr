@@ -1,8 +1,5 @@
-require "spec"
+require "../spec_helper"
 require "file_utils"
-require "agate"
-require "../../src/utils/markdown_file"
-require "../../src/utils/doc_repository"
 
 private def with_doc_repository_workspace(&)
   directory = File.tempname("doc-repository")
@@ -167,7 +164,8 @@ describe DocRepository do
         original_head = Agate::Repository.open(MarkdownFile::ROOT) { |repository| repository.head.target_id }
         commit_doc_file("remote", "# Remote content\n")
 
-        expect_raises(Agate::Error) { DocRepository.sync }
+        error = expect_raises(Agate::Error) { DocRepository.sync }
+        error.should be_a(GitRepository::NonFastForwardError) if local_commit
 
         File.read("public/markdowns/index.md").should eq("# Local content\n")
         Agate::Repository.open(MarkdownFile::ROOT) do |repository|
@@ -188,6 +186,24 @@ describe DocRepository do
       File.read("public/markdowns/index.md").should eq("# main docs\n")
       Agate::Repository.open(MarkdownFile::ROOT) do |repository|
         repository.head.target_id.should eq(original_head)
+      end
+    end
+  end
+
+  it "reports a missing upstream with a distinct error type" do
+    with_doc_repository_workspace do
+      DocRepository.clone(url: create_doc_remote("main"))
+      Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+        repository.branches["main"].upstream = nil
+      end
+
+      {
+        "en"    => "The current branch has no upstream",
+        "zh-CN" => "当前分支未配置上游分支",
+      }.each do |locale, message|
+        Rosetta.with_locale(locale) do
+          expect_raises(GitRepository::MissingUpstreamError, message) { DocRepository.sync }
+        end
       end
     end
   end

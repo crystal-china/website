@@ -1,6 +1,18 @@
 require "agate"
+require "rosetta"
 
 module GitRepository
+  include Rosetta::Translatable
+
+  class MissingUpstreamError < Agate::Error
+  end
+
+  class MissingRemoteError < Agate::Error
+  end
+
+  class NonFastForwardError < Agate::Error
+  end
+
   # 跟随远端默认分支，保留完整仓库和工作区。
   def self.clone(*, url : String, path : String | Path) : Nil
     Agate::Repository.clone_at(url, path).close
@@ -11,13 +23,13 @@ module GitRepository
     Agate::Repository.open(path) do |repository|
       head = repository.head
       branch = repository.branches[head.shorthand]
-      upstream = branch.upstream || raise Agate::Error.new("The current branch has no upstream")
-      remote = upstream.remote || raise Agate::Error.new("The current branch has no remote")
+      upstream = branch.upstream || raise MissingUpstreamError.new(r(".missing_upstream").t)
+      remote = upstream.remote || raise MissingRemoteError.new(r(".missing_remote").t)
       remote.fetch
       target = branch.upstream.not_nil!.peel
 
       unless repository.merge_base?(head.target_id, target.oid) == head.target_id
-        raise Agate::Error.new("The current branch cannot be fast-forwarded")
+        raise NonFastForwardError.new(r(".non_fast_forward").t)
       end
 
       repository.checkout_tree(target)

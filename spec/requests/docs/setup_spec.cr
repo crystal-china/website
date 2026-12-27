@@ -34,10 +34,10 @@ private def setup_spec_remote(*, include_home : Bool = true) : String
   "file://#{directory}"
 end
 
-private def follow_doc_setup(response : HTTP::Client::Response, user : User) : HTTP::Client::Response
+private def follow_doc_setup(response : HTTP::Client::Response, user : User, locale : String = "en") : HTTP::Client::Response
   headers = HTTP::Headers.new
   HTTP::Cookies.from_server_headers(response.headers).add_request_headers(headers)
-  ApiClient.new.headers(Cookie: headers["Cookie"]).get("#{response.headers["Location"]}?backdoor_user_id=#{user.id}&locale=en")
+  ApiClient.new.headers(Cookie: headers["Cookie"]).get("#{response.headers["Location"]}?backdoor_user_id=#{user.id}&locale=#{locale}")
 end
 
 describe "Documentation repository setup" do
@@ -251,6 +251,25 @@ describe "Documentation repository setup" do
     response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
     follow_doc_setup(response, admin).body.should contain("No documentation repository exists. Clone it first.")
     Dir.exists?("public/markdowns").should be_false
+  end
+
+  it "translates the reason for a missing upstream into the selected language" do
+    admin = UserFactory.create &.role(User::Role::Admin)
+    DocRepository.clone(url: setup_spec_remote(include_home: false))
+    Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+      repository.branches["documentation"].upstream = nil
+    end
+
+    {
+      "en"    => "Could not sync documentation: The current branch has no upstream",
+      "zh-CN" => "同步文档失败：当前分支未配置上游分支",
+    }.each do |locale, message|
+      response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=#{locale}")
+
+      page = follow_doc_setup(response, admin, locale)
+      page.body.should contain(message)
+      page.body.should_not contain("The current branch has no upstream") if locale == "zh-CN"
+    end
   end
 
   it "rejects ordinary users and administrators without changing settings or files" do
