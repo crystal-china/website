@@ -28,6 +28,7 @@ class Docs::SetupPage < MainLayout
         if repository_exists?
           para r(".repository_exists").t
           mount Docs::SyncButton
+          mount Docs::RepositoryVersion
         elsif current_user.try(&.super_admin?)
           render_clone_form
         else

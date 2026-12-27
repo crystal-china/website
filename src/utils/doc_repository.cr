@@ -12,4 +12,8 @@ module DocRepository
   def self.sync : Nil
     GitRepository.pull(path: MarkdownFile::ROOT)
   end
+
+  def self.version : GitRepository::Version?
+    GitRepository.version(path: MarkdownFile::ROOT)
+  end
 end

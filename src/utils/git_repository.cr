@@ -4,6 +4,8 @@ require "rosetta"
 module GitRepository
   include Rosetta::Translatable
 
+  record Version, commit_hash : String, tags : Array(String)
+
   class MissingUpstreamError < Agate::Error
   end
 
@@ -34,6 +36,21 @@ module GitRepository
 
       repository.checkout_tree(target)
       head.update(target.oid, "Pull (fast-forward)")
+    end
+  end
+
+  def self.version(*, path : String | Path) : Version?
+    return unless Agate.repository?(path)
+
+    Agate::Repository.open(path) do |repository|
+      return if repository.head_unborn?
+
+      commit_id = repository.head.target_id
+      tags = repository.tags.select do |name|
+        repository.references["refs/tags/#{name}"].peel.oid == commit_id
+      end
+
+      Version.new(commit_id.to_s, tags.sort)
     end
   end
 end

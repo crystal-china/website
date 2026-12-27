@@ -276,6 +276,8 @@ zh-CN:
     updated_at: "最后编辑于：%Y年%m月%d日"
 
   docs:
+    repository_version:
+      label: 文档版本：
     sidebar:
       title: 目录
     sync_button:

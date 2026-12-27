@@ -36,6 +36,8 @@ class Docs::Sidebar < BaseComponent
       mount Docs::SyncButton
     end
 
+    mount Docs::RepositoryVersion
+
     nav(
       "hx-target:inherited": "#doc-content",
       "hx-swap:inherited": "outerHTML show:top showTarget:body",

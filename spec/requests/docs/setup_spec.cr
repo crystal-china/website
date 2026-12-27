@@ -186,6 +186,7 @@ describe "Documentation repository setup" do
     admin = UserFactory.create &.role(User::Role::Admin)
     member = UserFactory.create
     DocRepository.clone(url: setup_spec_remote(include_home: false))
+    original_hash = DocRepository.version.not_nil!.commit_hash
 
     {nil, member.id, admin.id}.each do |id|
       path = "/docs/index?locale=en"
@@ -193,6 +194,9 @@ describe "Documentation repository setup" do
       page = ApiClient.new.get(path)
       form = XML.parse_html(page.body).xpath_node("//form[@action='/admin/docs/sync']")
       form.nil?.should eq(id != admin.id)
+      version = XML.parse_html(page.body).xpath_node("//*[@data-doc-repository-version]").not_nil!
+      version.xpath_node(".//code").not_nil!["title"].should eq(original_hash)
+      version.content.should contain(original_hash[0, 10])
       if form
         form["hx-boost"].should eq("true")
         form["hx-disable"].should eq("find button[type=submit]")
@@ -208,6 +212,7 @@ describe "Documentation repository setup" do
       tree = Agate::Tree.lookup(repository, index.write_tree)
       author = Agate::Signature.create("Docs Test", "docs@example.com", Time.utc)
       Agate::Commit.create(repository, "Add missing home page", tree, author, author, [repository.last_commit])
+      repository.tags.create_lightweight("v2", repository.last_commit)
     end
 
     response = ApiClient.new.post("/admin/docs/sync?backdoor_user_id=#{admin.id}&locale=en")
@@ -222,7 +227,21 @@ describe "Documentation repository setup" do
     sync_form["hx-boost"].should eq("true")
     sync_form["hx-disable"].should eq("find button[type=submit]")
     sync_form.xpath_node(".//button[@type='submit']/span[@role='status']").not_nil!.content.should eq("Syncing...")
+    version = document.xpath_node("//*[@data-doc-repository-version]").not_nil!
+    version.content.should contain("v2")
+    version.xpath_node(".//code").not_nil!["title"].should eq(DocRepository.version.not_nil!.commit_hash)
+    version.xpath_node(".//code").not_nil!["title"].should_not eq(original_hash)
     document.xpath_node("//form[@action='/admin/docs']").should be_nil
+
+    {nil, member.id}.each do |id|
+      path = "/docs/index?locale=en"
+      path += "&backdoor_user_id=#{id}" if id
+      document = XML.parse_html(ApiClient.new.get(path).body)
+      version = document.xpath_node("//*[@data-doc-repository-version]").not_nil!
+      version.content.should contain("v2")
+      version.xpath_node(".//code").not_nil!["title"].should eq(DocRepository.version.not_nil!.commit_hash)
+      document.xpath_node("//form[@action='/admin/docs/sync']").should be_nil
+    end
   end
 
   it "keeps sync available when required files are still missing or fetching fails" do

@@ -278,6 +278,8 @@ en:
     updated_at: "Last edited: %Y-%m-%d"
 
   docs:
+    repository_version:
+      label: 'Documentation version:'
     sidebar:
       title: Contents
     sync_button:

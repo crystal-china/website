@@ -59,6 +59,39 @@ private def commit_doc_file(directory : String, content : String) : Agate::OID
 end
 
 describe GitRepository do
+  it "has no version before a repository has a commit" do
+    with_doc_repository_workspace do
+      DocRepository.version.should be_nil
+      repository = Agate::Repository.init(MarkdownFile::ROOT) { |options| options.mkpath = true }
+      repository.close
+
+      DocRepository.version.should be_nil
+    end
+  end
+
+  it "reads the current commit and exact lightweight and annotated tags from the repository each time" do
+    with_doc_repository_workspace do
+      DocRepository.clone(url: create_doc_remote("main"))
+      original_hash = Agate::Repository.open(MarkdownFile::ROOT) do |repository|
+        commit = repository.last_commit
+        tagger = Agate::Signature.create("Docs Test", "docs@example.com", Time.utc)
+        repository.tags.create_lightweight("v1", commit)
+        repository.tags.create("release", commit, tagger, "Documentation release")
+        repository.tags.create_lightweight("old", commit.parents.first)
+        commit.oid.to_s
+      end
+
+      version = DocRepository.version.not_nil!
+      version.commit_hash.should eq(original_hash)
+      version.tags.should eq(["release", "v1"])
+
+      updated_id = commit_doc_file("public/markdowns", "# New local commit\n")
+      version = DocRepository.version.not_nil!
+      version.commit_hash.should eq(updated_id.to_s)
+      version.tags.should be_empty
+    end
+  end
+
   it "clones and pulls at the supplied path without depending on the documentation directory" do
     with_doc_repository_workspace do
       url = create_doc_remote("main")
@@ -73,6 +106,7 @@ describe GitRepository do
       Agate::Repository.open(path) do |repository|
         repository.head.target_id.should eq(target)
       end
+      GitRepository.version(path: path).not_nil!.commit_hash.should eq(target.to_s)
       Dir.exists?(MarkdownFile::ROOT).should be_false
     end
   end
