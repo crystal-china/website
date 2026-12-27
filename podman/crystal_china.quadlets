@@ -52,7 +52,7 @@ Pod=crystal_china.pod
 StartWithPod=false
 Pull=missing
 Secret=crystal_china_nginx_config,type=mount,target=/etc/nginx/conf.d/default.conf
-Volume=%h/apps/patchy/data/files:/app/images:ro,z
+Volume=%h/apps/patchy/data/files:/app/files:ro,z
 Volume=%h/apps/crystal_china_production/public:/app/public:ro,z
 LogDriver=journald
 

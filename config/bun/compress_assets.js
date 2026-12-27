@@ -13,7 +13,6 @@ const COMPRESSIBLE_EXTENSIONS = new Set([
     ".txt",
     ".wasm",
     ".xml",
-    ".yml",
 ]);
 
 function compressFile(filePath, content) {

@@ -45,11 +45,6 @@ set_real_ip_from 0.0.0.0/0;
 set_real_ip_from ::/0;
 real_ip_header X-Forwarded-For;
 
-map $http_x_forwarded_proto $client_proto {
-    default $scheme;
-    https https;
-}
-
 # 创建名为 image_uploads 的限频 zone，按用户 IP 分开记录，平均每分钟允许 10 次。
 # 1m 是 zone 的 1MiB 内存，不是文件大小。此处只定义规则，后面在上传路由启用
 limit_req_zone $binary_remote_addr zone=image_uploads:1m rate=10r/m;
@@ -62,7 +57,7 @@ server {
         proxy_set_header Host $http_host;
         # 普通页面转发、真实 IP 和 HTTPS 信息.
         proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $client_proto;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
         proxy_pass http://127.0.0.1:5000;
     }
 
@@ -70,8 +65,9 @@ server {
     # ^~ 是前缀匹配，表示优先不使用正则匹配。
     location ^~ /internal/ { return 404; }
 
-    # 原外层 Nginx 的隐藏文件和备份文件访问限制。
+    # 禁止访问隐藏文件和目录，但允许 .well-known/ 下的非隐藏内容。
     location ~* /\.(?!well-known\/) { deny all; }
+    # 禁止访问常见备份、配置、脚本和编辑器临时文件。
     location ~* (?:\#.*\#|\.(?:bak|conf|dist|fla|in[ci]|log|orig|psd|sh|sql|sw[op])|~)$ { deny all; }
 
     location = /uploads {
@@ -100,7 +96,7 @@ server {
         # 原始真实 IP
         proxy_set_header X-Real-IP $remote_addr;
         # 原始请求协议
-        proxy_set_header X-Forwarded-Proto $client_proto;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
         
         proxy_pass http://127.0.0.1:8080/-/upload;
     }
@@ -124,7 +120,7 @@ server {
 
     location ^~ /files/ {
         if ($request_method !~ ^(GET|HEAD)$) { return 405; }
-        alias /app/images/;
+        alias /app/files/;
         # 两个安全设置
         add_header X-Content-Type-Options nosniff always;
         add_header Content-Security-Policy "sandbox; default-src 'none'" always;
@@ -139,7 +135,7 @@ server {
 
     location ^~ /files/ {
         if ($request_method !~ ^(GET|HEAD)$) { return 405; }
-        alias /app/images/;
+        alias /app/files/;
         add_header X-Content-Type-Options nosniff always;
         add_header Content-Security-Policy "sandbox; default-src 'none'" always;
     }
@@ -150,9 +146,24 @@ server {
     server_name assets.crystal-china.org;
     root /app/public;
 
-    # 沿用原 assets 域名的文件访问限制。
+    # 客户端支持 gzip 时，优先发送构建时生成的 .gz 文件。
+
+    # 没有对应 .gz 时，按 gzip_types 等规则动态压缩，有的话不压缩
+    gzip on;
+    # 客户端支持 gzip 且存在对应 .gz 时直接发送它；没有 .gz 时继续走动态压缩规则。
+    gzip_static on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_min_length 256;
+
+    gzip_types text/plain text/css text/xml application/xml application/json
+               application/javascript text/javascript application/rss+xml image/svg+xml;
+
+    # 禁止下载 Markdown 和 YAML 源文件。
     location ~* \.(md|ya?ml)$ { return 410; }
+    # 禁止访问隐藏文件和目录，但允许 .well-known/ 下的非隐藏内容。
     location ~* /\.(?!well-known\/) { deny all; }
+    # 禁止访问常见备份、配置、脚本和编辑器临时文件。
     location ~* (?:\#.*\#|\.(?:bak|conf|dist|fla|in[ci]|log|orig|psd|sh|sql|sw[op])|~)$ { deny all; }
 
     location / {
